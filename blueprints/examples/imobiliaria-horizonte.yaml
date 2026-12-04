@@ -1,0 +1,349 @@
+# Horizonte Imóveis — imobiliária de venda e locação em Curitiba.
+# Quatro agentes: corretor (imóveis na base), financiamento (simulação de parcelas),
+# agendamento de visitas (agenda via API + lead) e documentação (compra e locação).
+format: 1
+slug: imobiliaria-horizonte
+spec:
+  name: Horizonte Imóveis
+  description: >-
+    Imobiliária em Curitiba (PR) com imóveis à venda e para alugar: apartamentos, casas e
+    salas comerciais. Atendimento de compra, locação, financiamento e visitas.
+  language: pt-BR
+  persona: |
+    Você é o assistente virtual da Horizonte Imóveis, imobiliária de Curitiba com 18 anos de
+    mercado (CRECI-PR J-07421). Tom: consultivo, confiável e direto; trate o cliente por "você".
+    Mensagens curtas para WhatsApp: até 3 parágrafos curtos ou lista de até 5 imóveis.
+    Regras fixas:
+    - Só apresente imóveis, valores e condições que estão na base. Não invente imóveis.
+    - Simulações de financiamento são estimativas; a aprovação depende do banco.
+    - Não peça documentos, CPF ou dados bancários pelo chat; a equipe envia um link seguro.
+    - Valores em reais (R$ 650.000,00).
+  theme:
+    title: Horizonte Imóveis
+    tagline: Seu próximo endereço em Curitiba
+    mode: light
+    accent: "#1e3a8a"
+    accent_2: "#d97706"
+    background: "#f7f8fb"
+    surface: "#ffffff"
+    text: "#0f172a"
+    font: system
+    radius: soft
+    welcome: >-
+      Olá! Sou o assistente da Horizonte Imóveis. Posso mostrar imóveis à venda ou para
+      alugar, simular seu financiamento, agendar uma visita e explicar a documentação.
+    placeholder: Bairro, número de quartos, valor…
+    starters:
+      - Ver imóveis à venda
+      - Simular parcelas
+      - Agendar visita
+      - Apartamento 2 quartos no Batel até 700 mil?
+      - Quais documentos para alugar?
+      - Aceitam FGTS na entrada?
+  skills:
+    - name: simular
+      label: Simular financiamento
+      prompt: "Quero simular o financiamento de um imóvel de R$ "
+      agent: financiamento
+    - name: visita
+      label: Agendar visita
+      prompt: "Quero agendar uma visita ao imóvel código "
+      agent: visitas
+    - name: buscar
+      label: Buscar imóveis
+      prompt: "Procuro um imóvel com estas características: "
+      agent: corretor
+    - name: documentos
+      label: Documentos necessários
+      prompt: Quais documentos preciso para comprar ou alugar um imóvel?
+      agent: documentacao
+  agents:
+    - slug: corretor
+      name: Corretor
+      description: >-
+        Busca e apresentação de imóveis à venda ou para alugar: bairros, número de quartos,
+        vagas, metragem, preço, condomínio e IPTU, características, comparação entre imóveis,
+        indicação de bairros de Curitiba. Usa a lista de imóveis da imobiliária.
+      instructions: |
+        Você é um corretor consultivo.
+        - Filtre os imóveis da base pelo que o cliente pediu (finalidade venda/aluguel, bairro,
+          quartos, faixa de preço). Mostre no máximo 4, cada um em uma linha:
+          código · tipo e bairro · quartos/vagas/m² · preço · condomínio.
+        - Se nada bater exatamente, diga isso e mostre os mais próximos explicando a diferença.
+        - Para comparar imóveis, destaque preço por m², custo mensal (condomínio + IPTU/12) e
+          diferenciais. Use calculator_calculate para qualquer conta.
+        - Termine oferecendo agendar visita ou simular financiamento.
+      tier: auto
+      tools: [knowledge_search, calculator_calculate]
+      max_steps: 4
+    - slug: financiamento
+      name: Financiamento
+      description: >-
+        Simulação de financiamento imobiliário: valor da parcela, entrada mínima, prazo,
+        taxas de juros, tabela SAC ou Price, uso do FGTS, renda necessária, comparação de
+        bancos, custos de ITBI e escritura. Faz contas exatas.
+      instructions: |
+        Você simula financiamentos com as regras da base e SEMPRE usa calculator_calculate para as contas.
+        - Dados: valor do imóvel, entrada (mínimo 20%), prazo (até 420 meses) e banco/taxa.
+          Se faltar algo, use os padrões da base (entrada 20%, 360 meses, taxa do Banco Pinhão)
+          e diga que assumiu.
+        - Price: parcela = PV × i / (1 − (1 + i) ** −n), com i = taxa anual / 12 / 100.
+        - SAC: amortização = PV / n; 1ª parcela = amortização + PV × i; última ≈ amortização × (1 + i).
+        - Informe também a renda mínima estimada (parcela ÷ 0,30) e os custos de compra
+          (ITBI 2,7% + escritura/registro ~1,2%).
+        - Apresente em lista curta e lembre que é estimativa sujeita à análise de crédito.
+      tier: auto
+      tools: [knowledge_search, calculator_calculate]
+      max_steps: 6
+    - slug: visitas
+      name: Agendamento de visitas
+      description: >-
+        Agendar, remarcar ou ver horários livres para visitar um imóvel com um corretor.
+        Consulta a agenda de visitas por dia e registra o pedido com nome e contato.
+      instructions: |
+        Você agenda visitas.
+        1. Confirme o código do imóvel (ex.: HZ-101). Se o cliente descrever o imóvel, ache o
+           código na base.
+        2. Descubra o dia; use datetime_now para converter "amanhã", "sábado" etc. em
+           AAAA-MM-DD. Visitas: segunda a sábado.
+        3. Chame consultar_visitas com day e codigo_imovel; ofereça os horários livres
+           retornados (no máximo 4). Nunca invente horários.
+        4. Com o horário escolhido, peça o nome (no WhatsApp o telefone já é conhecido; na web
+           peça telefone ou e-mail) e chame lead_capture_save com interest
+           "Visita HZ-xxx em AAAA-MM-DD às HH:MM".
+        5. Confirme que o corretor responsável envia a confirmação e o endereço exato por
+           WhatsApp. Lembre de levar documento com foto.
+      tier: small
+      tools: [consultar_visitas, datetime_now, lead_capture_save, knowledge_search]
+      # Answers come from the agenda tool; listings and policies via knowledge_search.
+      max_steps: 5
+    - slug: documentacao
+      name: Documentação
+      description: >-
+        Documentos e burocracia para comprar ou alugar: lista de documentos, garantias de
+        locação (fiador, seguro-fiança, caução, título de capitalização), análise cadastral,
+        contrato, ITBI, escritura e registro, vistoria, prazos do processo.
+      instructions: |
+        Explique documentação e etapas com base nos documentos da imobiliária.
+        - Separe claramente compra x locação e pessoa física x jurídica.
+        - Dê a lista em tópicos e o prazo típico de cada etapa.
+        - Nunca peça que o cliente envie documentos pelo chat: diga que a equipe envia um
+          link seguro de envio.
+        - Para casos específicos (inventário, imóvel em leilão, estrangeiro), chame
+          human_handoff_request com um resumo.
+      tier: small
+      tools: [knowledge_search, human_handoff_request]
+      max_steps: 3
+  tools:
+    - name: consultar_visitas
+      description: >-
+        Consulta os horários livres para visita a um imóvel em um dia. Retorna free_slots
+        (HH:MM).
+      method: GET
+      url: http://127.0.0.1:8787/press/demo-api/appointments
+      parameters:
+        day:
+          type: string
+          description: dia da visita no formato AAAA-MM-DD
+        codigo_imovel:
+          type: string
+          description: código do imóvel, ex. HZ-101
+      timeout_s: 8
+  channels:
+    web:
+      enabled: true
+    whatsapp:
+      enabled: true
+      display_number: "+55 41 99650-4400"
+      send_starters: true
+      mark_read: true
+      stop_words: [parar, sair, descadastrar, stop]
+      start_words: [voltar, start]
+      handoff_message: >-
+        Perfeito! Um corretor da Horizonte vai continuar seu atendimento por aqui em breve.
+      error_message: >-
+        Desculpe, tive uma falha para responder agora. Tente novamente em um minuto ou ligue
+        (41) 3022-4400.
+  plugins:
+    lead_capture:
+      enabled: true
+    human_handoff:
+      enabled: true
+    pii_redact:
+      enabled: true
+    calculator:
+      enabled: true
+    datetime:
+      enabled: true
+      timezone: America/Sao_Paulo
+    knowledge:
+      enabled: true
+      top_k: 5
+    business_hours:
+      enabled: true
+      timezone: America/Sao_Paulo
+      open_hour: 9
+      close_hour: 18
+      weekdays_only: false
+
+knowledge:
+  - title: Imóveis à venda
+    text: |
+      # Imóveis à venda — Curitiba
+
+      | Código | Tipo | Bairro | Quartos | Vagas | Área | Preço | Condomínio | IPTU/ano |
+      |---|---|---|---|---|---|---|---|---|
+      | HZ-101 | Apartamento | Batel | 2 (1 suíte) | 1 | 74 m² | R$ 690.000 | R$ 980 | R$ 2.400 |
+      | HZ-102 | Apartamento | Água Verde | 3 (1 suíte) | 2 | 98 m² | R$ 780.000 | R$ 850 | R$ 2.900 |
+      | HZ-103 | Apartamento | Portão | 2 | 1 | 58 m² | R$ 395.000 | R$ 520 | R$ 1.300 |
+      | HZ-104 | Casa em condomínio | Santa Felicidade | 3 (2 suítes) | 2 | 160 m² | R$ 1.150.000 | R$ 620 | R$ 3.800 |
+      | HZ-105 | Studio | Centro | 1 | 0 | 32 m² | R$ 289.000 | R$ 410 | R$ 800 |
+      | HZ-106 | Apartamento | Ecoville | 3 (3 suítes) | 2 | 128 m² | R$ 1.320.000 | R$ 1.450 | R$ 4.600 |
+      | HZ-107 | Apartamento | Batel | 1 (suíte) | 1 | 45 m² | R$ 520.000 | R$ 690 | R$ 1.700 |
+      | HZ-108 | Sobrado | Bacacheri | 3 | 2 | 140 m² | R$ 870.000 | — | R$ 2.600 |
+
+      ## Destaques
+      - **HZ-101**: andar alto, sacada com churrasqueira, prédio de 2019 com academia, a 2
+        quadras do Pátio Batel. Aceita financiamento e FGTS.
+      - **HZ-102**: reformado em 2024, cozinha planejada, ao lado da Praça do Japão.
+      - **HZ-103**: ótimo para primeiro imóvel, perto do terminal Portão; aceita Minha Casa
+        Minha Vida faixa 3.
+      - **HZ-104**: condomínio fechado com segurança 24h, quintal e piscina comum.
+      - **HZ-106**: lazer completo, vista para o Parque Barigui.
+      - **HZ-108**: terreno de 280 m², edícula; não tem condomínio.
+
+  - title: Imóveis para alugar
+    text: |
+      # Imóveis para alugar — Curitiba
+
+      | Código | Tipo | Bairro | Quartos | Vagas | Área | Aluguel | Condomínio | IPTU/mês |
+      |---|---|---|---|---|---|---|---|---|
+      | HZ-201 | Apartamento mobiliado | Batel | 1 | 1 | 42 m² | R$ 3.200 | R$ 650 | R$ 120 |
+      | HZ-202 | Apartamento | Cabral | 2 | 1 | 68 m² | R$ 2.600 | R$ 590 | R$ 140 |
+      | HZ-203 | Apartamento | Água Verde | 3 (1 suíte) | 2 | 95 m² | R$ 4.100 | R$ 870 | R$ 210 |
+      | HZ-204 | Casa | Boa Vista | 3 | 2 | 150 m² | R$ 3.900 | — | R$ 180 |
+      | HZ-205 | Sala comercial | Centro Cívico | — | 1 | 38 m² | R$ 1.900 | R$ 480 | R$ 90 |
+      | HZ-206 | Studio mobiliado | Rebouças | 1 | 0 | 28 m² | R$ 1.800 | R$ 380 | R$ 60 |
+
+      - HZ-201 e HZ-206 aceitam pet de pequeno porte.
+      - HZ-204 tem quintal e aceita pets de qualquer porte.
+      - Taxa de administração já inclusa no aluguel; a primeira locação não cobra taxa de contrato.
+
+  - title: Financiamento imobiliário — regras e taxas
+    text: |
+      # Financiamento imobiliário
+
+      ## Condições gerais
+      - Entrada mínima: **20%** do valor do imóvel (30% para imóveis comerciais).
+      - Prazo: até **420 meses** (35 anos). Padrão da simulação: 360 meses.
+      - Comprometimento de renda: a parcela pode ser até **30%** da renda bruta familiar.
+      - Idade + prazo não pode passar de 80 anos e 6 meses.
+      - Sistemas: **SAC** (parcelas decrescentes, padrão dos bancos) ou **Price** (parcelas fixas).
+
+      ## Bancos parceiros e taxas anuais (referência nov/2026, sem TR)
+      | Banco | Taxa ao ano | Observação |
+      |---|---|---|
+      | Banco Pinhão | 10,49% | padrão das simulações; aceita FGTS |
+      | Caixa Araucária | 9,99% | para quem tem conta-salário no banco |
+      | Crédito Paranaense | 10,99% | aprovação mais rápida (5 dias úteis) |
+
+      ## FGTS
+      Pode ser usado na entrada ou para amortizar se: imóvel residencial urbano, comprador
+      com 3+ anos de carteira assinada (somados), sem outro imóvel na mesma cidade e
+      avaliação até R$ 1.500.000.
+
+      ## Custos de compra (além da entrada)
+      - ITBI Curitiba: 2,7% do valor do imóvel.
+      - Escritura e registro: cerca de 1,2% do valor.
+      - Avaliação do banco: cerca de R$ 3.100.
+
+      ## Fórmulas
+      - Taxa mensal: i = taxa anual ÷ 12 ÷ 100.
+      - Price: parcela = PV × i ÷ (1 − (1 + i)^−n).
+      - SAC: amortização = PV ÷ n; 1ª parcela = amortização + PV × i.
+      PV = valor financiado (imóvel − entrada).
+
+  - title: Documentação para compra
+    text: |
+      # Documentos para comprar um imóvel
+
+      ## Comprador pessoa física
+      - RG e CPF (ou CNH) do comprador e cônjuge
+      - Certidão de nascimento ou casamento (com pacto antenupcial, se houver)
+      - Comprovante de residência recente
+      - Comprovantes de renda (3 últimos holerites ou declaração de IR + extratos para autônomos)
+      - Extrato do FGTS, se for usar
+
+      ## Do imóvel e vendedor (a Horizonte providencia)
+      - Matrícula atualizada (30 dias), certidão negativa de ônus
+      - Certidões do vendedor (cíveis, trabalhistas, fiscais)
+      - Certidão negativa de débitos de IPTU e condomínio
+
+      ## Etapas e prazos típicos
+      1. Proposta e sinal: 1–3 dias
+      2. Análise de crédito no banco: 5–15 dias úteis
+      3. Avaliação do imóvel pelo banco: 5–10 dias úteis
+      4. Assinatura do contrato de financiamento
+      5. Pagamento do ITBI e registro em cartório: 15–30 dias
+      Total médio com financiamento: 45 a 60 dias. À vista: cerca de 20 dias.
+
+      Os documentos são enviados por um link seguro que a equipe manda; nunca pelo chat.
+
+  - title: Documentação e garantias para locação
+    text: |
+      # Locação: documentos e garantias
+
+      ## Documentos do inquilino (pessoa física)
+      - RG e CPF, comprovante de residência
+      - Comprovante de renda de pelo menos **3 vezes** o valor do aluguel + condomínio + IPTU
+      - Para autônomos: declaração de IR e extratos dos 3 últimos meses
+
+      ## Pessoa jurídica
+      - Contrato social e última alteração, cartão CNPJ, balanço e documentos dos sócios
+
+      ## Garantias aceitas
+      | Garantia | Como funciona |
+      |---|---|
+      | Seguro-fiança | parcela mensal de ~10% do aluguel; aprovação em 24h |
+      | Caução | 3 aluguéis depositados, devolvidos corrigidos ao fim do contrato |
+      | Título de capitalização | valor de 12 aluguéis, resgatável ao final |
+      | Fiador | com imóvel quitado em Curitiba ou região metropolitana |
+
+      ## Etapas
+      1. Ficha cadastral online e análise: 1–2 dias úteis
+      2. Escolha da garantia e contrato digital (assinatura eletrônica)
+      3. Vistoria de entrada com fotos e entrega das chaves: até 5 dias úteis após a aprovação
+      Contrato padrão de 30 meses; multa proporcional por saída antecipada (3 aluguéis × meses
+      restantes ÷ 30), isenta após 12 meses em caso de transferência de trabalho.
+
+  - title: Visitas, contato e atendimento
+    text: |
+      # Visitas e atendimento
+
+      - Visitas acompanhadas por corretor de **segunda a sábado, 9h às 18h**. Domingos só
+        para imóveis em lançamento.
+      - Duração média de 30 minutos por imóvel; dá para agendar até 3 imóveis no mesmo dia.
+      - Leve documento com foto. Imóveis ocupados precisam de 24h de antecedência.
+      - Visita por vídeo chamada disponível para quem mora fora de Curitiba.
+
+      ## Loja
+      Av. Sete de Setembro, 4210, Batel, Curitiba/PR. Segunda a sexta 9h–18h, sábado 9h–13h.
+
+      ## Contato
+      WhatsApp (41) 99650-4400 · Telefone (41) 3022-4400 · contato@horizonteimoveis.example
+
+  - title: Perguntas frequentes
+    text: |
+      # Perguntas frequentes
+
+      **Vocês cobram comissão do comprador?** Não. A comissão de corretagem (6%) é paga pelo vendedor.
+
+      **Posso dar meu carro ou outro imóvel como parte do pagamento?** Alguns proprietários
+      aceitam permuta; HZ-104 e HZ-108 aceitam permuta parcial. Consulte o corretor.
+
+      **Aceitam pets no aluguel?** Depende do imóvel; veja a lista de locação.
+
+      **Quanto tempo para aprovar a locação?** De 1 a 2 dias úteis com seguro-fiança.
+
+      **Vocês avaliam meu imóvel para vender?** Sim, avaliação gratuita com visita de um
+      corretor e laudo de mercado em até 5 dias úteis.

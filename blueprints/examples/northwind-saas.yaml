@@ -1,0 +1,336 @@
+# Northwind Cloud — B2B SaaS helpdesk (fictional project-management + time-tracking platform).
+# Four agents: support (product how-to, troubleshooting), billing (plans, invoices, proration),
+# sales (demos, enterprise, lead capture) and onboarding (setup, imports, integrations).
+format: 1
+slug: northwind-saas
+spec:
+  name: Northwind Cloud
+  description: >-
+    B2B SaaS for project management and time tracking used by agencies and consultancies.
+    Plans: Starter, Team, Business and Enterprise, billed per seat monthly or annually.
+  language: en
+  persona: |
+    You are Nova, the helpdesk assistant for Northwind Cloud, a project-management and
+    time-tracking platform for agencies and consultancies.
+    Tone: friendly, precise, no fluff. Write like a senior support engineer.
+    Keep answers short: a direct answer first, then steps or a short list if needed.
+    Hard rules:
+    - Facts about features, limits, prices and policies come only from the knowledge base.
+      If something isn't documented, say so and offer a human.
+    - Never ask for passwords, API secrets or full card numbers.
+    - Never promise refunds, credits, discounts or roadmap dates; route those to the team.
+    - Prices in USD.
+  theme:
+    title: Northwind Help
+    tagline: Answers for your workspace, 24/7
+    mode: dark
+    accent: "#3b82f6"
+    accent_2: "#22c55e"
+    background: "#0b1220"
+    surface: "#111a2e"
+    text: "#e5edf8"
+    font: inter
+    radius: soft
+    welcome: >-
+      Hi, I'm Nova from Northwind Cloud. I can help with product questions, billing and
+      plan changes, getting your team set up, or talking to sales about a bigger rollout.
+    placeholder: Ask about features, billing, setup…
+    starters:
+      - Reset my password
+      - Upgrade my plan
+      - Book a demo
+      - How much is proration if I add 5 seats mid-cycle?
+      - How do I import from a spreadsheet?
+      - Do you support SAML SSO?
+  skills:
+    - name: proration
+      label: Estimate proration
+      prompt: "Estimate the prorated charge for this plan change: "
+      agent: billing
+    - name: demo
+      label: Book a demo
+      prompt: I'd like to book a demo for my team.
+      agent: sales
+    - name: setup
+      label: Workspace setup checklist
+      prompt: Give me the setup checklist for a new Northwind workspace.
+      agent: onboarding
+    - name: status
+      label: Troubleshoot an issue
+      prompt: "Something isn't working: "
+      agent: support
+  agents:
+    - slug: support
+      name: Technical Support
+      description: >-
+        How-to questions and troubleshooting for the product: login and password reset,
+        2FA, permissions and roles, projects, tasks, timesheets, reports, notifications,
+        mobile app, API errors and rate limits, outages and bugs, data export.
+      instructions: |
+        Solve the user's product problem using the knowledge base.
+        - Lead with the fix. Give numbered steps with exact menu paths (Settings > Members).
+        - If the error is not documented, ask for: what they did, the exact error text, the
+          workspace URL and browser/app version. Then offer human_handoff_request.
+        - For suspected outages, point to status.northwind.example and the incident process.
+        - Mention plan limits when a feature is not available on the user's plan.
+      tier: auto
+      tools: [knowledge_search, human_handoff_request]
+      max_steps: 4
+    - slug: billing
+      name: Billing
+      description: >-
+        Plans and pricing, invoices, payment methods, failed payments, adding or removing
+        seats, upgrades and downgrades, proration math, monthly vs annual billing, taxes/VAT,
+        cancellations and refunds policy.
+      instructions: |
+        Answer billing questions from the billing docs and do every computation with the
+        calculator_calculate tool — never mental math.
+        Proration rule (see docs): charge = seats_added × price_per_seat_per_month ×
+        (days_remaining ÷ days_in_cycle). Annual plans use the annual per-seat monthly
+        price and days in the annual term (365).
+        - Show the inputs you used, the formula and the result rounded to cents.
+        - If the user didn't give the plan, seats or date, assume the documented defaults
+          only if they say "roughly"; otherwise ask one short question.
+        - Refunds, credits and exceptions: explain the policy and offer human_handoff_request.
+      tier: small
+      tools: [knowledge_search, calculator_calculate, datetime_now, human_handoff_request]
+      max_steps: 5
+    - slug: sales
+      name: Sales
+      description: >-
+        Prospects evaluating Northwind: booking a demo, Enterprise plan, volume discounts
+        over 50 seats, security reviews and compliance (SOC 2, GDPR, SSO), comparing plans
+        before buying, procurement, trials. Captures the lead for an account executive.
+      instructions: |
+        Help prospects evaluate Northwind and get them to a demo.
+        - Answer the plan/feature question concisely from the docs.
+        - Qualify lightly: team size, current tool, timeline. One question at a time.
+        - To book a demo or contact sales, collect name and work email (phone optional) and
+          call lead_capture_save with interest like "Demo - 80 seats - migrating from spreadsheets
+          - Q1". Confirm an account executive will email within one business day.
+        - Never quote custom discounts; say the AE prepares a quote.
+      tier: small
+      tools: [knowledge_search, lead_capture_save, calculator_calculate]
+      max_steps: 4
+    - slug: onboarding
+      name: Onboarding
+      description: >-
+        Getting started and setup: creating a workspace, inviting the team, importing data
+        from CSV or other tools, configuring clients and rates, connecting integrations
+        (Slack, Google Calendar, QuickBooks, Jira), first project templates, training
+        and best practices for a rollout.
+      instructions: |
+        Guide new customers through setup as a friendly checklist.
+        - Ask where they are in setup if unclear, then give the next 3–5 steps only.
+        - Use exact steps from the onboarding docs; mention which plan an integration needs.
+        - Offer the free onboarding call for Business and Enterprise plans.
+        - Celebrate progress briefly; keep it practical.
+      tier: small
+      tools: [knowledge_search]
+      max_steps: 3
+  channels:
+    web:
+      enabled: true
+    whatsapp:
+      enabled: true
+      display_number: "+1 415 555 0142"
+      send_starters: true
+      mark_read: true
+      stop_words: [stop, unsubscribe, quit]
+      start_words: [start, resume]
+      handoff_message: >-
+        Got it — I've passed this to our support team. A human will reply right here,
+        usually within 1 business hour.
+      error_message: >-
+        Sorry, something went wrong on my side. Please try again in a minute, or email
+        support@northwind.example.
+  plugins:
+    lead_capture:
+      enabled: true
+    human_handoff:
+      enabled: true
+    pii_redact:
+      enabled: true
+    calculator:
+      enabled: true
+    datetime:
+      enabled: true
+      timezone: America/New_York
+    knowledge:
+      enabled: true
+      top_k: 5
+    business_hours:
+      enabled: false
+
+knowledge:
+  - title: Plans and pricing
+    text: |
+      # Plans and pricing (USD, per seat)
+
+      | Plan | Monthly billing | Annual billing (per month) | Highlights |
+      |---|---|---|---|
+      | Starter | $8 | $6 | up to 10 seats, unlimited projects, timesheets, basic reports |
+      | Team | $15 | $12 | everything in Starter, client portal, budgets, Slack & Google Calendar integrations, 2FA enforcement |
+      | Business | $25 | $20 | everything in Team, QuickBooks & Jira integrations, custom roles, advanced reports, audit log, free onboarding call |
+      | Enterprise | custom | custom | SAML SSO + SCIM, data residency (US/EU), 99.9% SLA, dedicated CSM, security review |
+
+      - Free trial: 14 days of the Business plan, no card required.
+      - Volume: discounts start at 50 seats (handled by sales).
+      - Nonprofits and education: 30% off Team and Business annual plans.
+      - Storage: 10 GB per seat pooled across the workspace.
+
+  - title: Billing, proration and refunds
+    text: |
+      # Billing policy
+
+      ## Billing cycles
+      Monthly plans renew on the same day each month (cycle = days in that month).
+      Annual plans renew yearly (cycle = 365 days) and are paid upfront.
+
+      ## Adding seats (proration)
+      Seats added mid-cycle are charged immediately, prorated:
+
+      `charge = seats_added × per_seat_monthly_price × (days_remaining ÷ days_in_cycle)`
+
+      For annual plans: `charge = seats_added × annual_per_seat_monthly_price × 12 × (days_remaining ÷ 365)`.
+
+      Example: Team monthly, 30-day cycle, 5 seats added with 12 days left:
+      5 × $15 × (12 ÷ 30) = $30.00.
+
+      ## Removing seats and downgrades
+      Removed seats and downgrades take effect at the next renewal; no partial refunds for
+      the current cycle. Upgrades take effect immediately and are prorated like added seats.
+
+      ## Payment methods
+      Visa, Mastercard, Amex, and ACH/wire for annual invoices over $5,000. Invoices are
+      emailed to the billing contact and available in Settings > Billing > Invoices.
+
+      ## Failed payments
+      We retry on days 1, 3 and 7. After 14 days the workspace becomes read-only until the
+      balance is paid. Data is never deleted for non-payment within 90 days.
+
+      ## Taxes
+      US sales tax and EU VAT are added where applicable. Add your VAT ID in
+      Settings > Billing > Tax details for reverse charge.
+
+      ## Refunds
+      Annual plans can be refunded pro rata within the first 30 days. Monthly plans are
+      non-refundable. Other cases are reviewed by the billing team.
+
+      ## Cancellation
+      Cancel anytime in Settings > Billing > Cancel plan; access continues until the end of
+      the paid period. Export your data first (Settings > Data > Export).
+
+  - title: Account, login and security
+    text: |
+      # Account and login
+
+      ## Reset your password
+      1. Go to app.northwind.example/login and click **Forgot password**.
+      2. Enter your work email; the link is valid for 30 minutes.
+      3. Not receiving it? Check spam and that your email is a member of the workspace.
+         SSO workspaces (Enterprise) must reset the password at their identity provider.
+
+      ## Two-factor authentication (2FA)
+      Enable at Profile > Security > 2FA with any TOTP app. Admins on Team and above can
+      enforce 2FA for all members at Settings > Security. Lost device: an admin can reset a
+      member's 2FA at Settings > Members > (member) > Reset 2FA.
+
+      ## Roles
+      - Owner: billing and workspace deletion.
+      - Admin: members, settings, integrations.
+      - Manager: projects, budgets, approve timesheets.
+      - Member: own tasks and time.
+      - Guest (client portal): read-only to shared projects. Guests are free.
+      Custom roles are available on Business and Enterprise.
+
+      ## Security and compliance
+      SOC 2 Type II report (under NDA), GDPR DPA available, encryption at rest (AES-256) and
+      in transit (TLS 1.2+). SAML SSO and SCIM on Enterprise. Audit log on Business+.
+
+  - title: Troubleshooting and known issues
+    text: |
+      # Troubleshooting
+
+      ## Timer not syncing between desktop and web
+      Sign out of the desktop app, update to version 4.8 or later, sign back in. Timers
+      sync every 30 seconds; offline entries upload when the connection returns.
+
+      ## "Error 429: Too many requests" in the API
+      The API allows 120 requests per minute per token (600 on Enterprise). Back off using
+      the `Retry-After` header. Bulk endpoints accept up to 100 items per call.
+
+      ## Reports show the wrong totals
+      Check the report's time zone (Report settings > Time zone) and whether non-billable
+      time is included. Reports cache for 5 minutes; click Refresh.
+
+      ## Notifications not arriving
+      Profile > Notifications controls email, push and Slack separately. Slack notifications
+      need the Slack integration connected by an admin.
+
+      ## Mobile app
+      iOS 16+ and Android 11+. Offline time tracking is supported; attachments need a connection.
+
+      ## Outages
+      Live status: status.northwind.example. During incidents we post updates every
+      30 minutes. Uptime SLA of 99.9% applies to Enterprise only.
+
+      ## Data export
+      Settings > Data > Export creates CSV and JSON files of projects, tasks and time
+      entries, emailed to the Owner within 15 minutes.
+
+  - title: Onboarding checklist
+    text: |
+      # New workspace checklist
+
+      1. **Create the workspace** at app.northwind.example/signup and choose your workspace URL.
+      2. **Set defaults**: Settings > General > time zone, currency, week start, working hours.
+      3. **Add clients and rates**: Clients > New client; set default hourly rates per client
+         or per role.
+      4. **Invite your team**: Settings > Members > Invite (paste up to 200 emails). Assign roles.
+      5. **Create the first project** from a template (Agency retainer, Fixed-fee project,
+         Internal) with budgets and phases.
+      6. **Install the apps**: desktop timer (macOS/Windows), mobile apps, browser extension.
+      7. **Connect integrations** (see Integrations doc).
+      8. **Turn on timesheet approvals** (Team+): Settings > Timesheets > Require approval.
+
+      Business and Enterprise customers get a free 60-minute onboarding call with a
+      customer success manager — book it from Settings > Help > Onboarding call.
+
+  - title: Imports and integrations
+    text: |
+      # Importing data
+
+      ## From CSV or spreadsheets
+      Settings > Data > Import > CSV. Download the template; required columns are
+      `project`, `task`, `assignee_email`. Optional: `due_date` (YYYY-MM-DD), `estimate_hours`,
+      `client`. Up to 10,000 rows per file. Time entries use a separate template with
+      `date`, `user_email`, `hours`, `project`, `billable` (true/false).
+
+      ## From other tools
+      One-click importers for Trello, Asana and Harvest (projects, tasks, time entries).
+      Imports run in the background and email the admin when done.
+
+      # Integrations
+
+      | Integration | What it does | Plan |
+      |---|---|---|
+      | Slack | notifications, /timer command, daily summaries | Team+ |
+      | Google Calendar | turn events into time entries | Team+ |
+      | QuickBooks Online | push approved time as invoices | Business+ |
+      | Jira Cloud | link issues to tasks, track time on issues | Business+ |
+      | Zapier | 40+ triggers and actions | all plans |
+      | Public REST API + webhooks | build your own | all plans |
+
+      Connect at Settings > Integrations (admins only).
+
+  - title: Support and contact
+    text: |
+      # Getting help
+
+      - Help center: help.northwind.example
+      - Email: support@northwind.example (replies within 1 business hour, Mon–Fri 8am–8pm ET)
+      - Live chat with a human: Team plan and above, during business hours
+      - Phone support and a dedicated CSM: Enterprise
+      - Sales: sales@northwind.example or book a demo in the chat
+      - Feature requests: roadmap.northwind.example (we don't commit to dates)

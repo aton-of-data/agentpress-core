@@ -1,0 +1,58 @@
+name: Bug report
+description: Something does not work as the docs say.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Do not paste API keys, tokens or customer data. For a security problem
+        use the private form linked on the previous page, not this one.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what you expected instead.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of commands or clicks that shows it.
+      placeholder: |
+        1. pnpm dev
+        2. ...
+    validations: { required: true }
+  - type: textarea
+    id: output
+    attributes:
+      label: Output or logs
+      description: With secrets removed.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "1.0.0, or the commit."
+    validations: { required: true }
+  - type: input
+    id: node
+    attributes:
+      label: Node and OS
+      placeholder: Node 24.1.0, macOS 15
+    validations: { required: true }
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Studio, Public chat, Plugin, Channel, Blueprint, Evals, Knowledge, Deployment, CLI, Docs, Not sure]
+    validations: { required: true }
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues.
+          required: true
+        - label: I removed secrets and customer data from everything above.
+          required: true

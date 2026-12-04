@@ -1,0 +1,27 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ['/', '/packages/core']
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      prefix-development: build
+      include: scope
+    groups:
+      # The harness packages are pinned together and bumped together (docs/system.md, "Upgrading the harness").
+      harness:
+        patterns: ['@deepseek-ai/*']
+      minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns: ['@deepseek-ai/*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ['*']

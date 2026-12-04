@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability (private)
+    url: https://github.com/aton-of-data/agentpress-core/security/advisories/new
+    about: Do not open a public issue for a security problem. See SECURITY.md.
+  - name: Read the docs first
+    url: https://github.com/aton-of-data/agentpress-core/blob/main/docs/extending/README.md
+    about: Which extension point fits, and a guide for each.

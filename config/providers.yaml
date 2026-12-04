@@ -1,0 +1,81 @@
+# AI providers this platform can route agents to.
+#
+# A provider turns on when its API key is set (in the environment or in .env).
+# Never put a key in this file: `apiKeyEnv` names the variable that holds it.
+# Restart after editing. `pnpm providers` shows what is on.
+#
+# DeepSeek runs on the harness' native route. Every other provider goes
+# through the harness' multi-provider adapter (dsh-llm-pi-ai), which knows the
+# endpoints of openai, anthropic, google, openrouter, groq, xai, mistral,
+# together, fireworks, cerebras... For anything else (Ollama, vLLM, LiteLLM, a
+# company gateway) declare `api` + `baseURL`, see the `local` example below.
+#
+# Each model:
+#   id      what Studio, blueprints and policies call it (unique across providers)
+#   model   the id sent to the provider, when different from `id`
+#   label   shown in Studio
+#   effort  reasoning effort to send instead of the policy's (low by default);
+#           some routes accept only a few levels, e.g. `off` or `high`
+#   price   USD per 1M tokens { input, cachedInput, output }, for cost reports
+#           and budgets. Copied from the installed provider catalog; VERIFY
+#           against the provider's price page before billing anyone.
+
+# Which models the "econômico" and "avançado" tiers use. The first available
+# of each list wins, so the platform keeps working with whatever key you have.
+tiers:
+  small: [deepseek-flash, or-deepseek-v4-flash, claude-haiku-5-5, gpt-5.4-mini, gemini-3.5-flash, local-model]
+  large: [deepseek-v4-pro, claude-sonnet-5-5, gpt-5.5, gemini-4-neon, or-claude-haiku-5-5, local-model]
+
+providers:
+  deepseek:
+    label: DeepSeek
+    apiKeyEnv: DEEPSEEK_API_KEY
+    native: true            # the harness' own DeepSeek route (llm-deepseek)
+    models:
+      - { id: deepseek-flash, label: DeepSeek Flash, price: { input: 0.28, cachedInput: 0.028, output: 0.42 } }
+      - { id: deepseek-v4-pro, label: DeepSeek V4 Pro, price: { input: 0.55, cachedInput: 0.055, output: 2.19 } }
+
+  anthropic:
+    label: Anthropic (Claude)
+    apiKeyEnv: ANTHROPIC_API_KEY
+    models:
+      - { id: claude-haiku-5-5, label: Claude Haiku 5.5, price: { input: 0.1, cachedInput: 0.01, output: 0.5 } }
+      - { id: claude-sonnet-5-5, label: Claude Sonnet 5.5, price: { input: 2, cachedInput: 0.1, output: 10 } }
+
+  openai:
+    label: OpenAI
+    apiKeyEnv: OPENAI_API_KEY
+    models:
+      - { id: gpt-5.4-mini, label: GPT-5.4 mini, price: { input: 0.75, cachedInput: 0.075, output: 4.5 } }
+      - { id: gpt-5.5, label: GPT-5.5, price: { input: 5, cachedInput: 0.5, output: 30 } }
+
+  google:
+    label: Google (Gemini)
+    apiKeyEnv: GEMINI_API_KEY
+    models:
+      - { id: gemini-3.5-flash, label: Gemini 3.5 Flash, price: { input: 1.5, cachedInput: 0.15, output: 9 } }
+      - { id: gemini-4-neon, label: Gemini 4 Neon, price: { input: 3, cachedInput: 0.15, output: 15 } }
+
+  openrouter:
+    label: OpenRouter
+    apiKeyEnv: OPENROUTER_API_KEY
+    models:
+      - { id: or-deepseek-v4-flash, model: deepseek/deepseek-v4-flash, label: DeepSeek V4 Flash (OpenRouter), effort: 'off', price: { input: 0.09, cachedInput: 0.018, output: 0.18 } }
+      - { id: or-claude-haiku-5-5, model: anthropic/claude-haiku-5.5, label: Claude Haiku 5.5 (OpenRouter), price: { input: 0.1, cachedInput: 0.01, output: 0.5 } }
+      # Free models (`free: true`, price 0). Rate-limited upstream and the provider may
+      # keep prompts: fit for a public demo agent, not for a client's personal data.
+      # An agent pinned to one fails over to the other free ones first, then to its tier.
+      - { id: or-nemotron-ultra-free, model: 'nvidia/nemotron-3-ultra-550b-a55b:free', label: Nemotron 3 Ultra (grátis), free: true, effort: 'off', price: { input: 0, cachedInput: 0, output: 0 } }
+      - { id: or-nemotron-super-free, model: 'nvidia/nemotron-3.5-super-vl:free', label: Nemotron 3.5 Super (grátis), free: true, effort: 'off', price: { input: 0, cachedInput: 0, output: 0 } }
+      - { id: or-ernie-flash-free, model: 'baidu/ernie-5.5-flash-preview:free', label: ERNIE 5.5 Flash (grátis), free: true, effort: 'off', price: { input: 0, cachedInput: 0, output: 0 } }
+
+  # Any OpenAI-compatible server. For Ollama: `ollama pull qwen3`, then set
+  # LOCAL_LLM_API_KEY=ollama (any non-empty value) and LOCAL_LLM_MODEL=qwen3.
+  local:
+    label: Local / OpenAI-compatible
+    apiKeyEnv: LOCAL_LLM_API_KEY
+    api: openai-completions
+    baseURL: ${LOCAL_LLM_BASE_URL:-http://127.0.0.1:11434/v1}
+    reasoning: false
+    models:
+      - { id: local-model, model: '${LOCAL_LLM_MODEL:-qwen3}', label: Local model, contextWindow: 32768, price: { input: 0, cachedInput: 0, output: 0 } }

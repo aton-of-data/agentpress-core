@@ -1,0 +1,46 @@
+name: Plugin idea
+description: "A plugin that should exist: a tool, a channel, a connector or a scheduled agent."
+title: "plugin: "
+labels: [plugin]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A plugin is a folder with an `index.js`. See
+        [first-plugin.md](https://github.com/aton-of-data/agentpress-core/blob/main/docs/extending/first-plugin.md).
+        Say what it does and what it would need to touch. Whether it ships here or in its own
+        repository is decided together.
+  - type: input
+    id: name
+    attributes:
+      label: Plugin id
+      description: "[a-z0-9_], for example `order_status`."
+    validations: { required: true }
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [Tool, Channel, Knowledge connector, Scheduled agent, External account (OAuth), Hook, Other]
+    validations: { required: true }
+  - type: textarea
+    id: job
+    attributes:
+      label: What it does for an agent or a customer
+    validations: { required: true }
+  - type: textarea
+    id: external
+    attributes:
+      label: What it talks to
+      description: The service or API, whether it has OAuth 2.0, and the hosts it would call.
+  - type: textarea
+    id: permissions
+    attributes:
+      label: Permissions and secrets
+      description: Which of network:<host>, storage, leads, handoff, prompt:modify, answer:modify, and which keys.
+  - type: checkboxes
+    id: who
+    attributes:
+      label: Who builds it
+      options:
+        - label: I want to build it and open a pull request.
+        - label: I am asking for someone else to build it.

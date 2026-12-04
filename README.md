@@ -1,0 +1,200 @@
+# AgentPress Core
+
+An open-source framework for building **agentic panels**: web apps where a team runs AI agents for
+many clients, from one installation, with an admin screen that non-developers use every day.
+
+You get the parts every such product needs, already isolated from each other:
+
+- **Clients** (multi-tenant): each has its own agents, knowledge base, public chat at `/c/<slug>`,
+  people and roles, cost budget and audit trail.
+- **Studio**: the admin. Edit agents, publish versions with alpha, beta and stable rollouts,
+  read conversations, take over a chat as a human, see leads, costs and traces.
+- **Plugins**: a folder with one `index.js` adds tools, hooks, channels, knowledge connectors,
+  scheduled jobs or OAuth connections.
+- **Blueprints**: a whole client in one YAML file you can seed, import, export and version.
+- **Evals**: a YAML suite that says how the agents must behave, run before you publish.
+
+Agents run on the [DeepSeek Harness](https://www.npmjs.com/package/@deepseek-ai/dsh) (`dsh`) with
+any provider you configure: DeepSeek, Anthropic, OpenAI, Google Gemini, OpenRouter, or any
+OpenAI-compatible server such as Ollama. With no key at all the platform runs **offline**: answers
+quote the knowledge base, which is enough to try everything else.
+
+It is a framework, not a hosted service and not a finished product. You build your product on it.
+
+## Quick start
+
+You need Node 22.19 or later (or 24), pnpm, and Docker for the local Postgres.
+
+```bash
+npx agentpress-core new my-app
+cd my-app
+pnpm dev
+```
+
+`pnpm dev` installs dependencies on the first run, creates `.env`, starts Postgres with pgvector
+from `docker-compose.yml`, starts the platform and prints the Studio URL and the first admin token.
+Open `http://127.0.0.1:8787/press/studio/`. Add a provider key to `.env` (for example
+`DEEPSEEK_API_KEY`) to use a real model, and restart.
+
+The `new` command and the project commands (`agentpress plugin`, `blueprint`, `eval`, `check`,
+`doctor`, `dev`, `start`, `info`) are in [docs/cli.md](docs/cli.md).
+
+Working on this repository itself instead of a generated project:
+
+```bash
+git clone https://github.com/aton-of-data/agentpress-core.git
+cd agentpress-core
+nvm use && pnpm dev
+```
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | local run with the sample clients and a fake business API |
+| `pnpm start` | production start: no demo API, no private URLs |
+| `pnpm offline` | run without any model call |
+| `pnpm providers` | which providers have a key and what each tier resolves to |
+| `pnpm test` | unit, HTTP security and architecture tests. Needs Postgres, no model key |
+| `pnpm check` | syntax check of every source file |
+| `pnpm eval <suite.yaml>` | live evals against a running server ([docs/evals.md](docs/evals.md)) |
+| `pnpm eval:generate <blueprint>` | a starting eval suite for a blueprint |
+| `pnpm create:plugin <id>` | a plugin folder from the template |
+| `pnpm build:vercel` | the Vercel artifact ([docs/deployment.md](docs/deployment.md#vercel--neon)) |
+
+## Concepts
+
+| Term | What it is | Where |
+|---|---|---|
+| **Client** | One customer of yours: its agents, knowledge, chat, people, budget | a row in Postgres, created in Studio or from a blueprint |
+| **Agent** | A persona with instructions, a model tier and an allow-list of tools. A client has up to 20 | `spec.agents` |
+| **Spec** | Everything that defines a client's behaviour. Versioned and immutable once published | `spec` in a blueprint |
+| **Plugin** | Tools, hooks, channels or jobs, shipped as a folder. Turned on per client | `plugins/<id>/index.js` |
+| **Blueprint** | A client as one YAML file (`format: 1`) | `blueprints/*.yaml` |
+| **Studio** | The admin app | `/press/studio/` |
+| **Version** | A published spec. Rolled out as alpha, beta, then stable, and rolled back by number | Studio → Versões |
+| **Eval** | A YAML scenario suite with pass gates | `evals/*.evals.yaml` |
+| **Product** | What you build: this platform plus your clients, plugins and identity | a repository of yours |
+
+## A plugin in 15 lines
+
+```js
+// file: plugins/weekday/index.js
+import { definePressPlugin } from '../../packages/core/src/sdk.js'
+
+export default definePressPlugin({
+  id: 'weekday', name: 'Weekday', version: '1.0.0',
+  description: 'Tells the agent which weekday a date falls on.',
+  tools: [{
+    name: 'weekday_of',
+    description: 'Weekday of a date written as YYYY-MM-DD.',
+    parameters: { date: { type: 'string', description: 'YYYY-MM-DD' } },
+    required: ['date'],
+    execute: ({ date }) => (/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))
+      ? { weekday: new Date(`${date}T12:00:00Z`).toLocaleDateString('en', { weekday: 'long', timeZone: 'UTC' }) }
+      : { error: 'Use YYYY-MM-DD.' }),
+  }],
+})
+```
+
+Restart, open **Plugins**, switch it on, and add `weekday_of` to an agent's `tools`. The core loads
+every folder under `plugins/` whose name does not start with `_`. A plugin imports only the SDK; a test
+enforces it. The full walk-through, with a setting, a permission and a test, is
+[docs/extending/first-plugin.md](docs/extending/first-plugin.md).
+
+## A blueprint in 15 lines
+
+```yaml
+# file: blueprints/acme.yaml
+format: 1
+slug: acme                     # the chat is at /c/acme
+spec:
+  name: Acme
+  language: en
+  persona: You are Acme's assistant. Be brief and polite.
+  agents:
+    - slug: support
+      name: Support
+      description: Orders, delivery times and returns.
+      instructions: Answer from the knowledge base. Say when you do not know.
+      tier: small
+      tools: [knowledge_search]
+knowledge:
+  - { title: Delivery, text: 'Orders arrive within 5 business days.' }
+```
+
+A file in `blueprints/` seeds the database on first boot, when it has no clients. Later, import it in
+Studio. Fields and rules: [docs/blueprints.md](docs/blueprints.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  visitor[Customer] --> chat["Chat /c/slug<br/>or a channel plugin"]
+  admin[Operator] --> studio[Studio]
+  chat --> http["http.js<br/>auth, RBAC, rate limits"]
+  studio --> http
+  http --> turn["runtime.js<br/>hooks, routing, release"]
+  turn --> agent["dsh agent<br/>one session per conversation"]
+  agent --> guard["guard.js<br/>default deny outside the roster"]
+  guard --> plugin["plugin tools<br/>ctx.fetch checks egress"]
+  turn --> pg[("Postgres + pgvector<br/>every row has tenant_id")]
+  plugin --> pg
+  agent --> llm[Model providers]
+```
+
+One Node process hosts every client. The client of a request comes from the URL or the signed-in
+membership, never from anything a model says. Plugins reach the outside only through `ctx.fetch`,
+which checks the host a plugin declared and refuses private addresses. Details:
+[docs/architecture.md](docs/architecture.md), [docs/system.md](docs/system.md).
+
+## Documentation
+
+| Read | For |
+|---|---|
+| [docs/extending/](docs/extending/README.md) | **extending**: which extension point fits, then a guide for each (plugin, channel, knowledge connector, scheduled agent, OAuth connection, blueprint, evals, theme and languages, publishing) |
+| [examples/plugins/](examples/plugins/README.md) | two complete example plugins with tests |
+| [prompts/](prompts/README.md) | ready-to-paste prompts for AI coding agents, and [AGENTS.md](AGENTS.md) |
+| [docs/product.md](docs/product.md) | building a product on the platform: identity, clients, updates, checklist |
+| [docs/blueprints.md](docs/blueprints.md) | the client file |
+| [docs/plugins.md](docs/plugins.md) | the plugin contract: context, permissions, hooks, settings |
+| [docs/architecture.md](docs/architecture.md) | modules, boundaries, isolation model |
+| [docs/system.md](docs/system.md) | the running process, the data, the Vercel artifact |
+| [docs/studio.md](docs/studio.md) | Studio for operators |
+| [docs/knowledge.md](docs/knowledge.md) | collections, connectors, the knowledge assistant |
+| [docs/evals.md](docs/evals.md) | suites, live runs, gates |
+| [docs/scouts.md](docs/scouts.md) | agents that look outside on their own |
+| [docs/observability.md](docs/observability.md) | traces, logs, alerts, export |
+| [docs/deployment.md](docs/deployment.md) | production checklist, systemd, Vercel and Neon, backups |
+| [docs/security.md](docs/security.md) | trust boundaries, guarantees, operator duties, known gaps |
+| [docs/stability.md](docs/stability.md) | what is stable, semver rules, known limits |
+| [docs/cli.md](docs/cli.md) | the `agentpress` command line |
+| [docs/i18n.md](docs/i18n.md) | languages: pt-BR, en, es |
+| [docs/multisite.md](docs/multisite.md) | networks of clients: a design, partly built (written in Portuguese) |
+
+## Status and limits
+
+Version **1.0.0**. The SDK, the plugin definition, blueprint format 1 and the public chat API are
+stable and follow semver ([docs/stability.md](docs/stability.md)). Everything else is internal. Read
+these before you depend on it:
+
+- **The harness is a release candidate.** Agents run on `@deepseek-ai/dsh`, pinned to `0.2.2-rc.5`.
+  Bump every `@deepseek-ai/*` package together and re-run `pnpm test` and `pnpm dump-config`.
+- **Postgres with pgvector is required**, in development, tests and production.
+- **Plugins are trusted code** in the same process. There is no sandbox between a plugin and the
+  host. Review a plugin the way you would review a WordPress plugin.
+- **Scaling is per process.** The session roster, conversation locks and rate limits live in each
+  process. Route a client to one replica and repeat rate limits at the edge.
+- **No compliance claim.** Legal duties (GDPR, LGPD and others) belong to the operator. There is no
+  per-person export or erase endpoint; erasure is an SQL operation.
+- **The interface's source language is Portuguese.** Studio and the chat can be shown in English and
+  Spanish through catalogs; what is covered is in [docs/i18n.md](docs/i18n.md). Documentation is in English.
+
+## Contributing
+
+Bug reports, plugin ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+first: it has the setup, the boundaries a test enforces, the commit convention and the pull request
+checklist. Other pages: [SUPPORT.md](SUPPORT.md), [SECURITY.md](SECURITY.md),
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [GOVERNANCE.md](GOVERNANCE.md).
+
+## Licence
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

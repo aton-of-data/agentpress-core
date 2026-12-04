@@ -1,0 +1,15 @@
+packages:
+  - packages/*
+  - plugins/*
+allowBuilds:
+  "@deepseek-ai/dsh-subprocess-local": true
+  koffi: true
+  node-pty: true
+  onnxruntime-node: true
+  protobufjs: true
+# Patched versions inside the same major, until the harness updates its own pins (pnpm audit --prod).
+overrides:
+  undici: ">=8.12.2 <9"
+  "@modelcontextprotocol/client": ">=2.3.0 <3"
+  cross-spawn: ">=7.1.0 <8"
+  fflate: ">=0.8.3 <0.9"

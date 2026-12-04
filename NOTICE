@@ -1,0 +1,7 @@
+AgentPress Core
+Copyright 2026 The AgentPress Authors
+
+This product is licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+It runs on the DeepSeek Harness (@deepseek-ai/dsh) and other third-party packages, each under its
+own licence. Their licences are in the packages that npm and pnpm install, not in this repository.

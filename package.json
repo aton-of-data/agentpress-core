@@ -1,0 +1,34 @@
+{
+  "name": "agentpress-dsh",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "AgentPress: multi-client AI customer-service agents on the DeepSeek Harness, any model provider",
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "node scripts/dev.mjs --prod",
+    "demo": "node scripts/dev.mjs",
+    "offline": "node scripts/dev.mjs --offline",
+    "providers": "node scripts/providers.mjs",
+    "dump-config": "node scripts/dev.mjs --prod --dump-config",
+    "test": "node scripts/test.mjs",
+    "check": "for f in packages/core/src/*.js packages/core/src/*.cjs plugins/*/*.js apps/*/*.js scripts/*.mjs scripts/vercel/*.mjs evals/*.mjs; do node --check \"$f\" || exit 1; done; node scripts/i18n.mjs --check",
+    "i18n": "node scripts/i18n.mjs",
+    "bench": "node bench/run.mjs",
+    "eval": "node evals/run.mjs",
+    "eval:generate": "node evals/run.mjs generate",
+    "build:vercel": "node scripts/vercel/build.mjs",
+    "create:product": "node scripts/create.mjs product",
+    "create:plugin": "node scripts/create.mjs plugin"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.2.2-rc.5"
+  },
+  "packageManager": "pnpm@12.23.0",
+  "devDependencies": {
+    "acorn": "^8.19.0"
+  }
+}

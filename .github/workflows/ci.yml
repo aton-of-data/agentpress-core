@@ -1,0 +1,63 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.19', '24']
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: press, POSTGRES_PASSWORD: press, POSTGRES_DB: press_test }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U press" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://press:press@localhost:5432/press_test
+    steps:
+      - uses: actions/checkout@v4
+      # The pnpm version comes from package.json (packageManager).
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ matrix.node }}', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+      - name: Example plugins (their own tests, no database)
+        run: if [ -d examples/plugins ]; then node --test examples/plugins/*/test.mjs; fi
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # Production dependencies only. A new advisory can fail this job without any change here:
+      # read it, then update the dependency or record why it does not apply.
+      - run: pnpm audit --prod
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      # What `npm publish` would upload, without uploading it.
+      - run: npm pack --dry-run

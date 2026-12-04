@@ -1,0 +1,26 @@
+# Local Postgres with pgvector for the knowledge base (RAG). `docker compose up -d postgres`,
+# then DATABASE_URL=postgresql://press:press@localhost:5432/press in .env.
+# Production: any managed Postgres with the `vector` extension (Neon / Vercel Postgres,
+# Supabase, RDS, Cloud SQL); the tables are created on first use.
+name: agentpress
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: press
+      POSTGRES_PASSWORD: press
+      POSTGRES_DB: press
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U press"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pg_data:

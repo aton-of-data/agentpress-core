@@ -1,0 +1,34 @@
+name: commits
+# Every commit title of a pull request is a Conventional Commit, and none carries a Co-authored-by
+# trailer. The rules are in CONTRIBUTING.md#commits; the check is scripts/check-commits.mjs.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commits-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  commits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-commits.mjs "$BASE_SHA" "$HEAD_SHA"
+      # A squash merge uses the pull request title as the commit title. Untrusted text goes in an
+      # environment variable, never into the script.
+      - name: Pull request title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/check-commits.mjs --message "$PR_TITLE"

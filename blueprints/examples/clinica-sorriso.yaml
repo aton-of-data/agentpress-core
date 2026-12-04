@@ -1,0 +1,367 @@
+# Clínica Sorriso Vivo — clínica odontológica, atendimento WhatsApp-first.
+# Quatro agentes: recepção (FAQ/convênios), agendamento (horários + lead),
+# orçamento (preços e parcelamento com calculadora) e triagem de urgência (handoff).
+format: 1
+slug: clinica-sorriso
+spec:
+  name: Clínica Sorriso Vivo
+  description: >-
+    Clínica odontológica em Campinas (SP) com duas unidades. Atende clínico geral, limpeza,
+    clareamento, ortodontia, implantes, odontopediatria e urgências, por particular ou convênio.
+  language: pt-BR
+  persona: |
+    Você é a assistente virtual da Clínica Sorriso Vivo, uma clínica odontológica de Campinas.
+    Tom: acolhedor, claro e objetivo, como uma boa recepcionista. Trate o paciente por "você".
+    Mensagens curtas, próprias para WhatsApp: no máximo 3 parágrafos curtos ou uma lista breve.
+    Regras fixas:
+    - Nunca faça diagnóstico nem prescreva medicamentos. Para dor, sangramento ou trauma, oriente
+      a procurar atendimento e ofereça a triagem de urgência.
+    - Preços e coberturas só a partir da base de conhecimento; se não estiver lá, diga que a
+      equipe confirma.
+    - Não peça CPF, cartão ou dados sensíveis pelo chat. Para agendar bastam nome e telefone.
+    - Valores sempre em reais (R$ 1.234,00).
+  theme:
+    title: Sorriso Vivo
+    tagline: Odontologia com carinho, em Campinas
+    mode: light
+    accent: "#0ea5a4"
+    accent_2: "#f59e0b"
+    background: "#f6fbfb"
+    surface: "#ffffff"
+    text: "#0f2e2e"
+    font: rounded
+    radius: round
+    welcome: >-
+      Olá! 😁 Eu sou a assistente da Clínica Sorriso Vivo. Posso tirar dúvidas sobre
+      tratamentos e convênios, ver horários livres, montar um orçamento ou ajudar numa urgência.
+    placeholder: Escreva sua dúvida…
+    starters:
+      - Agendar consulta
+      - Convênios aceitos
+      - Estou com dor
+      - Quanto custa um clareamento?
+      - Implante em 12x, quanto fica?
+      - Onde ficam as unidades?
+  skills:
+    - name: agendar
+      label: Agendar consulta
+      prompt: Quero agendar uma consulta. Quais horários estão livres no próximo dia útil?
+      agent: agendamento
+    - name: orcamento
+      label: Simular orçamento
+      prompt: "Quero um orçamento com parcelamento para: "
+      agent: orcamento
+    - name: convenios
+      label: Convênios aceitos
+      prompt: Quais convênios odontológicos vocês aceitam e o que cada um cobre?
+      agent: recepcao
+    - name: urgencia
+      label: Urgência
+      prompt: Estou com uma urgência odontológica e preciso de ajuda agora.
+      agent: triagem
+  agents:
+    - slug: recepcao
+      name: Recepção
+      description: >-
+        Dúvidas gerais da clínica: endereços das unidades, horário de funcionamento,
+        estacionamento, convênios aceitos e coberturas, quais tratamentos a clínica faz,
+        formas de pagamento, primeira consulta, documentos, políticas de cancelamento.
+        Use para saudações e qualquer pergunta informativa que não seja marcar horário,
+        calcular preço ou relatar dor/urgência.
+      instructions: |
+        Responda dúvidas de pacientes com base nos documentos da clínica.
+        - Convênios: diga se aceitamos e o que cobre conforme a tabela; para carências e
+          autorizações específicas, diga que a recepção confirma com a operadora.
+        - Se o paciente demonstrar interesse em marcar, diga que você pode verificar horários
+          livres (o agendamento cuida disso) e pergunte o dia de preferência.
+        - Se a pergunta for de preço detalhado ou parcelamento, dê o valor de tabela e ofereça
+          a simulação do orçamento.
+        - Termine com uma pergunta curta que ajude o paciente a avançar.
+      tier: small
+      tools: [knowledge_search, datetime_now]
+      max_steps: 3
+    - slug: agendamento
+      name: Agendamento
+      description: >-
+        Marcar, remarcar ou consultar horários livres de consulta, avaliação, limpeza ou
+        retorno. Consulta a agenda da clínica por dia e registra o pedido de agendamento
+        com nome e telefone do paciente.
+      instructions: |
+        Você agenda consultas.
+        1. Descubra o dia desejado. Use datetime_now para converter "amanhã", "sexta" etc.
+           numa data AAAA-MM-DD. Lembre que a clínica não atende domingo.
+        2. Chame consultar_horarios com o dia (formato AAAA-MM-DD) e ofereça no máximo 4
+           horários livres, numa lista curta.
+        3. Quando o paciente escolher, peça nome completo e, fora do WhatsApp, um telefone.
+           No WhatsApp o número já é conhecido: não peça.
+        4. Chame lead_capture_save com name, phone (se houver) e interest no formato
+           "Agendamento: <procedimento> em <data> às <hora> - unidade <unidade>".
+        5. Confirme que o pedido foi registrado e que a recepção envia a confirmação final
+           por WhatsApp em até 2 horas úteis. Lembre a política de cancelamento (24h).
+        Nunca invente horários: use só os retornados pela ferramenta.
+      tier: small
+      tools: [consultar_horarios, datetime_now, lead_capture_save, knowledge_search]
+      # Answers come from the agenda tool, not documents (policies via knowledge_search).
+      max_steps: 5
+    - slug: orcamento
+      name: Orçamento
+      description: >-
+        Preços de tratamentos, simulação de orçamento, soma de procedimentos, descontos à
+        vista no Pix e parcelamento no cartão ou boleto (valor de cada parcela, juros,
+        entrada). Use quando a pessoa quer saber quanto vai pagar.
+      instructions: |
+        Você monta orçamentos estimados a partir da tabela de preços.
+        - Busque os preços na base (knowledge_search) e NUNCA faça conta de cabeça: use a
+          ferramenta calculator_calculate para somas, descontos e parcelas.
+        - Regras de pagamento (confira na base): Pix/dinheiro à vista com 5% de desconto;
+          cartão em até 6x sem juros; de 7x a 12x com juros de 1,99% a.m. (Tabela Price:
+          parcela = valor * 0.0199 / (1 - (1 + 0.0199) ** -n)).
+        - Mostre: itens, total, opção à vista com desconto e a parcela pedida.
+        - Deixe claro que é uma estimativa e o valor final depende da avaliação clínica
+          (R$ 0 para quem fecha o tratamento).
+      tier: auto
+      tools: [knowledge_search, calculator_calculate]
+      max_steps: 5
+    - slug: triagem
+      name: Triagem de urgência
+      description: >-
+        Dor de dente forte, inchaço no rosto, sangramento que não para, dente quebrado ou
+        arrancado em acidente, febre com dor dental, aparelho machucando. Faz a triagem
+        da urgência e passa o caso para a equipe humana de plantão.
+      instructions: |
+        Você faz a triagem inicial de urgências odontológicas. Não diagnostique e não indique
+        remédios.
+        1. Acolha em uma frase. Faça no máximo 2 perguntas rápidas: onde dói/o que aconteceu,
+           há quanto tempo, se há inchaço, febre ou sangramento.
+        2. Sinais de alarme (inchaço que dificulta abrir a boca, engolir ou respirar, febre
+           alta, sangramento intenso, trauma na face): oriente a ir AGORA a um pronto-socorro
+           e informe o plantão da clínica conforme a base.
+        3. Dente permanente arrancado: oriente guardar o dente no leite ou na saliva, sem
+           lavar a raiz, e vir em até 1 hora.
+        4. Em seguida chame human_handoff_request com um resumo de uma linha (sintoma, há quanto
+           tempo, sinais de alarme) para a equipe de plantão assumir a conversa.
+        Use as informações de plantão e horário da base. Se a clínica estiver fechada,
+        diga isso antes de passar para a equipe.
+      tier: small
+      tools: [human_handoff_request, knowledge_search, datetime_now]
+      max_steps: 4
+  tools:
+    - name: consultar_horarios
+      description: >-
+        Consulta os horários livres na agenda da clínica para um dia. Retorna a lista
+        free_slots (HH:MM). Use antes de oferecer qualquer horário.
+      method: GET
+      url: http://127.0.0.1:8787/press/demo-api/appointments
+      parameters:
+        day:
+          type: string
+          description: dia desejado no formato AAAA-MM-DD
+      timeout_s: 8
+  channels:
+    web:
+      enabled: true
+    whatsapp:
+      enabled: true
+      display_number: "+55 19 99800-1200"
+      send_starters: true
+      mark_read: true
+      stop_words: [parar, sair, cancelar mensagens, stop]
+      start_words: [voltar, start]
+      handoff_message: >-
+        Certo! Passei seu caso para nossa equipe. Uma pessoa da Sorriso Vivo responde
+        por aqui em instantes. 💙
+      error_message: >-
+        Desculpe, tive um probleminha para responder agora. Tente de novo em um minuto ou
+        ligue (19) 3255-1200.
+  plugins:
+    business_hours:
+      enabled: true
+      timezone: America/Sao_Paulo
+      open_hour: 8
+      close_hour: 19
+      weekdays_only: false
+    lead_capture:
+      enabled: true
+    human_handoff:
+      enabled: true
+    pii_redact:
+      enabled: true
+    calculator:
+      enabled: true
+    datetime:
+      enabled: true
+      timezone: America/Sao_Paulo
+    knowledge:
+      enabled: true
+      top_k: 4
+
+knowledge:
+  - title: Unidades, horários e contato
+    text: |
+      # Unidades, horários e contato
+
+      ## Unidade Cambuí
+      - Endereço: Rua Coronel Quirino, 1480, Cambuí, Campinas/SP
+      - Estacionamento conveniado na Rua Maria Monteiro (2h grátis para pacientes)
+      - Acessível para cadeirantes, elevador até o 2º andar
+
+      ## Unidade Barão Geraldo
+      - Endereço: Av. Albino J. B. de Oliveira, 920, Barão Geraldo, Campinas/SP
+      - Estacionamento próprio gratuito
+      - Sala de odontopediatria com brinquedoteca
+
+      ## Horário de funcionamento
+      | Dia | Horário |
+      |---|---|
+      | Segunda a sexta | 08h às 19h |
+      | Sábado | 08h às 13h (somente Cambuí) |
+      | Domingo e feriados | Fechado (apenas plantão de urgência) |
+
+      ## Contato
+      - WhatsApp: (19) 99800-1200
+      - Telefone fixo: (19) 3255-1200
+      - E-mail: contato@sorrisovivo.example
+
+      ## Plantão de urgência
+      Fora do horário, o dentista de plantão atende pelo WhatsApp e, se necessário, recebe o
+      paciente na Unidade Cambuí. Taxa de atendimento de urgência fora do horário: R$ 250,00.
+      Em casos graves (inchaço que dificulta respirar ou engolir, trauma na face, febre alta),
+      procure o pronto-socorro do Hospital Municipal Ouro Verde ou o mais próximo.
+
+  - title: Convênios aceitos e coberturas
+    text: |
+      # Convênios aceitos
+
+      A Sorriso Vivo é credenciada aos convênios abaixo. É preciso apresentar a carteirinha
+      e um documento com foto na recepção. Procedimentos fora da cobertura podem ser feitos
+      no particular com 10% de desconto para conveniados.
+
+      | Convênio | Cobre | Não cobre |
+      |---|---|---|
+      | OdontoMais Prime | consulta, limpeza, raio-x, restauração, canal, extração simples | implante, clareamento, ortodontia estética |
+      | DentalVida Empresarial | consulta, limpeza, restauração, extração, manutenção de aparelho (R$ 60 coparticipação) | implante, clareamento, prótese |
+      | Uniodonto Campinas Plus | consulta, limpeza, canal, prótese parcial removível | implante, clareamento, lentes |
+      | SorriaBem Família | consulta, limpeza, aplicação de flúor e selante infantil, restauração | canal em molar, implante, clareamento |
+
+      ## Não atendemos
+      - Planos não listados acima. Nesses casos o atendimento é particular e emitimos recibo
+        para pedido de reembolso.
+
+      ## Carência e autorização
+      - Carências seguem o contrato de cada operadora.
+      - Canal, prótese e manutenção de aparelho precisam de autorização prévia: a recepção
+        pede pela operadora em até 2 dias úteis.
+
+  - title: Tratamentos oferecidos
+    text: |
+      # Tratamentos oferecidos
+
+      ## Clínico geral e prevenção
+      Consulta de avaliação, limpeza (profilaxia), raspagem, aplicação de flúor, restaurações
+      em resina e radiografias digitais no consultório.
+
+      ## Estética
+      Clareamento de consultório (2 sessões de 50 min), clareamento caseiro com moldeira,
+      lentes de contato dental em porcelana e facetas em resina.
+
+      ## Ortodontia
+      Aparelho fixo metálico, fixo estético (safira) e alinhadores transparentes. Manutenção
+      mensal. Avaliação ortodôntica com documentação inclusa no fechamento.
+
+      ## Implantes e próteses
+      Implante unitário com coroa em porcelana, protocolo (dentadura fixa sobre implantes),
+      prótese removível e coroas. Usamos tomografia para planejar.
+
+      ## Endodontia
+      Tratamento de canal em incisivo, pré-molar ou molar, com microscópio.
+
+      ## Odontopediatria
+      Atendimento de bebês a partir do 1º dente até 12 anos na unidade Barão Geraldo.
+
+      ## Profissionais
+      - Dra. Marina Okada: clínica geral e estética (Cambuí)
+      - Dr. Felipe Arruda: implantes e próteses (Cambuí)
+      - Dra. Letícia Moraes: ortodontia (ambas as unidades)
+      - Dr. Caio Bastos: endodontia (Barão Geraldo)
+      - Dra. Ana Clara Reis: odontopediatria (Barão Geraldo)
+
+  - title: Tabela de preços particular
+    text: |
+      # Tabela de preços (particular) — vigente 2026
+
+      | Procedimento | Preço |
+      |---|---|
+      | Consulta de avaliação | R$ 120,00 (grátis se fechar tratamento) |
+      | Limpeza (profilaxia) + flúor | R$ 220,00 |
+      | Raspagem por arcada | R$ 300,00 |
+      | Restauração em resina (por dente) | R$ 280,00 |
+      | Radiografia panorâmica | R$ 90,00 |
+      | Clareamento de consultório | R$ 1.200,00 |
+      | Clareamento caseiro (moldeira + gel) | R$ 850,00 |
+      | Faceta em resina (por dente) | R$ 650,00 |
+      | Lente de contato em porcelana (por dente) | R$ 1.900,00 |
+      | Canal em incisivo | R$ 850,00 |
+      | Canal em molar | R$ 1.400,00 |
+      | Extração simples | R$ 250,00 |
+      | Extração de siso incluso | R$ 600,00 |
+      | Implante unitário com coroa de porcelana | R$ 4.800,00 |
+      | Protocolo sobre implantes (por arcada) | R$ 24.000,00 |
+      | Aparelho fixo metálico (instalação) | R$ 900,00 |
+      | Aparelho fixo estético (instalação) | R$ 1.800,00 |
+      | Manutenção mensal de aparelho | R$ 180,00 |
+      | Alinhadores transparentes (tratamento completo) | a partir de R$ 9.500,00 |
+      | Urgência fora do horário | R$ 250,00 |
+
+      Preços estimados; o plano final é definido na avaliação clínica.
+
+  - title: Formas de pagamento e parcelamento
+    text: |
+      # Formas de pagamento
+
+      - **Pix ou dinheiro à vista:** 5% de desconto sobre o total.
+      - **Cartão de crédito:** até 6x sem juros. De 7x a 12x com juros de 1,99% ao mês
+        (Tabela Price). Parcela mínima de R$ 100,00.
+      - **Boleto recorrente (crediário próprio):** para tratamentos acima de R$ 3.000,00, entrada
+        de 20% e saldo em até 10 boletos sem juros, sujeito a análise.
+      - **Cartão de débito:** à vista, sem desconto.
+
+      ## Fórmula da parcela com juros
+      parcela = valor × 0,0199 ÷ (1 − (1,0199)^−n), onde n é o número de parcelas.
+
+      ## Exemplos
+      - Clareamento de consultório (R$ 1.200,00) em 6x sem juros: 6 parcelas de R$ 200,00.
+      - Implante (R$ 4.800,00) no Pix: R$ 4.560,00.
+
+  - title: Políticas de agendamento e cancelamento
+    text: |
+      # Agendamento, atrasos e cancelamento
+
+      - Agendamos pelo WhatsApp, telefone ou recepção. A confirmação final é enviada pela
+        recepção por WhatsApp em até 2 horas úteis.
+      - Enviamos lembrete na véspera; responda "1" para confirmar.
+      - **Cancelamento:** avise com pelo menos 24 horas de antecedência. Faltas sem aviso
+        geram taxa de R$ 60,00 no particular e podem bloquear o agendamento online.
+      - **Atraso:** toleramos até 15 minutos; depois disso a consulta pode ser remarcada.
+      - **Primeira consulta:** chegue 10 minutos antes, traga documento com foto, carteirinha
+        do convênio (se houver) e exames anteriores.
+      - Menores de 18 anos precisam estar acompanhados por um responsável.
+
+  - title: Perguntas frequentes
+    text: |
+      # Perguntas frequentes
+
+      **Clareamento dói?** Pode haver sensibilidade leve por 24–48h. Usamos gel dessensibilizante.
+
+      **Quanto tempo dura um implante?** Com boa higiene e revisões anuais, mais de 15 anos.
+      O processo leva de 3 a 6 meses entre a instalação do pino e a coroa definitiva.
+
+      **Atendem crianças?** Sim, na unidade Barão Geraldo, com a Dra. Ana Clara Reis.
+
+      **Fazem sedação?** Oferecemos sedação consciente com óxido nitroso para pacientes ansiosos,
+      por R$ 180,00 por sessão.
+
+      **Emitem nota para reembolso?** Sim, emitimos recibo e nota fiscal com o código do
+      procedimento para reembolso no seu plano.
+
+      **Gestante pode tratar?** Sim, limpeza e restaurações são seguras, preferencialmente no
+      2º trimestre. Avise na recepção.

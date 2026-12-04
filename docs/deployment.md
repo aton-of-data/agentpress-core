@@ -1,0 +1,177 @@
+# Deploying for real clients
+
+## Checklist
+
+- [ ] Node 22.19+ (`.nvmrc`), `pnpm install --frozen-lockfile`, `pnpm test` green.
+- [ ] `.env` from `.env.example`: `DEEPSEEK_API_KEY`, `PRESS_PUBLIC_URL` (https), nothing else.
+- [ ] `PRESS_DEMO` unset. Remove the demo blueprints from `blueprints/` (or seed only yours).
+- [ ] Process bound to `127.0.0.1` behind a TLS reverse proxy; `PRESS_TRUST_PROXY=1`.
+- [ ] Outbound traffic: metadata address blocked; ideally an allowlisting egress proxy.
+- [ ] First admin token stored in a password manager; `data/admin-token.txt` deleted.
+- [ ] Global policy reviewed in Studio: allowed models, budget ceiling, egress allowlist.
+- [ ] Prices in `packages/core/src/runtime.js` (`DEFAULT_PRICING`) checked against
+      DeepSeek's current price page, or set in Studio (PUT `/press/api/global/pricing`).
+- [ ] `DATABASE_URL` (or `POSTGRES_URL`) set: required, the process refuses to start
+      without it. Everything (clients, versions, users, conversations, runs, audit,
+      knowledge, telemetry) lives in Postgres. Managed: Neon / Vercel Postgres, Supabase,
+      RDS, Cloud SQL, with the `vector` extension; use the pooled URL. Set `EMBED_*` for
+      semantic knowledge search ([knowledge.md](knowledge.md)).
+- [ ] Release review decided: turn on *Exigir revisão* in the network limits if no version
+      should reach customers without an approver ([studio.md](studio.md)).
+- [ ] Backups scheduled and a restore tested (`pg_dump`, or your provider's point-in-time
+      restore).
+- [ ] A supervisor restarts the process; health check on `/press/health` (`cacheSync: true` when
+      running more than one replica).
+
+## Running it
+
+One process is the simple default. Several replicas on one database are supported for the
+cached state (clients, rollouts, settings, plugins follow each other over LISTEN/NOTIFY), but
+route each client to one replica (sticky by `/c/<slug>` or webhook path), because conversation
+locks and rate limits are per process ([architecture.md](architecture.md#scaling-limits-read-before-growing)).
+Behind a transaction pooler (PgBouncer, Neon pooled URL) LISTEN does not work: set
+`PRESS_LISTEN_URL` to a direct URL (Neon/Vercel's `DATABASE_URL_UNPOOLED` is picked up on its own).
+Check `cacheSync: true` on `/press/health`.
+
+```ini
+# /etc/systemd/system/agentpress.service
+[Unit]
+Description=AgentPress
+After=network-online.target
+
+[Service]
+WorkingDirectory=/srv/agentpress
+EnvironmentFile=/srv/agentpress/.env
+Environment=DSH_HOME=/srv/agentpress
+ExecStart=/srv/agentpress/node_modules/.bin/dsh --profile press
+Restart=always
+User=agentpress
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/srv/agentpress/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Reverse proxy (Caddy): SSE needs buffering off and long timeouts.
+
+```
+agents.example.com {
+  reverse_proxy 127.0.0.1:8787 {
+    flush_interval -1
+    transport http { read_timeout 5m }
+  }
+}
+```
+
+## Health and the kill switch
+
+`GET /press/health` → `200 { ok, db, store, knowledge, killSwitch, llmMode, liveSessions, turnsInFlight }`
+(`store` is `postgres`), `503` when the database is unreachable. `ok` is false while the kill switch is on.
+
+Telemetry does not stop when Postgres is down. Records wait in a bounded buffer and are written when
+Postgres returns. A long outage can lose records beyond the buffer's bound.
+
+`touch /srv/agentpress/KILL` stops every turn and tool call immediately; `rm` resumes.
+
+## Backups
+
+Postgres: `pg_dump "$DATABASE_URL" -Fc -f backups/press-$(date +%F).dump`, or the managed
+provider's point-in-time restore (Neon, Supabase, RDS). All `press_*` tables are the platform.
+
+`data/sessions/` holds dsh session logs (one directory per agent session). They are not
+needed to restore service: conversations live in Postgres. Delete directories older
+than your retention period:
+
+```bash
+find data/sessions -mindepth 2 -maxdepth 2 -type d -mtime +30 -exec rm -rf {} +
+```
+
+## Tuning
+
+`press-core` config in `profiles/press/cordis.patch.yml` (a patch replaces the whole
+`config` block, so repeat every key you keep):
+
+| Key | Default | Meaning |
+|---|---|---|
+| `chatPerMinutePerIp` | 20 | public chat messages per IP per minute |
+| `chatPerMinutePerVisitor` | 10 | per visitor per minute |
+| `maxConcurrentTurnsPerTenant` | 8 | turns in flight per client (`503` beyond) |
+| `maxConcurrentTurns` | 64 | turns in flight in the process |
+| `idleMinutes` | 15 | idle agent sessions are disposed after this |
+| `historyTurns` | 6 | open tail replayed into a fresh session still inside the idle window (not after a pause) |
+| `trustProxy` | false | same as `PRESS_TRUST_PROXY=1` |
+
+## Erasing one person's data
+
+Until there is an endpoint, by conversation (find it in Studio → Conversas):
+
+```sql
+DELETE FROM leads WHERE conversation_id = :cid;
+DELETE FROM conversations WHERE id = :cid;   -- cascades to messages
+```
+
+## Upgrading the harness
+
+`@deepseek-ai/dsh` is a developer preview. Pin exact versions (as `package.json` does),
+bump all `@deepseek-ai/*` together, then run `pnpm dump-config` and `pnpm test` and a
+playground conversation per client before deploying.
+
+## Where it can run
+
+Two supported paths:
+
+- **Vercel + Neon** (below): Studio and chat assets (and a product's own static site, if it has one) on Vercel's CDN; the host
+  runs inside one Vercel Function with Fluid compute; everything durable in Neon Postgres.
+- **A long-running process** (on-premise, VM, container platform, Kubernetes): the systemd
+  unit above, behind a TLS proxy.
+
+## Vercel + Neon
+
+`vercel.json` installs hoisted (`pnpm install --config.node-linker=hoisted`) and runs
+`node scripts/vercel/build.mjs`, which writes `.vercel/output` (Build Output API). The map of that
+artifact is [system.md](system.md). The build drops `docs/`, every `*.md`, and the coding-agent
+directories (`.claude`, `.cursor`, `.agents`, `.codex`), then exits if any of those paths are present
+in the output. `.vercelignore` keeps the same paths out of the upload. Client blueprints
+(`blueprints/*.yaml`) and eval suites (`evals/*.evals.yaml`) stay: managed blueprints read them on boot.
+
+| Path | Served by |
+|---|---|
+| `/` and the rest of a product's own site | CDN, only when the product has an `apps/site` |
+| `/press/studio/` | CDN (Studio files) |
+| `/c/<slug>` | CDN (chat page); its API calls go to the function |
+| `/press/api/*`, `/press/v1/*`, `/press/health`, `/press/channels/*` | the `press-host` function |
+
+The function (`scripts/vercel/handler.mjs`) starts the dsh host as a child process on its
+first request (about a second), then proxies every request to it, streaming included. With
+Fluid compute one instance serves many requests and stays warm. The bundle holds only the
+packages the host loads (`scripts/vercel/runtime-packages.json`, produced from a traced run
+with `scripts/vercel/trace-hook.mjs`; the build fails above 240 MB).
+
+Environment (Project → Settings → Environment Variables):
+
+| Variable | |
+|---|---|
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | set by the Neon integration (pooled + direct for LISTEN) |
+| `PRESS_ADMIN_EMAIL`, `PRESS_ADMIN_PASSWORD` | the Studio administrator (password applied on first boot) |
+| `PRESS_PUBLIC_URL` | the production origin (chat links, OAuth callback). `SITE_URL` is read by the build only for a product that has its own `apps/site` |
+| `PRESS_SECRET` | signs the state of plugin connections; must be the same on every instance |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional: the OAuth app behind **Conectar Google Agenda**, instead of saving it in Configuração da rede |
+| `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_REPLY_DOMAIN`, `RESEND_WEBHOOK_SECRET`, optional `RESEND_FORWARD_TO` | Resend for the product's home client only (`home` in `config/product.yaml`); other clients set theirs in Plugins → Reuniões |
+| one provider key | `DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, … |
+| `EMBED_BASE_URL`, `EMBED_API_KEY`, `EMBED_MODEL`, `EMBED_DIM` | API embeddings (the built-in ONNX model is not bundled) |
+
+Limits to know: rate limits and conversation locks are per instance, so under heavy load
+several instances apply them separately (put a WAF/edge rate limit in front if that matters);
+`touch KILL` does not exist there (use Vercel's instant rollback or set `PRESS_LLM_MODE=offline`);
+the function's maximum duration (300 s by default, `PRESS_MAX_DURATION`) bounds one chat turn.
+
+```bash
+vercel link
+vercel integration add neon      # or Storage → Neon in the dashboard
+vercel env add PRESS_ADMIN_EMAIL production
+vercel env add PRESS_ADMIN_PASSWORD production
+vercel deploy --prod
+```

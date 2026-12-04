@@ -1,0 +1,96 @@
+name: release
+# Push a tag `vX.Y.Z` that matches package.json and has a section in CHANGELOG.md.
+# The tests run first. The npm publish waits for approval in the protected `npm` environment.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: press, POSTGRES_PASSWORD: press, POSTGRES_DB: press_test }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U press" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://press:press@localhost:5432/press_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22.19', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+      - run: if [ -d examples/plugins ]; then node --test examples/plugins/*/test.mjs; fi
+      - name: The tag is the package version and has release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          if [ "$(node -p "require('./package.json').version")" != "$version" ]; then
+            echo "Tag $TAG does not match the version in package.json" >&2; exit 1
+          fi
+          if ! grep -q "^## \[$version\]" CHANGELOG.md; then
+            echo "CHANGELOG.md has no section for $version" >&2; exit 1
+          fi
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Create this environment in Settings > Environments with required reviewers, and keep
+    # NPM_TOKEN (an automation token) as its secret. With npm trusted publishing set up for this
+    # repository and workflow, the token is not needed: delete the NODE_AUTH_TOKEN line.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write          # npm provenance (OIDC)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Publish
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write          # create the release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "Not a version tag: $TAG" >&2; exit 1
+          fi
+          VERSION="$version" awk 'BEGIN { v = ENVIRON["VERSION"] } index($0, "## [" v "]") == 1 { f = 1; next } /^## \[/ || /^\[[^]]+\]: / { f = 0 } f' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "No release notes for $version" >&2; exit 1; }
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          flags=""
+          case "$TAG" in *-*) flags="--prerelease" ;; esac
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md $flags

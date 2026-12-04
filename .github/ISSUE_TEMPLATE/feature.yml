@@ -1,0 +1,40 @@
+name: Feature request
+description: A change to the core, Studio, the SDK or the CLI.
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [docs/extending](https://github.com/aton-of-data/agentpress-core/blob/main/docs/extending/README.md)
+        first. Many needs are a plugin, a blueprint or a theme and need no core change.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do and what stops you. Not the solution yet.
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: The smallest change that solves it.
+    validations: { required: true }
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried or considered
+      description: Including a plugin, if you thought of one, and why it is not enough.
+  - type: dropdown
+    id: contract
+    attributes:
+      label: Does it change the stable contract?
+      description: The SDK, the plugin definition, blueprint format 1, the public chat API. See docs/stability.md.
+      options: ["No", "Yes: a new optional field or export", "Yes: a breaking change", "Not sure"]
+    validations: { required: true }
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to work on this myself.

@@ -1,0 +1,113 @@
+# profiles/press/cordis.patch.yml — the AgentPress host plane.
+#
+# Bundles: dsh-base only. No dsh-web-app: the coding-agent console, its ~30
+# browser rows and its preset roster are not mounted at all, so there is no
+# shipped preset (standard/minimal/...) a session could fall back to, and the
+# process stays small. Every agent is composed in code by @agentpress/core
+# (`ctx.agents.create` + per-agent persona and `ctx.tools.restrict`).
+#
+# Paths: a relative plugin `name` resolves from THIS directory; a path inside
+# `config` is read by the plugin relative to the CWD (the repo root).
+
+# ── permissions: a customer-service host never touches disk or shell ───────
+- id: sandbox-policy
+  config: { mode: read-only, workspaceRoot: !!js process.cwd() }
+- id: approval
+  config: { policy: never }         # nobody is at a console to approve; tools are gated by policy instead
+# The one preset this host runs: read-only reach, never ask.
+- id: permission
+  config:
+    defaultPreset: press
+    presets:
+      press: { sandbox: read-only, approval: never }
+
+# ── models: route exactly what the global policy can name ───────────────────
+- id: agent-default-model
+  config: { provider: deepseek-official, model: deepseek-flash }
+# Every non-DeepSeek provider: generated from config/providers.yaml (the one
+# place providers are declared), only those whose key is set. Keys stay
+# references (apiKeyEnv); the adapter resolves them per request from the
+# environment, .env or the harness credential store.
+- id: llm-pi-ai
+  config:
+    providers: !!js process.getBuiltinModule('node:module').createRequire(process.cwd() + '/packages/core/package.json')('./src/providers.cjs').piAiProviders()
+
+# ── absence beats restriction: rows this app must not have ──────────────────
+# Shell, filesystem, web, skills, goals, plans, workflows and the model-facing
+# subagent tools. A plugin that is not mounted cannot be reached by a bug in a
+# filter.
+- id: tool-bash
+  disabled: true
+- id: tool-pwsh
+  disabled: true
+- id: tool-fs
+  disabled: true
+- id: tool-fs-search
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-web
+  disabled: true
+- id: tool-skill
+  disabled: true
+- id: skill-filesystem
+  disabled: true
+- id: tool-goal
+  disabled: true
+- id: command-goal
+  disabled: true
+- id: plan-mode
+  disabled: true
+- id: tool-todo
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: workflow-ptc
+  disabled: true
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: tool-agent-team
+  disabled: true
+- id: tool-plugin-manager
+  disabled: true
+- id: tool-working-directory
+  disabled: true
+# Reads AGENTS.md/CLAUDE.md from the CWD into the prompt: wrong for client agents.
+- id: agent-instructions
+  disabled: true
+
+# ── cost and privacy ────────────────────────────────────────────────────────
+# One extra LLM call per session only to title it. Our sessions have no title UI.
+- id: session-title-llm
+  disabled: true
+# Uploads session logs to DeepSeek. Client conversations must not leave the host this way.
+- id: session-log-deepseek
+  disabled: true
+
+# Sessions next to the rest of the durable state.
+- id: session-persistence-jsonl
+  config: { root: !!js (process.env.PRESS_DATA_DIR ?? './data') + '/sessions' }
+
+# ── host rows ───────────────────────────────────────────────────────────────
+- insert:
+    - id: webserver
+      name: '@deepseek-ai/dsh-host-webserver'
+      config:
+        host: !!js process.env.PRESS_HOST ?? '127.0.0.1'
+        port: !!js Number(process.env.PRESS_PORT ?? 8787)
+        compression: gzip
+
+    - id: press-core
+      name: '../../packages/core/src/index.js'
+      config:
+        adminTokenFile: !!js (process.env.PRESS_DATA_DIR ?? './data') + '/admin-token.txt'
+        staticRoot: ./apps
+        pluginDirs: [./plugins]
+        blueprintsDir: ./blueprints
+        llmMode: auto
+        publicUrl: !!js process.env.PRESS_PUBLIC_URL ?? `http://127.0.0.1:${process.env.PRESS_PORT ?? 8787}`
+        killFile: ./KILL

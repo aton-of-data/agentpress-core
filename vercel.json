@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "pnpm install --frozen-lockfile --config.node-linker=hoisted",
+  "buildCommand": "node scripts/vercel/build.mjs",
+  "regions": [
+    "gru1"
+  ]
+}

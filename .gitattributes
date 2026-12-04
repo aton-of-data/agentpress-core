@@ -1,0 +1,15 @@
+# Normalise line endings: the repository stores LF.
+* text=auto eol=lf
+
+# Binary files are never rewritten or diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+
+# The lockfile is generated: do not merge it by hand, and keep it out of language statistics.
+pnpm-lock.yaml -diff -merge linguist-generated=true

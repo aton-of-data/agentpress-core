@@ -1,0 +1,8 @@
+{
+  "name": "agentpress-profile-press",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "AgentPress multi-tenant host: dsh-base core + the press plugins, no coding-agent console",
+  "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base"] } }
+}

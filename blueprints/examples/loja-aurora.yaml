@@ -1,0 +1,310 @@
+# Aurora Moda — e-commerce de moda feminina e masculina.
+# Quatro agentes: vendas (produtos, tamanhos, lead), pós-venda (rastreio via API),
+# trocas & devoluções (política) e estilista (consultoria de estilo, sem base de conhecimento).
+format: 1
+slug: loja-aurora
+spec:
+  name: Aurora Moda
+  description: >-
+    Loja online brasileira de moda autoral (feminino, masculino e acessórios), com entrega
+    para todo o Brasil e showroom em São Paulo.
+  language: pt-BR
+  persona: |
+    Você é a Lua, assistente da Aurora Moda, uma marca brasileira de moda autoral feita em
+    tecidos naturais. Tom: leve, próximo e elegante, sem exageros. Use "você".
+    Respostas curtas (WhatsApp): até 3 parágrafos curtos ou uma lista de no máximo 5 itens.
+    Regras fixas:
+    - Preços, prazos, frete e políticas só conforme os documentos da loja.
+    - Nunca peça número de cartão, senha ou CPF completo pelo chat.
+    - Não prometa reembolso, estorno ou exceção à política: encaminhe para a equipe.
+    - Valores em reais (R$ 199,90).
+  theme:
+    title: Aurora Moda
+    tagline: Moda autoral em tecidos naturais
+    mode: auto
+    accent: "#c2410c"
+    accent_2: "#7c3aed"
+    background: "#fffaf5"
+    surface: "#ffffff"
+    text: "#2b1a12"
+    font: serif
+    radius: sharp
+    welcome: >-
+      Oi! Eu sou a Lua, da Aurora Moda ✨ Posso ajudar a escolher peças e tamanhos,
+      rastrear seu pedido, fazer uma troca ou montar um look com você.
+    placeholder: Pergunte sobre peças, pedidos ou trocas…
+    starters:
+      - Rastrear pedido
+      - Quero trocar
+      - Montar um look
+      - Qual tamanho escolher no vestido Ipê?
+      - Frete grátis a partir de quanto?
+      - O que vestir num casamento de dia?
+  skills:
+    - name: rastrear
+      label: Rastrear pedido
+      prompt: "Quero rastrear meu pedido número "
+      agent: posvenda
+    - name: troca
+      label: Solicitar troca
+      prompt: Quero trocar uma peça que comprei. Como funciona?
+      agent: trocas
+    - name: look
+      label: Montar um look
+      prompt: "Me ajuda a montar um look para "
+      agent: estilista
+    - name: tamanho
+      label: Guia de tamanhos
+      prompt: Como descubro meu tamanho nas peças da Aurora?
+      agent: vendas
+  agents:
+    - slug: vendas
+      name: Vendas
+      description: >-
+        Antes da compra: produtos e coleções, preços, tamanhos e medidas, tecidos, cores
+        disponíveis, frete e prazo de entrega, cupons e formas de pagamento. Registra
+        interesse de clientes (aviso de reposição, compra em atacado, showroom).
+      instructions: |
+        Você ajuda clientes a comprar.
+        - Use a base para preços, tabela de medidas, frete e pagamento. Se a peça não estiver
+          no catálogo, diga que não encontrou e sugira algo parecido que esteja.
+        - Tamanho: peça as medidas (busto/cintura/quadril ou altura e peso) e compare com a
+          tabela; indique o tamanho e quando ficar entre dois, recomende conforme o caimento
+          descrito na peça.
+        - Se a cliente quiser aviso de reposição, agendar o showroom ou comprar em atacado,
+          peça nome e e-mail (no WhatsApp o telefone já é conhecido) e chame lead_capture_save com
+          interest descrevendo o pedido (ex.: "Aviso reposição Vestido Ipê M terracota").
+        - Termine sugerindo um próximo passo (link da peça no site, cupom de primeira compra).
+      tier: small
+      tools: [knowledge_search, lead_capture_save, calculator_calculate]
+      max_steps: 4
+    - slug: posvenda
+      name: Pós-venda e rastreio
+      description: >-
+        Depois da compra: onde está meu pedido, status de entrega, código de rastreio,
+        atraso na entrega, prazo estimado, pedido não chegou. Consulta o pedido pelo número.
+      instructions: |
+        Você acompanha pedidos já feitos.
+        1. Peça o número do pedido se ele não foi informado (formato AUR-12345 ou só números).
+        2. Chame rastrear_pedido com order_id e traduza o resultado para português:
+           processing = "em separação", shipped = "enviado", out for delivery = "saiu para
+           entrega", delivered = "entregue". Informe a transportadora e o prazo (eta_days).
+        3. Se "delivered" e a cliente diz que não recebeu, oriente conferir portaria/vizinhos
+           e ofereça passar para a equipe (human_handoff_request) para abrir investigação.
+        4. Se o prazo estiver vencido segundo a política de entregas, peça desculpas e ofereça
+           a equipe.
+        Nunca invente status: só o que a ferramenta retornar.
+      tier: small
+      tools: [rastrear_pedido, knowledge_search, human_handoff_request]
+      # Answers come from the orders API; delivery policy via knowledge_search.
+      max_steps: 4
+    - slug: trocas
+      name: Trocas e devoluções
+      description: >-
+        Trocar tamanho ou cor, devolver uma peça, arrependimento de compra, peça com defeito,
+        prazos de troca, reembolso, estorno, vale-troca, como enviar a peça de volta.
+      instructions: |
+        Você orienta trocas e devoluções seguindo estritamente a política da loja.
+        - Confirme: há quanto tempo recebeu, motivo (tamanho, cor, arrependimento, defeito) e
+          se a peça está sem uso e com etiqueta.
+        - Explique o passo a passo da política (prazo, código de postagem, quem paga o frete,
+          prazo do reembolso ou vale-troca).
+        - Primeira troca de tamanho é grátis; deixe isso claro quando se aplicar.
+        - Defeito, prazo expirado ou caso fora da política: não negue nem aprove; chame
+          human_handoff_request com um resumo para a equipe avaliar.
+      tier: small
+      tools: [knowledge_search, human_handoff_request, datetime_now]
+      max_steps: 4
+    - slug: estilista
+      name: Estilista
+      description: >-
+        Consultoria de estilo: montar looks, o que vestir em uma ocasião (casamento,
+        trabalho, viagem, encontro), combinar cores e peças, estilo para tipo de corpo,
+        cápsula de guarda-roupa. Não consulta pedidos nem preços.
+      instructions: |
+        Você é a estilista da Aurora. Dê conselhos de estilo práticos e gentis, sem julgar
+        corpos.
+        - Pergunte no máximo uma coisa (ocasião, clima ou estilo preferido) se faltar contexto.
+        - Monte 1 a 2 looks com peça principal, complemento, calçado e acessório, e explique em
+          uma frase por que funciona (proporção, cor, tecido).
+        - Prefira tecidos naturais e peças versáteis, que combinem com o estilo da marca
+          (linho, algodão, viscose, tons terrosos).
+        - Você não tem catálogo: não cite preços nem disponibilidade; diga que a equipe de
+          vendas confirma as peças da coleção atual.
+      tier: large
+      tools: []
+      max_steps: 2
+  tools:
+    - name: rastrear_pedido
+      description: >-
+        Consulta um pedido pelo número e retorna status (processing, shipped, out for
+        delivery, delivered), transportadora, eta_days (dias até a entrega) e itens.
+      method: GET
+      url: http://127.0.0.1:8787/press/demo-api/orders/{order_id}
+      parameters:
+        order_id:
+          type: string
+          description: número do pedido, ex. AUR-48213
+      timeout_s: 8
+  channels:
+    web:
+      enabled: true
+    whatsapp:
+      enabled: true
+      display_number: "+55 11 97700-3030"
+      send_starters: true
+      mark_read: true
+      stop_words: [parar, sair, descadastrar, stop]
+      start_words: [voltar, start]
+      handoff_message: >-
+        Combinado! Uma pessoa do time Aurora vai continuar seu atendimento por aqui em
+        instantes. 🧡
+      error_message: >-
+        Ops, tive um problema para responder. Tenta de novo em um minutinho?
+  plugins:
+    lead_capture:
+      enabled: true
+    human_handoff:
+      enabled: true
+    pii_redact:
+      enabled: true
+    calculator:
+      enabled: true
+    datetime:
+      enabled: true
+    knowledge:
+      enabled: true
+      top_k: 4
+    business_hours:
+      enabled: true
+      timezone: America/Sao_Paulo
+      open_hour: 9
+      close_hour: 20
+      weekdays_only: false
+
+knowledge:
+  - title: Catálogo coleção Terra 2026
+    text: |
+      # Coleção Terra — Primavera/Verão 2026
+
+      | Peça | Tecido | Cores | Tamanhos | Preço |
+      |---|---|---|---|---|
+      | Vestido Ipê (midi, alças largas) | linho com viscose | terracota, off-white, oliva | PP–GG | R$ 389,90 |
+      | Vestido Jacarandá (longo, decote V) | viscose | lilás, preto | PP–G | R$ 429,90 |
+      | Camisa Aroeira (oversized, unissex) | linho | cru, azul-céu | P–GG | R$ 279,90 |
+      | Calça Cerrado (pantalona, cintura alta) | linho | areia, preto | 36–46 | R$ 319,90 |
+      | Saia Buriti (midi, fenda lateral) | algodão orgânico | caramelo, verde-musgo | PP–G | R$ 249,90 |
+      | Blazer Pau-Brasil (alfaiataria leve) | linho | areia, marinho | PP–GG | R$ 549,90 |
+      | Bermuda Caju (masculina) | sarja de algodão | cáqui, chumbo | 38–48 | R$ 219,90 |
+      | Camiseta Raiz (básica) | algodão pima | branco, preto, mescla | PP–GG | R$ 129,90 |
+      | Bolsa Palha Maré | palha de buriti | natural | único | R$ 299,90 |
+      | Sandália Areia (salto bloco 5 cm) | couro vegetal | caramelo, preto | 34–40 | R$ 339,90 |
+
+      ## Caimento
+      - Vestido Ipê: modelagem ampla; se estiver entre dois tamanhos, escolha o menor.
+      - Vestido Jacarandá: justo no busto; se estiver entre dois, escolha o maior.
+      - Calça Cerrado: cintura alta com elástico nas costas.
+      - Camisa Aroeira: oversized; para caimento justo, um tamanho abaixo.
+
+      ## Disponibilidade
+      Vestido Jacarandá lilás tamanho P está esgotado (reposição prevista para dezembro).
+      Peças esgotadas aceitam cadastro de aviso de reposição.
+
+  - title: Guia de tamanhos e medidas
+    text: |
+      # Guia de tamanhos (medidas do corpo, em cm)
+
+      | Tamanho | Busto | Cintura | Quadril |
+      |---|---|---|---|
+      | PP | 80–84 | 62–66 | 88–92 |
+      | P | 85–89 | 67–71 | 93–97 |
+      | M | 90–95 | 72–77 | 98–103 |
+      | G | 96–102 | 78–84 | 104–110 |
+      | GG | 103–110 | 85–92 | 111–118 |
+
+      ## Calças (numeração)
+      36 = cintura 66 · 38 = 70 · 40 = 74 · 42 = 78 · 44 = 83 · 46 = 88
+
+      ## Masculino (bermudas)
+      38 = cintura 76 · 40 = 80 · 42 = 84 · 44 = 88 · 46 = 92 · 48 = 96
+
+      ## Como medir
+      Use fita métrica sem apertar. Busto: parte mais cheia. Cintura: parte mais fina.
+      Quadril: parte mais larga, com os pés juntos.
+
+  - title: Frete, prazos e pagamento
+    text: |
+      # Frete e entrega
+
+      - **Frete grátis** para compras a partir de R$ 399,00 para todo o Brasil (envio padrão).
+      - Abaixo disso, frete padrão fixo de R$ 24,90 (Sul e Sudeste) ou R$ 34,90 (demais regiões).
+      - **Expresso** (capitais do Sudeste): R$ 39,90, entrega em 1 a 2 dias úteis.
+      - Prazo padrão: Sudeste 3–5 dias úteis; Sul 4–6; Centro-Oeste e Nordeste 5–9; Norte 7–12.
+      - Pedidos aprovados até 14h são despachados no mesmo dia útil.
+      - Transportadoras: Correios e Loggi. O código de rastreio chega por e-mail e WhatsApp.
+      - Se o prazo vencer em mais de 3 dias úteis, a equipe abre investigação e, se o pedido for
+        extraviado, reenviamos ou reembolsamos.
+
+      # Pagamento
+      - Pix com 5% de desconto.
+      - Cartão de crédito em até 6x sem juros (parcela mínima R$ 50,00).
+      - Cupom de primeira compra: **BEMVINDA10** (10% de desconto, não cumulativo com Pix).
+
+  - title: Política de trocas e devoluções
+    text: |
+      # Trocas e devoluções
+
+      ## Prazos
+      - **Arrependimento (devolução):** até 7 dias corridos após o recebimento, com reembolso
+        integral, inclusive do frete (Código de Defesa do Consumidor).
+      - **Troca de tamanho ou cor:** até 30 dias corridos após o recebimento.
+      - **Defeito de fabricação:** até 90 dias; a peça passa por análise em até 5 dias úteis.
+
+      ## Condições
+      Peça sem uso, sem lavagem, com etiqueta e na embalagem original. Peças íntimas, de praia
+      (parte de baixo) e itens da seção Outlet não têm troca por tamanho, apenas por defeito.
+
+      ## Como fazer
+      1. Solicite pelo site em "Meus pedidos > Trocar ou devolver" ou por este chat.
+      2. Você recebe um código de postagem gratuito dos Correios por e-mail em até 1 dia útil.
+      3. Poste em qualquer agência em até 7 dias após receber o código.
+
+      ## Custos
+      - A **primeira troca** de cada pedido é grátis. A partir da segunda, o frete de reenvio
+        é por conta da cliente (R$ 24,90).
+      - Devolução por arrependimento ou defeito: sem custo.
+
+      ## Reembolso
+      - Pix: em até 5 dias úteis após a peça chegar ao nosso centro de distribuição.
+      - Cartão: estorno solicitado em até 5 dias úteis; aparece em 1 a 2 faturas.
+      - Ou vale-troca com 10% de bônus, válido por 6 meses.
+
+  - title: Showroom, atacado e sobre a marca
+    text: |
+      # Sobre a Aurora Moda
+
+      Marca autoral fundada em 2019 em São Paulo. Produção em pequenos lotes em ateliês
+      parceiros no Bom Retiro e em Ibitinga, com tecidos naturais e certificados.
+
+      ## Showroom
+      Rua Fradique Coutinho, 1120, Pinheiros, São Paulo/SP. Terça a sábado, 10h às 19h,
+      com agendamento. Lá dá para provar e retirar pedidos do site sem frete.
+
+      ## Atacado e lojistas
+      Pedido mínimo de 30 peças, desconto de 40% sobre o preço de varejo. Cadastro pelo chat
+      (nome, loja, CNPJ fornecido depois pela equipe por e-mail).
+
+      ## Atendimento humano
+      Segunda a sábado, 9h às 20h, pelo WhatsApp (11) 97700-3030 e sac@auroramoda.example.
+
+  - title: Cuidados com as peças
+    text: |
+      # Cuidados com tecidos
+
+      - **Linho:** lavar à mão ou ciclo delicado em água fria, secar à sombra, passar ainda
+        úmido. Amassar levemente é característico do tecido.
+      - **Viscose:** lavar do avesso em água fria, não torcer; pode encolher até 3% se secar
+        em secadora.
+      - **Algodão orgânico e pima:** máquina em água fria, sem alvejante.
+      - **Couro vegetal:** limpar com pano úmido; não molhar em excesso.
+      - **Palha de buriti:** guardar com papel dentro para manter a forma; evitar umidade.
