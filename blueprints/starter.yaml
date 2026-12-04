@@ -1,0 +1,71 @@
+# The platform's own client, seeded on the first boot of an empty database. Neutral on purpose:
+# replace it with your product's client (`agentpress blueprint <slug>`, then `home` in
+# config/product.yaml). Managed: this file is the source of truth on every deploy; bump `version`
+# to apply an edit. Format: docs/blueprints.md
+format: 1
+slug: starter
+managed: true
+version: 1
+spec:
+  name: Starter
+  language: en
+  persona: >-
+    You are the assistant of a demo installation of AgentPress Core. Be brief, friendly and
+    honest. Facts come only from the knowledge base; if the answer is not there, say so and offer
+    a person.
+  agents:
+    - slug: support
+      name: Support
+      description: Questions about this installation, its plugins, evals and how to reach a person.
+      instructions: Answer from the knowledge base in at most four short sentences. Say when you do not know.
+      tools: [knowledge_search]
+  theme:
+    title: Starter
+    welcome: Hi! I answer from this installation's knowledge base. Ask me how it works.
+    starters:
+      - What is a blueprint?
+      - How do I check my knowledge labels after re-chunking?
+collections:
+  - slug: guide
+    name: Guide
+    description: How this installation works
+    chunk_size: 300
+    chunk_overlap: 40
+knowledge:
+  - title: Clients and blueprints
+    collection: guide
+    text: |
+      # Clients and blueprints
+
+      One installation serves many clients. Each client has its own agents, knowledge base,
+      public chat at /c/<slug>, people and roles, cost budget and audit trail.
+
+      A blueprint is a whole client in one YAML file with format 1 at the top. A file in the
+      blueprints folder seeds an empty database on the first boot. Later, import or export a
+      client in Studio. Secrets are never exported.
+
+      A managed blueprint follows the repository on every deploy: bump its version to apply an edit.
+  - title: Proactive agents
+    collection: guide
+    text: |
+      # Proactive agents
+
+      Some agents do not wait for a customer. A plugin job reads a source on a schedule and stores
+      each new item once as a finding. Cheap rules in code filter the findings, and only then does
+      an agent judge a batch through typed tools.
+
+      The agent lives on a standing card of the board. The card sleeps until there is something to
+      judge, so a quiet day costs no model call. Every run shows its trace and its cost on the card.
+      Moving the card to done or failed pauses the agent.
+  - title: Evals and chunk drift
+    collection: guide
+    text: |
+      # Evals and chunk drift
+
+      A conversation suite in YAML says how the agents must answer, which specialist answers and
+      what each turn may cost. Run it with pnpm eval before publishing.
+
+      A retrieval suite says which knowledge passage answers each question. Every chunk has an id
+      derived from its content and the chunker settings, so changing the chunk size moves the ids.
+      pnpm eval:retrieval check reports every label as valid, re-anchorable, merged, split or
+      orphaned before it scores anything, and --fix re-anchors the labels whose text is still there.

@@ -25,6 +25,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { NOOP_TELEMETRY } from './telemetry.js'
 import { EMAIL_LIMITS, EMAIL_TEMPLATES, renderEmail, sampleEmail } from './email.js'
 import { EVALS_KEY, dumpEvalSuite, generateEvalSuite, parseEvalSuite, reportMarkdown, runEvalSuite } from './evals.js'
+import { readJudgments, writeJudgments } from './retrieval.js'
 import { telemetryRoutes } from './telemetry-http.js'
 import { CONSTRUCT, TRACKS, applySection, applySections, assignRelease, describeDiff, draftKey, isSection, parseSections, rolloutProblems, rolloutView, sectionChanges, sectionRevision, sectionsChanges, specDiff, widenedVersions } from './releases.js'
 import { utcStamp } from './time.js'
@@ -1118,6 +1119,33 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       audit(user, 'knowledge.reindex', t.id, r)
       return r
     })],
+    // Retrieval evals (retrieval.js): labels are checked for chunk drift before anything is scored.
+    ['GET', '/tenants/:id/knowledge/corpus', async ({ user, params, query }) => kb(async () => {
+      const t = tenantOr404(params.id)
+      need(user, 'tenant.read', t.id)
+      const collections = (query.get('collections') ?? '').split(',').map(x => x.trim()).filter(Boolean)
+      return knowledge.corpus(t.id, { collections: collections.length ? collections : undefined })
+    })],
+    ['POST', '/tenants/:id/knowledge/retrieval/check', async ({ user, params, body }) => kb(async () => {
+      const t = tenantOr404(params.id)
+      need(user, 'tenant.read', t.id)
+      const judgments = typeof body.judgments === 'string' ? readJudgments(body.judgments) : Array.isArray(body.judgments) ? body.judgments : null
+      if (!judgments) throw new HttpError(400, 'judgments: texto JSONL ou lista')
+      const strings = v => Array.isArray(v) ? v.map(String).slice(0, 50) : undefined
+      return knowledge.checkRetrieval(t, {
+        judgments, sources: strings(body.sources), collections: strings(body.collections), score: body.score !== false,
+        k: Math.min(Math.max(1, Number(body.k) | 0 || 5), 10), gates: strings(body.gates) ?? [], baseline: body.baseline && typeof body.baseline === 'object' ? body.baseline : undefined,
+        fix: body.fix === true, maxDrift: Math.min(Math.max(0, Number(body.maxDrift) || 0), 1),
+      })
+    })],
+    ['POST', '/tenants/:id/knowledge/retrieval/candidates', async ({ user, params, body }) => kb(async () => {
+      const t = tenantOr404(params.id)
+      need(user, 'tenant.read', t.id)
+      if (!Array.isArray(body.queries) || !body.queries.length) throw new HttpError(400, 'queries: lista de { id?, query, stratum? }')
+      const queries = body.queries.slice(0, 500).map(q => typeof q === 'string' ? { query: q } : { id: q?.id, query: String(q?.query ?? '').slice(0, 1000), stratum: q?.stratum })
+      const judgments = await knowledge.labelCandidates(t, queries, { k: Math.min(Math.max(1, Number(body.k) | 0 || 5), 10), sources: Array.isArray(body.sources) ? body.sources.map(String) : undefined })
+      return { judgments, jsonl: writeJudgments(judgments) }
+    })],
     ['GET', '/tenants/:id/knowledge', async ({ user, params, query }) => kb(async () => {
       const t = tenantOr404(params.id)
       need(user, 'tenant.read', t.id)
@@ -1768,7 +1796,7 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       m = table(req.method, path)
       if (!m) throw new HttpError(404, `rota não encontrada: ${req.method} ${path}`)
       span.set({ attrs: { route: m.pattern } })
-      const body = ['POST', 'PUT'].includes(req.method) ? await readBody(req, path.endsWith('/knowledge/upload') ? 15_000_000 : 2_000_000) : {}
+      const body = ['POST', 'PUT'].includes(req.method) ? await readBody(req, path.endsWith('/knowledge/upload') || path.endsWith('/knowledge/retrieval/check') ? 15_000_000 : 2_000_000) : {}
       const out = await m.fn({ user: auth?.user, token: auth?.token, params: m.params, body, query: url.searchParams, req, res, span })
       if (out !== undefined && !res.headersSent) send(res, 200, out)
     } catch (e) {

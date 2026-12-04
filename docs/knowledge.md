@@ -46,6 +46,11 @@ any module that needs Postgres takes it from there.
 
 ## Collections and documents
 
+Every chunk has a content-addressed id (`chunkId`, `c1:…`) derived from its document, the
+document's revision, its position, its text and the collection's chunk settings. Changing
+`chunk_size` or `chunk_overlap` re-chunks every document of the collection and moves those ids:
+run `pnpm eval:retrieval check <labels> --fix` afterwards ([evals.md](evals.md#retrieval-evals-and-chunk-drift)).
+
 - A collection has a slug, a name, a description and its chunking: `chunk_size` (200–4000
   characters, default 900) and `chunk_overlap` (default 120). Changing the chunking rechunks
   its documents. Chunks split on headings, then paragraphs, then sentences, and carry the
@@ -151,6 +156,7 @@ Guarantees:
 | `POST /tenants/:id/knowledge/upload` | `{ filename, content, encoding?: 'base64', collection }` (15 MB body; base64 required for pdf/docx) |
 | `POST /tenants/:id/knowledge/search` | `{ q, sources?, k? }` → `{ hits, errors, searched }` |
 | `POST /tenants/:id/knowledge/reindex` | re-embed what is missing or from another model |
+| `GET /tenants/:id/knowledge/corpus` · `POST …/retrieval/candidates` · `POST …/retrieval/check` | retrieval evals with chunk-drift detection ([evals.md](evals.md#retrieval-evals-and-chunk-drift)) |
 | `POST /tenants/:id/assistant` (SSE) · `…/assistant/reset` | the assistant |
 
 ## Testing

@@ -28,7 +28,17 @@ export const contentHash = s => createHash('sha256').update(String(s)).digest('h
  * `overlap` characters of the previous one, and carrying the nearest heading
  * so a chunk read alone still says what it is about.
  */
-export function chunkText(text, { size = 900, overlap = 120 } = {}) {
+export function chunkText(text, opts) {
+  return chunkPieces(text, opts).map(p => p.text)
+}
+
+/**
+ * {@link chunkText} with each chunk's own text apart: `text` is what is stored
+ * and searched, `body` is the same without the heading carried in front of it.
+ * Retrieval evals compare bodies to tell a merged or split chunk from a lost one.
+ * @returns {{ text: string, body: string }[]}
+ */
+export function chunkPieces(text, { size = 900, overlap = 120 } = {}) {
   size = Math.min(Math.max(200, size | 0), 4000)
   overlap = Math.min(Math.max(0, overlap | 0), Math.floor(size / 2))
   const src = String(text ?? '').replace(/\r\n?/g, '\n').trim()
@@ -58,7 +68,9 @@ export function chunkText(text, { size = 900, overlap = 120 } = {}) {
   const flush = () => {
     if (!cur.trim()) return
     const body = cur.trim()
-    out.push(curHeading && !body.startsWith('#') && !body.includes(curHeading) ? `## ${curHeading}\n${body}` : body)
+    // `body` has its whitespace collapsed: long paragraphs are re-joined on sentences with spaces,
+    // so a body is compared with the text of other chunkings only up to whitespace.
+    out.push({ text: curHeading && !body.startsWith('#') && !body.includes(curHeading) ? `## ${curHeading}\n${body}` : body, body: body.replace(/\s+/g, ' ') })
   }
   for (const u of units) {
     if (cur && (cur + '\n\n' + u.text).length > size) {

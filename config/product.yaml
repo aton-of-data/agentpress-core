@@ -1,6 +1,7 @@
 # The product this repository builds. Read once at boot (packages/core/src/product.js).
-name: AgentPress     # shown in Studio (title and login), in messages and in the brand-import user agent
-home: agentpress     # slug of the product's own client: the one that sells and supports the product itself
-service: agentpress  # machine name: log service, admin e-mail domain of a new database
-language: pt-BR      # optional: pt-BR (default), en or es; the default of new clients and of Studio
-timezone: America/Sao_Paulo   # IANA zone: the default of plugins that show or check the time (UTC when absent)
+# A product generated from this platform (`pnpm create:product`) writes its own copy of this file.
+name: AgentPress Core   # shown in Studio (title and login), in messages and in the brand-import user agent
+home: starter           # slug of the product's own client: blueprints/starter.yaml
+service: agentpress     # machine name: log service, admin e-mail domain of a new database
+language: en            # pt-BR, en or es: the default of new clients and of Studio
+timezone: UTC           # IANA zone: the default of plugins that show or check the time

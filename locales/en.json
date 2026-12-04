@@ -2625,5 +2625,12 @@
  "uma linha foi removida ou inserida": "a record was removed or inserted",
  "uma pergunta realista de cliente final": "a realistic question from an end customer",
  "veio de um lead": "came from a lead",
- "ver o quadro": "see the board"
+ "ver o quadro": "see the board",
+ "{0}% dos rótulos não batem com o corpus atual ({1} recuperáveis com --fix, {2} precisam de revisão)": "{0}% of the labels no longer match the live corpus ({1} recoverable with --fix, {2} need review)",
+ "% dos rótulos não batem com o corpus atual (": "% of the labels no longer match the live corpus (",
+ "judgments: texto JSONL ou lista": "judgments: JSONL text or a list",
+ "precisam de revisão)": "need review)",
+ "queries: lista de { id?, query, stratum? }": "queries: a list of { id?, query, stratum? }",
+ "recuperáveis com --fix,": "recoverable with --fix,",
+ "sem busca, nenhum gate foi medido": "without a search, no gate was measured"
 }

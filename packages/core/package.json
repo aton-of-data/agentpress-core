@@ -1,5 +1,5 @@
 {
-  "name": "@agentpress/core",
+  "name": "agentpress-platform",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -20,6 +20,7 @@
     "js-yaml": "4.3.2",
     "mammoth": "^1.13.0",
     "pg": "^8.23.1",
+    "retrieval-eval": "^0.1.1",
     "unpdf": "^2.2.3"
   }
 }

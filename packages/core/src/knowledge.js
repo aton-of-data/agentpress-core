@@ -16,11 +16,12 @@
 
 import { BINARY_TYPES, extOf, extractBinary, fetchPages, fileToText, rrfFuse } from './ingest.js'
 import { guardedFetch } from './plugins.js'
+import { checkRetrieval, labelCandidates } from './retrieval.js'
 
 export const COLLECTION_SLUG = /^[a-z0-9][a-z0-9-]{0,40}$/
 const CONNECTOR_TIMEOUT_MS = 8_000
 
-const BACKEND_METHODS = ['init', 'listCollections', 'getCollection', 'upsertCollection', 'defaultCollection', 'deleteCollection', 'listDocs', 'getDoc', 'upsertDoc', 'deleteDoc', 'deleteTenant', 'reindex', 'search', 'stats', 'ping', 'close']
+const BACKEND_METHODS = ['init', 'listCollections', 'getCollection', 'upsertCollection', 'defaultCollection', 'deleteCollection', 'listDocs', 'getDoc', 'upsertDoc', 'deleteDoc', 'deleteTenant', 'reindex', 'search', 'corpus', 'stats', 'ping', 'close']
 
 /**
  * A backend whose connection is still being opened (the pg driver loads
@@ -191,7 +192,8 @@ export class KnowledgeService {
         if (!Array.isArray(hits)) throw new Error('o conector não devolveu uma lista')
         lists.push(hits.slice(0, k).filter(h => h && (h.text || h.title)).map((h, i) => ({
           docId: `${p.id}:${h.id ?? h.url ?? i}`, title: String(h.title ?? '').slice(0, 300), text: String(h.text ?? '').slice(0, 4000),
-          url: h.url ? String(h.url) : undefined, score: typeof h.score === 'number' ? h.score : undefined, source: p.retriever.label ?? p.name, match: 'external',
+          url: h.url ? String(h.url) : undefined, docUri: h.url ? String(h.url) : h.id !== undefined ? `${p.id}:${h.id}` : undefined,
+          score: typeof h.score === 'number' ? h.score : undefined, source: p.retriever.label ?? p.name, match: 'external',
         })))
       }).catch(e => { errors.push({ source: p.retriever.label ?? p.name, error: String(e?.message ?? e).replace(/^egress bloqueado: /, '').slice(0, 300) }) }))
     }
@@ -202,6 +204,41 @@ export class KnowledgeService {
     const fused = rrfFuse(lists.map(l => l.map(key)))
     const hits = [...fused.entries()].sort((a, b) => b[1] - a[1]).slice(0, k).map(([id, s]) => ({ ...byKey.get(id), rrf: Math.round(s * 10000) / 10000 }))
     return { hits, errors, searched }
+  }
+
+  // ── retrieval evals (retrieval.js) ──────────────────────────────────────
+
+  /**
+   * The live corpus of a client's collections, in the retrieval-eval format.
+   * @param {string} tenantId
+   * @param {{ collections?: string[] }} [o] slugs or ids; omitted → every collection
+   */
+  async corpus(tenantId, { collections } = {}) {
+    let ids
+    if (collections?.length) ids = (await Promise.all(collections.map(c => this.backend.getCollection(tenantId, c)))).filter(Boolean).map(c => c.id)
+    return this.backend.corpus(tenantId, { collectionIds: ids })
+  }
+
+  /** A `{ search(query, k) }` over the same sources an agent searches. */
+  retriever(tenant, { sources } = {}) {
+    return { search: async (query, k) => (await this.search(tenant, query, { k, sources })).hits }
+  }
+
+  /**
+   * Check a judgment set against this client: drift of every label first, then
+   * the retrieval score and gates. See `checkRetrieval` in retrieval.js.
+   * @param {object} tenant
+   * @param {{ judgments: any[], sources?: string[], collections?: string[], k?: number, gates?: string[], baseline?: any, fix?: boolean, maxDrift?: number, score?: boolean }} o
+   */
+  async checkRetrieval(tenant, { judgments, sources, collections, score = true, ...rest }) {
+    const corpus = await this.corpus(tenant.id, { collections: collections ?? sources?.filter(s => !String(s).startsWith('plugin:')) })
+    return checkRetrieval({ judgments, corpus, retriever: score ? this.retriever(tenant, { sources }) : undefined, ...rest })
+  }
+
+  /** Judgment candidates for people to label (`relevance: 0` until they set it). */
+  async labelCandidates(tenant, queries, { sources, k = 5, labeledBy } = {}) {
+    const corpus = await this.corpus(tenant.id)
+    return labelCandidates(this.retriever(tenant, { sources }), queries, { k, labeledBy, corpus, fingerprint: corpus.corpus_fingerprint ?? undefined })
   }
 
   /** The `sources` of an agent in a spec. */

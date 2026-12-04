@@ -234,6 +234,9 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+      retrieval-eval:
+        specifier: ^0.1.1
+        version: 0.1.1
       unpdf:
         specifier: ^2.2.3
         version: 2.2.3
@@ -4407,6 +4410,11 @@ packages:
 
   restructure@3.0.2:
     resolution: {integrity: sha512-gSfoiOEA0VPE6Tukkrr7I0RBdE0s7H1eFCDBk05l1KIQT1UIKNc5JZy6jdyW6eYH3aR3g5b3PuL77rq0hvwtAw==}
+
+  retrieval-eval@0.1.1:
+    resolution: {integrity: sha512-V4V/D/FMF9aECmdYqY++Vii2wyCwgLMipDxviHccU899+sKjXkGldZ3HQVVL28oERr/awLq7vZOfN9hYPZtCIQ==}
+    engines: {node: '>=20.11'}
+    hasBin: true
 
   retry@0.13.1:
     resolution: {integrity: sha512-XQBQ3I8W1Cge0Seh+6gjj03LbmRFWuoszgK9ooCpwYIrhhoO80pfq4cUkU5DkknwfOfFteRwlZ56PYOGYyFWdg==}
@@ -9872,6 +9880,8 @@ snapshots:
       lowercase-keys: 3.0.0
 
   restructure@3.0.2: {}
+
+  retrieval-eval@0.1.1: {}
 
   retry@0.13.1: {}
 

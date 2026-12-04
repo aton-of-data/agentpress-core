@@ -11,6 +11,7 @@ page is the part for an extension author.
 |---|---|---|
 | Contract tests (`pnpm test`) | Postgres, no model | A suite that does not parse, a plugin whose generated scenarios are invalid, a routing expectation the router would not meet |
 | Live evals (`pnpm eval <file>`) | a running server and a provider key | The model does not call your tool, calls it with wrong arguments, repeats text it should not, or follows an injected instruction |
+| Retrieval evals (`pnpm eval:retrieval check <labels>`) | a running server, no key | The search no longer finds the passage, or the labels drifted after a chunking or content change ([../evals.md](../evals.md#retrieval-evals-and-chunk-drift)) |
 
 Keep the unit tests of your plugin's code in `test/` ([first-plugin.md](first-plugin.md)). Evals
 test the *agent with the plugin*, which a unit test cannot.

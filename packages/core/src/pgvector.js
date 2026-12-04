@@ -14,8 +14,9 @@
  */
 
 import { randomUUID } from 'node:crypto'
-import { chunkText, contentHash, fold, searchTerms } from './ingest.js'
+import { chunkPieces, chunkText, contentHash, fold, searchTerms } from './ingest.js'
 import { pgPoolFromEnv } from './db.js'
+import { chunkerFingerprint, docRevision, storedChunkIdentity as identity } from './retrieval.js'
 
 const RRF_K = 60
 
@@ -61,6 +62,11 @@ CREATE TABLE IF NOT EXISTS press_kb_chunks (
 CREATE INDEX IF NOT EXISTS press_kb_chunks_tenant ON press_kb_chunks (tenant_id, collection_id);
 CREATE INDEX IF NOT EXISTS press_kb_chunks_doc ON press_kb_chunks (doc_id);
 CREATE INDEX IF NOT EXISTS press_kb_chunks_tsv ON press_kb_chunks USING GIN (tsv);
+-- Content-addressed identity (retrieval.js): labels in retrieval evals point here.
+ALTER TABLE press_kb_chunks ADD COLUMN IF NOT EXISTS chunk_id TEXT;
+ALTER TABLE press_kb_chunks ADD COLUMN IF NOT EXISTS text_sha TEXT;
+ALTER TABLE press_kb_chunks ADD COLUMN IF NOT EXISTS doc_uri TEXT;
+CREATE INDEX IF NOT EXISTS press_kb_chunks_cid ON press_kb_chunks (tenant_id, chunk_id);
 `
 
 /** pgvector text literal. */
@@ -89,7 +95,7 @@ WITH dense AS (
   WHERE $5::text IS NOT NULL AND tenant_id = $2 AND ($3::uuid[] IS NULL OR collection_id = ANY($3)) AND tsv @@ q
   ORDER BY ts_rank_cd(tsv, q) DESC LIMIT $4
 )
-SELECT c.doc_id, c.title, c.body, c.collection_id, d.url,
+SELECT c.doc_id, c.title, c.body, c.collection_id, d.url, c.chunk_id, c.doc_uri,
        coalesce(1.0 / (${RRF_K} + dense.r), 0) + coalesce(1.0 / (${RRF_K} + lex.r), 0) AS rrf,
        dense.r AS dense_rank, lex.r AS lex_rank
 FROM dense FULL OUTER JOIN lex ON dense.id = lex.id
@@ -99,7 +105,7 @@ WHERE c.tenant_id = $2
 ORDER BY rrf DESC LIMIT $4`
 
 const LEXICAL = `
-SELECT c.doc_id, c.title, c.body, c.collection_id, d.url, ts_rank_cd(c.tsv, t.q) AS rrf
+SELECT c.doc_id, c.title, c.body, c.collection_id, d.url, c.chunk_id, c.doc_uri, ts_rank_cd(c.tsv, t.q) AS rrf
 FROM press_kb_chunks c JOIN press_kb_docs d ON d.id = c.doc_id,
      (SELECT to_tsquery('english', $3) || to_tsquery('portuguese', $3)) AS t(q)
 WHERE c.tenant_id = $1 AND ($2::uuid[] IS NULL OR c.collection_id = ANY($2)) AND c.tsv @@ t.q
@@ -121,8 +127,22 @@ export class PgKnowledgeBackend {
 
   /** Connect lazily and create the tables once. */
   async init() {
-    this.ready ??= this.pool.query(DDL).catch(e => { this.ready = undefined; throw e })
+    this.ready ??= this.pool.query(DDL).then(() => this.#backfill()).catch(e => { this.ready = undefined; throw e })
     await this.ready
+  }
+
+  /** Chunks written before content-addressed ids existed get theirs, once, in batches. */
+  async #backfill() {
+    for (;;) {
+      const { rows } = await this.pool.query(`SELECT c.id, c.ix, c.body, d.title, d.text, d.url, col.slug, col.chunk_size, col.chunk_overlap
+        FROM press_kb_chunks c JOIN press_kb_docs d ON d.id = c.doc_id JOIN press_kb_collections col ON col.id = c.collection_id
+        WHERE c.chunk_id IS NULL LIMIT 500`)
+      if (!rows.length) return
+      for (const r of rows) {
+        const id = identity({ slug: r.slug, chunkSize: r.chunk_size, chunkOverlap: r.chunk_overlap }, { title: r.title, text: r.text, url: r.url }, r.ix, r.body)
+        await this.pool.query('UPDATE press_kb_chunks SET chunk_id = $2, text_sha = $3, doc_uri = $4 WHERE id = $1', [r.id, id.chunkId, id.textSha, id.docUri])
+      }
+    }
   }
 
   async q(sql, params) { await this.init(); return (await this.pool.query(sql, params)).rows }
@@ -184,19 +204,19 @@ export class PgKnowledgeBackend {
     const docId = existing?.id ?? (id && UUID.test(id) ? id : randomUUID())
     const hash = contentHash(`${col.chunkSize}|${col.chunkOverlap}|${title}\n${text}`)
     const model = this.embedder?.id ?? null
-    const [cur] = await this.q('SELECT content_hash, embed_model, collection_id FROM press_kb_docs WHERE id = $1::uuid AND tenant_id = $2', [docId, tenantId])
+    const [cur] = await this.q('SELECT content_hash, embed_model, collection_id, url FROM press_kb_docs WHERE id = $1::uuid AND tenant_id = $2', [docId, tenantId])
     await this.q(`INSERT INTO press_kb_docs (id, tenant_id, collection_id, title, text, tags, source, url, content_hash, embed_model)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       ON CONFLICT (id) DO UPDATE SET collection_id = EXCLUDED.collection_id, title = EXCLUDED.title, text = EXCLUDED.text, tags = EXCLUDED.tags,
         source = EXCLUDED.source, url = EXCLUDED.url, content_hash = EXCLUDED.content_hash, embed_model = EXCLUDED.embed_model, updated_at = now()
       WHERE press_kb_docs.tenant_id = EXCLUDED.tenant_id`,
     [docId, tenantId, col.id, title, text, JSON.stringify(tags), source, url, hash, model])
-    if (cur && cur.content_hash === hash && cur.embed_model === model && cur.collection_id === col.id) return docId
-    await this.#writeChunks(tenantId, col, docId, title, text)
+    if (cur && cur.content_hash === hash && cur.embed_model === model && cur.collection_id === col.id && (cur.url ?? null) === (url ?? null)) return docId
+    await this.#writeChunks(tenantId, col, docId, title, text, url)
     return docId
   }
 
-  async #writeChunks(tenantId, col, docId, title, text) {
+  async #writeChunks(tenantId, col, docId, title, text, url = null) {
     const chunks = chunkText(text, { size: col.chunkSize, overlap: col.chunkOverlap })
     let vectors = []
     if (this.embedder && chunks.length) {
@@ -210,9 +230,10 @@ export class PgKnowledgeBackend {
       await client.query('BEGIN')
       await client.query('DELETE FROM press_kb_chunks WHERE doc_id = $1::uuid AND tenant_id = $2', [docId, tenantId])
       for (let i = 0; i < chunks.length; i++) {
-        await client.query(`INSERT INTO press_kb_chunks (id, tenant_id, collection_id, doc_id, ix, title, body, embedding, search_text)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8::vector, $9)`,
-        [randomUUID(), tenantId, col.id, docId, i, title, chunks[i], vectors[i] ? vec(vectors[i]) : null, searchText(title, chunks[i])])
+        const id = identity(col, { title, text, url }, i, chunks[i])
+        await client.query(`INSERT INTO press_kb_chunks (id, tenant_id, collection_id, doc_id, ix, title, body, embedding, search_text, chunk_id, text_sha, doc_uri)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8::vector, $9, $10, $11, $12)`,
+        [randomUUID(), tenantId, col.id, docId, i, title, chunks[i], vectors[i] ? vec(vectors[i]) : null, searchText(title, chunks[i]), id.chunkId, id.textSha, id.docUri])
       }
       await client.query('COMMIT')
     } catch (e) {
@@ -235,12 +256,12 @@ export class PgKnowledgeBackend {
   /** Re-embed every document whose vectors are missing or from another model. */
   async reindex(tenantId, { force = false } = {}) {
     const model = this.embedder?.id ?? null
-    const docs = await this.q(`SELECT d.id, d.title, d.text, d.collection_id FROM press_kb_docs d
+    const docs = await this.q(`SELECT d.id, d.title, d.text, d.url, d.collection_id FROM press_kb_docs d
       WHERE d.tenant_id = $1 AND ($2 OR d.embed_model IS DISTINCT FROM $3)`, [tenantId, force, model])
     for (const d of docs) {
       const col = await this.getCollection(tenantId, d.collection_id)
       await this.q('UPDATE press_kb_docs SET embed_model = $2 WHERE id = $1::uuid', [d.id, model])
-      await this.#writeChunks(tenantId, col, d.id, d.title, d.text)
+      await this.#writeChunks(tenantId, col, d.id, d.title, d.text, d.url)
     }
     return { reindexed: docs.length, model }
   }
@@ -260,10 +281,36 @@ export class PgKnowledgeBackend {
     }
     if (!rows) rows = tq ? await this.q(LEXICAL, [tenantId, ids, tq, k]) : []
     return rows.map(r => ({
-      docId: r.doc_id, title: r.title, text: r.body, url: r.url ?? undefined, collectionId: r.collection_id,
+      docId: r.doc_id, title: r.title, text: r.body, url: r.url ?? undefined, collectionId: r.collection_id, chunkId: r.chunk_id ?? undefined, docUri: r.doc_uri ?? undefined,
       score: Math.round(Number(r.rrf) * 10000) / 10000,
       ...(r.dense_rank !== undefined ? { match: r.dense_rank && r.lex_rank ? 'hybrid' : r.dense_rank ? 'semantic' : 'lexical' } : { match: 'lexical' }),
     }))
+  }
+
+  /**
+   * The live corpus of a client in the retrieval-eval format: every chunk with
+   * its content-addressed id, document address, revision, position and text.
+   * The fingerprint names the chunker settings of each collection included.
+   */
+  async corpus(tenantId, { collectionIds } = {}) {
+    const ids = collectionIds?.filter(x => UUID.test(x)) ?? null
+    const rows = await this.q(`SELECT c.chunk_id, c.doc_uri, c.ix, c.body, c.text_sha, d.title, d.text, col.slug, col.chunk_size, col.chunk_overlap
+      FROM press_kb_chunks c JOIN press_kb_docs d ON d.id = c.doc_id JOIN press_kb_collections col ON col.id = c.collection_id
+      WHERE c.tenant_id = $1 AND ($2::uuid[] IS NULL OR c.collection_id = ANY($2)) ORDER BY col.slug, c.doc_uri, c.ix`, [tenantId, ids])
+    const chunkers = [...new Set(rows.map(r => `${r.slug}=${chunkerFingerprint({ chunkSize: r.chunk_size, chunkOverlap: r.chunk_overlap })}`))].sort()
+    // Bodies (the chunk without its carried heading) come from re-chunking each document once.
+    const bodies = new Map()
+    const bodyOf = r => {
+      const key = `${r.slug}|${r.doc_uri}`
+      if (!bodies.has(key)) bodies.set(key, chunkPieces(r.text, { size: r.chunk_size, overlap: r.chunk_overlap }))
+      const piece = bodies.get(key)[r.ix]
+      return piece && piece.text === r.body ? piece.body : r.body.replace(/\s+/g, ' ')
+    }
+    return {
+      corpus_fingerprint: chunkers.join(';') || null,
+      chunker_fingerprint: chunkers.length === 1 ? chunkers[0].split('=')[1] : undefined,
+      chunks: rows.map(r => ({ chunk_id: r.chunk_id, doc_uri: r.doc_uri, doc_revision: docRevision(r.title, r.text), ordinal: r.ix, text: bodyOf(r), text_sha: r.text_sha })),
+    }
   }
 
   async stats(tenantId) {
