@@ -384,7 +384,7 @@ export async function exportBlueprint(store, registry, tenantId, { knowledge } =
   const docs = []
   for (const d of await kb?.listDocs(tenantId) ?? []) {
     const full = await kb.getDoc(tenantId, d.id)
-    docs.push({ title: full.title, ...(cols.length > 1 ? { collection: slugOf.get(full.collectionId) } : {}), ...(full.url ? { url: full.url } : {}), text: full.text, ...(full.tags?.length ? { tags: full.tags } : {}) })
+    docs.push({ title: full.title, ...(slugOf.get(full.collectionId) && slugOf.get(full.collectionId) !== 'geral' ? { collection: slugOf.get(full.collectionId) } : {}), ...(full.url ? { url: full.url } : {}), text: full.text, ...(full.tags?.length ? { tags: full.tags } : {}) })
   }
   const collections = cols.map(c => ({ slug: c.slug, name: c.name, ...(c.description ? { description: c.description } : {}), ...(c.chunkSize !== 900 ? { chunk_size: c.chunkSize } : {}), ...(c.chunkOverlap !== 120 ? { chunk_overlap: c.chunkOverlap } : {}) }))
   const saved = store.getSetting(EVALS_KEY(tenantId))?.yaml
