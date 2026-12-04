@@ -13,6 +13,8 @@ You get the parts every such product needs, already isolated from each other:
   scheduled jobs or OAuth connections.
 - **Blueprints**: a whole client in one YAML file you can seed, import, export and version.
 - **Evals**: a YAML suite that says how the agents must behave, run before you publish.
+- **Retrieval evals**: labels of which passage answers which question, checked for chunk drift
+  after every re-chunk or edit and re-anchored when the text is still there.
 
 Agents run on the [DeepSeek Harness](https://www.npmjs.com/package/@deepseek-ai/dsh) (`dsh`) with
 any provider you configure: DeepSeek, Anthropic, OpenAI, Google Gemini, OpenRouter, or any
@@ -56,6 +58,7 @@ nvm use && pnpm dev
 | `pnpm test` | unit, HTTP security and architecture tests. Needs Postgres, no model key |
 | `pnpm check` | syntax check of every source file |
 | `pnpm eval <suite.yaml>` | live evals against a running server ([docs/evals.md](docs/evals.md)) |
+| `pnpm eval:retrieval check <labels.jsonl>` | retrieval evals: labels checked for chunk drift, then scored ([docs/evals.md](docs/evals.md#retrieval-evals-and-chunk-drift)) |
 | `pnpm eval:generate <blueprint>` | a starting eval suite for a blueprint |
 | `pnpm create:plugin <id>` | a plugin folder from the template |
 | `pnpm build:vercel` | the Vercel artifact ([docs/deployment.md](docs/deployment.md#vercel--neon)) |

@@ -7,6 +7,43 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Retrieval evals with chunk-drift detection**, on [`retrieval-eval`](https://www.npmjs.com/package/retrieval-eval).
+  Every knowledge chunk has a content-addressed id (`c1:…`) derived from its document, revision,
+  position, text and the chunker settings; search hits carry it as `chunkId` with `docUri`. Labels
+  in `evals/<slug>.judgments.jsonl` are checked against the live corpus before anything is scored
+  (`VALID`, `RE_ANCHORABLE`, `MERGED`, `SPLIT`, `ORPHANED`), `--fix` re-anchors the recoverable ones,
+  and a score over drifted labels is never a pass. `pnpm eval:retrieval label|check|corpus`,
+  `agentpress eval retrieval`, and the Studio routes `GET …/knowledge/corpus`,
+  `POST …/knowledge/retrieval/candidates` and `POST …/knowledge/retrieval/check`.
+  `pnpm test` checks committed labels against their blueprint with no server
+  (`test/retrieval-files.test.mjs`). Guide: [docs/evals.md](docs/evals.md#retrieval-evals-and-chunk-drift).
+- **The `agentpress` CLI** (`cli/`, published as `agentpress-core`): `new` with the plugin presets
+  `minimal`, `support`, `sales` and `all`, and `plugin`, `add`, `blueprint`, `eval`, `check`,
+  `doctor`, `dev`, `start`, `info`. See [docs/cli.md](docs/cli.md).
+- A neutral starter client (`blueprints/starter.yaml`) with its committed retrieval labels.
+- `registerChannel(id, { sendHuman, style })`: a channel plugin tells the agents how to write on it.
+
+### Changed
+
+- The internal workspace package is `agentpress-platform` (was `@agentpress/core`, a scope this
+  project does not own). Plugins keep importing `../../packages/core/src/sdk.js`.
+- The product identity of this repository is neutral: `AgentPress Core`, home client `starter`,
+  English, UTC.
+- The default eval judge rubric is neutral. What a client wants beyond honesty and brevity (a sales
+  next step, a tone) belongs in the suite's `judge_style` and each rubric.
+- Base eval patterns (refusal, contact request, "I am human") also recognise English and Spanish.
+- The `director` plugin hands a request for a person to the model in English and Spanish too, not
+  only in Portuguese.
+- The knowledge assistant answers in the operator's language instead of always in Portuguese.
+- The WhatsApp writing rules moved from the core into the `channel_whatsapp` plugin.
+
+### Fixed
+
+- Exporting a client whose only collection is not `geral` dropped the collection from its
+  documents, so importing the export again duplicated them in `geral`.
+
 ## [1.0.0] - 2026-12-03
 
 First release: an open-source framework for building agentic panels, with a documented contract.
