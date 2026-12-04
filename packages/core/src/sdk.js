@@ -9,7 +9,7 @@
  * from its own roster, which the model cannot influence.
  *
  * ```js
- * import { definePressPlugin } from '@agentpress/core/sdk'
+ * import { definePressPlugin } from '../../packages/core/src/sdk.js'
  *
  * export default definePressPlugin({
  *   id: 'loyalty',

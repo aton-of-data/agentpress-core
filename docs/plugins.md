@@ -217,8 +217,9 @@ They are registered on that client's agents only, never globally.
 Channel plugins need routes and timers: declare `inject: ['webServer']` and use
 `setup(ctx, config)`. Register everything inside `ctx.effect(() => ...)` so it is
 disposed on reload. Outside a tool call use `pluginFetch(press, tenant, '<your id>')`: the same egress check as `ctx.fetch`.
-`ctx.press.registerChannel(id, { sendHuman })` lets Studio's inbox
-deliver an attendant's reply through your channel. See `plugins/channel_whatsapp`.
+`ctx.press.registerChannel(id, { sendHuman, style? })` lets Studio's inbox
+deliver an attendant's reply through your channel. `style` (optional, up to 1000 characters) is the
+line the agents get about how to write on that channel: length and formatting. See `plugins/channel_whatsapp`.
 
 A channel receives public traffic of its own, so give it the same bounds as the web chat:
 

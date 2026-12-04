@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const url = process.env.TEST_DATABASE_URL || 'postgresql://press:press@localhost:5432/press_test'
-// pg is a dependency of @agentpress/core, not of the workspace root.
+// pg is a dependency of agentpress-platform, not of the workspace root.
 const pg = createRequire(join(root, 'packages/core/package.json'))('pg')
 
 const target = new URL(url)

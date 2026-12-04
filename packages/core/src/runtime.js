@@ -38,11 +38,8 @@ const REPEATABLE_TOOLS = new Set([KNOWLEDGE_TOOL, 'transfer_to_agent'])
 /** The client's language, said to the model by name; Portuguese (the default) needs no line. Offline mode reads it too. */
 export const languageLine = spec => (matchLocale(spec?.language) && matchLocale(spec.language) !== SOURCE ? ` (idioma do atendimento: ${matchLocale(spec.language)})` : '')
 
+/** The core's own channels. A channel plugin brings its own line: `registerChannel(id, { style })`. */
 const CHANNEL_STYLE = {
-  whatsapp: [
-    'Canal: WhatsApp. Escreva mensagens curtas (até 3 parágrafos curtos ou uma lista breve).',
-    'Formatação do WhatsApp: *negrito* com um asterisco, sem tabelas, sem títulos com #, sem links em markdown.',
-  ].join('\n'),
   web: 'Canal: chat no site. Texto corrido e curto. Sem negrito, lista, título ou tabela.',
   playground: 'Canal: teste interno no Studio. Responda como responderia ao cliente final no site.',
   task: 'Canal: tarefa do quadro, não uma conversa com visitante. O texto do usuário é o briefing do sistema. Fale com pessoas de fora só por ferramenta. A resposta final é uma linha para o operador.',
@@ -96,6 +93,8 @@ export class TurnRuntime {
     this.store = store
     this.registry = registry
     this.opts = opts
+    /** Style line of each plugin channel (`registerChannel(id, { style })`), said to the model. */
+    this.channelStyles = new Map()
     /** @type {import('./telemetry.js').Telemetry} */
     this.telemetry = opts.telemetry ?? NOOP_TELEMETRY
     /** sessionId → live entry */
@@ -413,7 +412,7 @@ export class TurnRuntime {
       ...(internal ? [] : [spec.persona?.trim() || `Você é o assistente virtual de ${spec.name ?? tenant.name}.`]),
       `## Seu papel agora: ${agent.name}`,
       agent.instructions?.trim() ?? '',
-      `## ${CHANNEL_STYLE[internal ? 'task' : channel] ?? CHANNEL_STYLE.web}`,
+      `## ${internal ? CHANNEL_STYLE.task : CHANNEL_STYLE[channel] ?? this.channelStyles.get(channel) ?? CHANNEL_STYLE.web}`,
     ]
     if (others.length) {
       parts.push([

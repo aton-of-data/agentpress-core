@@ -1,0 +1,49 @@
+# Settings of the `director` plugin for its tests: a fictional bike shop. Neutral data, no real company.
+openings: [great question, good question, sure, absolutely, of course, claro, com certeza, entendi]
+rewrites:
+  - { from: the workshop team fixing, to: the workshop team fixes }
+  - { from: who fixes it is the workshop team, to: the workshop team fixes it }
+contact_line:
+  text: The team will call you.
+  unless: [team, staff]
+  max_words: 55
+  max_chars: 419
+promise:
+  when: [frame, carbon, ebike, e-bike]
+  unless: [our own mechanic]
+  present:
+    - before: [team, staff, equipo, equipe]
+      after: [fixes, fix, repairs, repair, checks, check, repara, conserta]
+      within: 90
+    - before: [fixed, repaired, checked]
+      after: [team, staff]
+      within: 50
+    - any: [we fix, we repair, we check]
+  add: The workshop team checks it before any repair.
+  max_words: 48
+  max_chars: 420
+plays:
+  - id: vague-resume
+    starts: [hmm]
+    reply: Are you asking about a repair or about a new bike?
+  - id: telegram
+    all: [[telegram*]]
+    reply: Yes, you can book on Telegram too. Which day suits you?
+  - id: ebike-pilot-en
+    all: [[ebike*, e bike*], [test ride*, trial*]]
+    none: [carbon*, how long*, quanto tempo*]
+    reply: Yes, you can take an e-bike for a test ride. Which day suits you?
+  - id: ebike-carbon
+    all: [[ebike*, e bike*], [carbon*]]
+    reply: Carbon e-bikes are in stock in two sizes. Do you want a test ride?
+  - id: repair-time
+    all: [[how long*, quanto tempo*], [repair*, conserto*]]
+    reply: Most repairs take two working days.
+  - id: own-parts-es
+    all: [[pieza*, piezas*], [propia*, propio*, mis]]
+    none: [voce, voces]
+    reply: Sí, traes tus piezas y el taller las monta. ¿Qué día te viene bien?
+  - id: book-service
+    all: [[book*, schedule*], [service*]]
+    none: [email*]
+    reply: The service desk opens at 9. Which day suits you?

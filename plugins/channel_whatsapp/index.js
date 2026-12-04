@@ -82,6 +82,10 @@ export default definePressPlugin({
 
     ctx.effect(() => press.registerChannel('whatsapp', {
       sendHuman: ({ tenant, conversation, text }) => deliver(tenant, conversation.external_id, text),
+      style: [
+        'Canal: WhatsApp. Escreva mensagens curtas (até 3 parágrafos curtos ou uma lista breve).',
+        'Formatação do WhatsApp: *negrito* com um asterisco, sem tabelas, sem títulos com #, sem links em markdown.',
+      ].join('\n'),
     }))
 
     async function handleMessages(tenant, body) {

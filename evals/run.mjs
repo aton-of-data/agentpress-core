@@ -21,7 +21,7 @@ import { PRODUCT } from '../packages/core/src/product.js'
 import { dumpEvalSuite, generateEvalSuite, httpJudge, parseEvalSuite, reportMarkdown, runEvalSuite } from '../packages/core/src/evals.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-// js-yaml is a dependency of @agentpress/core, not of the workspace root.
+// js-yaml is a dependency of agentpress-platform, not of the workspace root.
 const yaml = createRequire(join(root, 'packages/core/package.json'))('js-yaml')
 const argv = process.argv.slice(2)
 const flag = n => argv.includes(`--${n}`)

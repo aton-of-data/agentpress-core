@@ -126,7 +126,7 @@ Why each line is there:
 | `RateLimiter` twice | One bound per client (a leaked signature cannot flood), one per sender. Limits are per process: repeat them at the edge if you run replicas ([security.md](../security.md)). |
 | `tryAcquireTurn` | The platform has one concurrency cap. A full platform answers `503` and the sender retries. |
 | `contactName` capped | Everything from outside is clipped before it reaches the store. |
-| `registerChannel` | Without it an attendant's reply in the inbox is stored but goes nowhere. The id is the `channel` value of the conversation. |
+| `registerChannel` | Without it an attendant's reply in the inbox is stored but goes nowhere. The id is the `channel` value of the conversation. Add `style` to tell the agents how to write there (length, formatting); without it they write as on the web chat. |
 | `pluginFetch(press, tenant, ID)` | Outside a tool call there is no `ctx.fetch`. This is the same egress check: declared permissions, the client's policy, no private addresses, no redirects. |
 | `press.runTurn` | The channel never picks the agent, the spec or the tools. The core routes, applies policy and records the run. |
 

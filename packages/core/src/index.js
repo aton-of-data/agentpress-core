@@ -1,5 +1,5 @@
 /**
- * @agentpress/core — the multi-client host, as ONE dsh host row.
+ * agentpress-platform — the multi-client host, as ONE dsh host row.
  *
  * Mounted in `profiles/press/cordis.patch.yml`. It owns every process
  * singleton (the Postgres store, the roster, the plugin registry, the HTTP
@@ -131,7 +131,11 @@ export function apply(ctx, config) {
     store, registry, runtime, llmMode, knowledge, telemetry,
     registerPlugin: (def, opts) => registry.registerPlugin(def, opts),
     /** A channel plugin registers how to deliver a human (inbox) reply. */
-    registerChannel: (id, channel) => { channels.set(id, channel); return () => channels.delete(id) },
+    registerChannel: (id, channel) => {
+      channels.set(id, channel)
+      if (typeof channel?.style === 'string' && channel.style.trim()) runtime.channelStyles.set(id, channel.style.trim().slice(0, 1000))
+      return () => { channels.delete(id); runtime.channelStyles.delete(id) }
+    },
     runTurn: input => runtime.runTurn(input),
     /** Reserve a turn slot for a client; returns a release function, or undefined when the platform is full. */
     tryAcquireTurn: tenantId => turns.tryAcquire(tenantId),

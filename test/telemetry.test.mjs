@@ -10,7 +10,7 @@ import { evaluateMonitor, normalizeMonitors, toDatadog, toOtlp, signBody } from 
 
 const settingsMap = () => { const m = new Map(); return { get: (k, d) => m.get(k) ?? d, set: (k, v) => m.set(k, v) } }
 
-// pg is a dependency of @agentpress/core, not of the workspace root.
+// pg is a dependency of agentpress-platform, not of the workspace root.
 const pg = createRequire(new URL('../packages/core/package.json', import.meta.url))('pg')
 const pgPool = new pg.Pool({ connectionString: TEST_DATABASE_URL, max: 3 })
 after(() => pgPool.end())

@@ -11,7 +11,12 @@ import { fold } from '../../packages/core/src/sdk.js'
 export const LIMITS = { plays: 60, reply: 600, groups: 12, phrases: 24, none: 32, phrase: 80, rules: 20, rewrite: 120, id: 60, message: 240 }
 
 /** A pasted contact, or a request for a human, belongs to the model and its tools. */
-const YIELD = /@|\d[\d\s().-]{7,}\d|\bfalar com (uma |um )?(pessoa|humano|atendente)\b|\bquero (falar com )?(uma |um )?(pessoa|humano)\b/i
+const YIELD = new RegExp([
+  '@', '\\d[\\d\\s().-]{7,}\\d',
+  '\\bfalar com (uma |um )?(pessoa|humano|atendente)\\b', '\\bquero (falar com )?(uma |um )?(pessoa|humano)\\b',
+  '\\b(talk|speak|chat) (to|with) (a |an |the )?(person|human|agent|someone)\\b', '\\b(real|live) (person|human|agent)\\b',
+  '\\bhablar con (una |un )?(persona|humano|agente)\\b',
+].join('|'), 'i')
 
 const TOKEN = /[\p{L}\p{N}]+|[¿¡]/gu
 

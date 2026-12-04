@@ -3,7 +3,7 @@
 # Bundles: dsh-base only. No dsh-web-app: the coding-agent console, its ~30
 # browser rows and its preset roster are not mounted at all, so there is no
 # shipped preset (standard/minimal/...) a session could fall back to, and the
-# process stays small. Every agent is composed in code by @agentpress/core
+# process stays small. Every agent is composed in code by agentpress-platform
 # (`ctx.agents.create` + per-agent persona and `ctx.tools.restrict`).
 #
 # Paths: a relative plugin `name` resolves from THIS directory; a path inside
