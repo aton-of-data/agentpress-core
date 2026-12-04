@@ -1,0 +1,20 @@
+# agentpress-core
+
+Create and manage agentic admin panels (Studio, chat, plugins) on the AgentPress platform.
+
+```bash
+npx agentpress-core new my-app
+cd my-app
+pnpm install
+agentpress doctor        # or: npx agentpress-core doctor
+pnpm dev                 # Studio at /press/studio/, chat at /c/<slug>
+```
+
+`new` asks for the folder, name, language, plugin preset, AI provider and time zone when you
+are in a terminal, or takes flags (`--yes` never asks). It never asks for or prints an API key:
+it writes `.env` with the key variable's name left empty for you to fill.
+
+Inside a project: `plugin`, `add`, `blueprint`, `eval`, `check`, `doctor`, `dev`, `start`, `info`.
+Run `agentpress help` or `agentpress help <command>`. Full reference: `docs/cli.md`.
+
+Requires Node 22.19+ and Postgres with pgvector (Docker is the easy way). Apache-2.0.

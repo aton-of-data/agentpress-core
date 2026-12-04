@@ -17,7 +17,7 @@ process.on('exit', () => rmSync(tmp, { recursive: true, force: true }))
 
 test('create:product writes the identity, a valid starter client and the platform version', () => {
   const dir = join(tmp, 'loja-ia')
-  const r = run('product', dir, '--name', 'Loja IA', '--slug', 'loja-ia', '--language', 'en')
+  const r = run('product', dir, '--name', 'Loja IA', '--slug', 'loja-ia', '--language', 'en', '--preset', 'all')
   assert.equal(r.status, 0, r.stderr)
   const product = loadProduct(join(dir, 'config/product.yaml'))
   assert.deepEqual({ name: product.name, home: product.home, service: product.service, language: product.language }, { name: 'Loja IA', home: 'loja-ia', service: 'loja-ia', language: 'en' })
@@ -58,7 +58,7 @@ test('every copied test file imports what exists in the product', () => {
   const dir = join(tmp, 'loja-ia')
   const tests = readdirSync(join(dir, 'test')).filter(f => /\.m?js$/.test(f))
   assert.ok(tests.includes('helpers.mjs') && tests.includes('architecture.test.mjs') && tests.includes('core.test.mjs'))
-  for (const t of ['site.test.mjs', 'evals.test.mjs']) assert.ok(!tests.includes(t), `${t} is about AgentPress itself`)
+  assert.ok(!tests.includes('site.test.mjs'), 'site.test.mjs is about the landing site, which a product does not get')
   // A product keeps the tests that protect it.
   for (const t of ['auth', 'security', 'hardening', 'http', 'sdr', 'kanban', 'leads', 'deploy-exclude', 'i18n', 'connections', 'telemetry']) assert.ok(tests.includes(`${t}.test.mjs`), `${t} must ship with every product`)
   for (const f of tests) {

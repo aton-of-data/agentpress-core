@@ -1,0 +1,51 @@
+{
+  "name": "agentpress-core",
+  "version": "1.0.0",
+  "description": "Create and manage agentic admin panels (Studio, chat, plugins) on the AgentPress platform: npx agentpress-core new my-app",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "agentpress-core": "bin/agentpress.mjs",
+    "agentpress": "bin/agentpress.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "template",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "scripts": {
+    "prepack": "node scripts/stage.mjs",
+    "postpack": "node scripts/stage.mjs --clean"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aton-of-data/agentpress-core.git",
+    "directory": "cli"
+  },
+  "homepage": "https://github.com/aton-of-data/agentpress-core#readme",
+  "bugs": {
+    "url": "https://github.com/aton-of-data/agentpress-core/issues"
+  },
+  "keywords": [
+    "agentpress",
+    "ai-agents",
+    "agentic",
+    "admin-panel",
+    "chatbot",
+    "customer-service",
+    "rag",
+    "pgvector",
+    "plugins",
+    "cli",
+    "scaffold"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

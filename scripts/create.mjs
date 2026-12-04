@@ -8,7 +8,7 @@
 // product's own content) into a new folder and gives it its own identity
 // (config/product.yaml), a starter client and a README. `plugin` copies
 // plugins/_template under a new id. Guide: docs/product.md, docs/plugins.md.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -21,14 +21,44 @@ export const PLUGIN_ID = /^[a-z][a-z0-9_]{1,39}$/
 
 /** What a product takes from the platform. Everything else stays here. */
 const COPY = [
-  'packages', 'plugins', 'locales', 'profiles/press', 'apps/studio', 'apps/web', 'config', 'scripts', 'test', 'docs', 'evals/run.mjs',
+  'packages', 'plugins', 'locales', 'profiles/press', 'apps/studio', 'apps/web', 'config', 'scripts', 'test', 'docs', 'evals/run.mjs', 'evals/retrieval.mjs',
   'docker-compose.yml', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc', '.npmrc', '.gitignore', '.env.example', '.vercelignore',
   'vercel.json', 'CONTRIBUTING.md', 'SECURITY.md', '.github/workflows',
 ]
+/** Plugins a product starts with. Each preset adds to the one before; `all` is every shipped folder. */
+export const PRESETS = {
+  minimal: ['content_guard', 'pii_redact', 'greeting', 'knowledge', 'http_tools', 'datetime', 'calculator', 'observability', 'human_handoff'],
+  support: ['business_hours', 'lead_capture', 'kanban', 'channel_whatsapp', 'director'],
+  sales: ['meetings', 'google_calendar', 'prospecting'],
+  all: null,
+}
+const PRESET_BASE = { minimal: [], support: ['minimal'], sales: ['minimal', 'support'], all: [] }
+export const PRESET_NAMES = Object.keys(PRESETS)
+/** A plugin that needs others on disk to work. */
+export const PLUGIN_DEPS = { meetings: ['kanban'], prospecting: ['kanban', 'meetings'], tenders: ['kanban', 'meetings'] }
+
+/** Plugin folders a shipped platform has (the template is not one). */
+export const shippedPlugins = (root = ROOT) => readdirSync(join(root, 'plugins'), { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith('_')).map(d => d.name).sort()
+
+/** The plugin ids a preset plus extras ship, dependencies included. */
+export function pluginSet({ preset = 'support', plugins = [], root = ROOT }) {
+  if (!PRESET_NAMES.includes(preset)) fail(`--preset: um de ${PRESET_NAMES.join(', ')}`, 'bad-preset')
+  const shipped = shippedPlugins(root)
+  const unknown = plugins.filter(id => !shipped.includes(id))
+  if (unknown.length) fail(`plugin desconhecido: ${unknown.join(', ')}`, 'bad-plugins')
+  const set = new Set(preset === 'all' ? shipped : [...PRESET_BASE[preset], preset].flatMap(k => PRESETS[k]))
+  for (const id of plugins) set.add(id)
+  for (const id of [...set]) for (const d of PLUGIN_DEPS[id] ?? []) set.add(d)
+  for (const id of [...set]) for (const d of PLUGIN_DEPS[id] ?? []) set.add(d)
+  return [...set].filter(id => shipped.includes(id)).sort()
+}
+
 /** Never copied, at any depth: secrets, state, installs, output and generated files. */
 const NEVER = name => name === 'node_modules' || name === '.DS_Store' || name === 'cordis.yml' || name === 'results' || /^\.env(?!\.example$)/.test(name) || /^data(-|$)/.test(name) || /\.log$/.test(name)
 /** Parts of the platform that are the AgentPress product's own content. */
-const OWN = new Set(['scripts/site'])
+const OWN = new Set(['scripts/site', 'test/cli.test.mjs'])
+/** Files npm drops from a package: the packed template keeps them under these names and the generator restores them. */
+export const DOTFILES = { '_dot_gitignore': '.gitignore', '_dot_npmrc': '.npmrc', '_dot_pnpm-lock.yaml': 'pnpm-lock.yaml' }
 
 /** The argument list as `{ _: [positionals], flag: value }`; `--flag value` and `--flag=value`. */
 export function parseArgs(argv) {
@@ -43,8 +73,9 @@ export function parseArgs(argv) {
   return out
 }
 
-const fail = msg => { throw new Error(msg) }
-const titleOf = slug => slug.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ')
+/** Errors carry a `code` so another front end (the CLI) can word them its own way. */
+const fail = (msg, code) => { throw Object.assign(new Error(msg), { code }) }
+export const titleOf = slug => slug.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ')
 const yamlStr = s => JSON.stringify(String(s))
 const jsStr = s => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
 
@@ -104,7 +135,7 @@ const STARTER = {
   },
 }
 
-const starterBlueprint = ({ name, slug, language }) => {
+export const starterBlueprint = ({ name, slug, language }) => {
   const t = STARTER[language]
   return `# The product's own client: managed, so this file is the source of truth for it on every deploy
 # (bump \`version\` to apply it again). Format: docs/blueprints.md
@@ -154,38 +185,43 @@ pnpm test
 
 /**
  * Create a product from this checkout.
- * @param {{ target: string, name?: string, slug?: string, language?: string }} opts
- * @returns {{ dir: string, name: string, slug: string, dropped: string[] }}
+ * @param {{ target: string, name?: string, slug?: string, language?: string, preset?: string, plugins?: string[], timezone?: string }} opts
+ * @returns {{ dir: string, name: string, slug: string, dropped: string[], plugins: string[] }}
  */
-export function createProduct({ target, name, slug, language = 'pt-BR' }) {
-  if (!target) fail('informe a pasta do novo produto: pnpm create:product ../loja-ia --name "Loja IA" --slug loja-ia')
+export function createProduct({ target, name, slug, language = 'pt-BR', preset = 'support', plugins = [], timezone }) {
+  if (!target) fail('informe a pasta do novo produto: pnpm create:product ../loja-ia --name "Loja IA" --slug loja-ia', 'no-target')
   const dir = resolve(String(target))
   slug = String(slug ?? basename(dir)).trim()
-  if (!PRODUCT_SLUG.test(slug)) fail(`slug inválido: ${slug}. Use letras minúsculas, números e hífen (2 a 41 caracteres), começando por letra ou número.`)
+  if (!PRODUCT_SLUG.test(slug)) fail(`slug inválido: ${slug}. Use letras minúsculas, números e hífen (2 a 41 caracteres), começando por letra ou número.`, 'bad-slug')
   name = String(name ?? titleOf(slug)).trim()
-  if (!LANGUAGES.includes(language)) fail(`--language: um de ${LANGUAGES.join(', ')}`)
-  if (!name || name.length > 60) fail('--name: texto de 1 a 60 caracteres')
-  if (dir === ROOT || dir.startsWith(ROOT + sep)) fail('a pasta de destino não pode ficar dentro deste repositório')
-  if (ROOT.startsWith(dir + sep)) fail('a pasta de destino contém este repositório')
-  if (existsSync(dir) && (!statSync(dir).isDirectory() || readdirSync(dir).length)) fail(`${dir} já existe e não está vazia`)
+  if (!LANGUAGES.includes(language)) fail(`--language: um de ${LANGUAGES.join(', ')}`, 'bad-language')
+  if (!name || name.length > 60) fail('--name: texto de 1 a 60 caracteres', 'bad-name')
+  if (timezone !== undefined && !validTimezone(timezone)) fail(`--timezone: fuso IANA inválido: ${timezone}`, 'bad-timezone')
+  const keep = new Set(pluginSet({ preset, plugins }))
+  if (dir === ROOT || dir.startsWith(ROOT + sep)) fail('a pasta de destino não pode ficar dentro deste repositório', 'inside-repo')
+  if (ROOT.startsWith(dir + sep)) fail('a pasta de destino contém este repositório', 'contains-repo')
+  if (existsSync(dir) && (!statSync(dir).isDirectory() || readdirSync(dir).length)) fail(`${dir} já existe e não está vazia`, 'not-empty')
   mkdirSync(dir, { recursive: true })
 
+  const packed = Object.fromEntries(Object.entries(DOTFILES).map(([k, v]) => [v, k]))
   for (const rel of COPY) {
-    const src = join(ROOT, rel)
+    // In the packed template the files npm drops carry another name (DOTFILES).
+    const src = existsSync(join(ROOT, rel)) ? join(ROOT, rel) : join(ROOT, dirname(rel), packed[basename(rel)] ?? basename(rel))
     if (!existsSync(src)) continue
     mkdirSync(dirname(join(dir, rel)), { recursive: true })
-    cpSync(src, join(dir, rel), { recursive: true, dereference: true, filter: p => !NEVER(basename(p)) && !OWN.has(relative(ROOT, p).split(sep).join('/')) })
+    cpSync(src, join(dir, rel), { recursive: true, dereference: true, filter: p => !NEVER(basename(p)) && !OWN.has(relative(ROOT, p).split(sep).join('/')) && pluginKept(relative(ROOT, p), keep) })
   }
+  restoreDotfiles(dir)
   // identity
   writeFileSync(join(dir, 'config/product.yaml'), `# The product this repository builds. Read once at boot (packages/core/src/product.js).
 name: ${yamlStr(name)}   # shown in Studio (title and login), in messages and in the brand-import user agent
 home: ${slug}   # slug of the product's own client: blueprints/${slug}.yaml
 service: ${slug}   # machine name: log service, admin e-mail domain of a new database
 language: ${language}   # pt-BR, en or es: the default of new clients and of Studio
-`)
+${timezone ? `timezone: ${timezone}   # IANA time zone: business hours, meetings and dates\n` : ''}`)
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
   const { bench: _bench, ...scripts } = pkg.scripts
-  writeFileSync(join(dir, 'package.json'), JSON.stringify({ ...pkg, name: slug, version: '0.1.0', description: `${name}: AI agents on the AgentPress platform`, scripts, agentpress: { platform: platformVersion() } }, null, 2) + '\n')
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ ...pkg, name: slug, version: '0.1.0', description: `${name}: AI agents on the AgentPress platform`, scripts, agentpress: { platform: platformVersion(), preset, plugins: [...keep] } }, null, 2) + '\n')
   const compose = join(dir, 'docker-compose.yml')
   if (existsSync(compose)) writeFileSync(compose, readFileSync(compose, 'utf8').replace(/^name: .*$/m, `name: ${slug}`))
 
@@ -196,7 +232,77 @@ language: ${language}   # pt-BR, en or es: the default of new clients and of Stu
   writeFileSync(join(dir, 'README.md'), readme({ name, slug }))
   // Last: the product's own folders now exist, so a test that reads them stays.
   const dropped = pruneTests(dir)
-  return { dir, name, slug, dropped }
+  return { dir, name, slug, dropped, plugins: [...keep] }
+}
+
+export const validTimezone = tz => { try { new Intl.DateTimeFormat(undefined, { timeZone: String(tz) }); return /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/.test(String(tz)) } catch { return false } }
+/** False for a file inside a plugin folder that is not in `keep` (the template always stays). */
+const pluginKept = (rel, keep) => { const m = /^plugins\/([^/]+)/.exec(rel.split(sep).join('/')); return !m || m[1].startsWith('_') || keep.has(m[1]) }
+
+/**
+ * Copy shipped plugins (and what they need) into a project, with the platform tests that
+ * were left out because those plugins were missing.
+ * @returns {{ added: string[], present: string[], tests: string[] }}
+ */
+export function addPlugins({ ids, root, source = ROOT }) {
+  if (!ids?.length) fail('informe o plugin', 'no-id')
+  const shipped = shippedPlugins(source)
+  const unknown = ids.filter(id => !shipped.includes(id))
+  if (unknown.length) fail(`plugin desconhecido: ${unknown.join(', ')}`, 'bad-plugins')
+  const need = new Set(ids)
+  for (let again = true; again;) { again = false; for (const id of [...need]) for (const d of PLUGIN_DEPS[id] ?? []) if (!need.has(d)) { need.add(d); again = true } }
+  const added = [], present = []
+  for (const id of need) {
+    const dst = join(root, 'plugins', id)
+    if (existsSync(dst)) { present.push(id); continue }
+    cpSync(join(source, 'plugins', id), dst, { recursive: true, dereference: true, filter: p => !NEVER(basename(p)) })
+    added.push(id)
+  }
+  const tests = []
+  const srcTests = join(source, 'test')
+  if (existsSync(srcTests)) for (const f of readdirSync(srcTests).filter(f => /\.m?js$/.test(f) && !existsSync(join(root, 'test', f)) && !OWN.has(`test/${f}`))) {
+    const src = readFileSync(join(srcTests, f), 'utf8')
+    if (!added.some(id => new RegExp(`plugins/${id}\\b`).test(src))) continue
+    const ok = relativeImports(src).every(spec => existsSync(resolve(root, 'test', spec))) && rootPaths(src).every(q => existsSync(join(root, q.replace(/\/$/, ''))))
+    if (!ok) continue
+    cpSync(join(srcTests, f), join(root, 'test', f)); tests.push(f)
+  }
+  return { added, present, tests }
+}
+
+/** Give the files npm would drop their real names back. */
+export function restoreDotfiles(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true, recursive: true })) {
+    if (e.isFile() && DOTFILES[e.name]) renameSync(join(e.parentPath, e.name), join(e.parentPath, DOTFILES[e.name]))
+  }
+}
+
+/**
+ * Write the platform files a product is made of into `dest` (the CLI package ships this
+ * as its `template/`): the same copy `createProduct` makes, tests that cannot survive
+ * in a product already dropped, and the files npm would drop under other names.
+ */
+export function stageTemplate(dest) {
+  dest = resolve(dest)
+  if (dest === ROOT || ROOT.startsWith(dest + sep)) fail('stage: destino inválido', 'bad-dest')
+  rmSync(dest, { recursive: true, force: true })
+  mkdirSync(dest, { recursive: true })
+  for (const rel of [...COPY, 'package.json']) {
+    const src = join(ROOT, rel)
+    if (!existsSync(src)) continue
+    mkdirSync(dirname(join(dest, rel)), { recursive: true })
+    cpSync(src, join(dest, rel), { recursive: true, dereference: true, filter: p => !NEVER(basename(p)) && !OWN.has(relative(ROOT, p).split(sep).join('/')) })
+  }
+  // A product has these folders by the time its tests run (see createProduct).
+  mkdirSync(join(dest, 'blueprints/examples'), { recursive: true })
+  pruneTests(dest)
+  rmSync(join(dest, 'blueprints'), { recursive: true, force: true })
+  const inv = {}
+  for (const [k, v] of Object.entries(DOTFILES)) inv[v] = k
+  for (const e of readdirSync(dest, { withFileTypes: true, recursive: true })) {
+    if (e.isFile() && inv[e.name]) renameSync(join(e.parentPath, e.name), join(e.parentPath, inv[e.name]))
+  }
+  return dest
 }
 
 /**
@@ -204,28 +310,28 @@ language: ${language}   # pt-BR, en or es: the default of new clients and of Stu
  * @param {{ id: string, name?: string }} opts
  * @returns {{ dir: string, id: string, name: string }}
  */
-export function createPlugin({ id, name }) {
-  if (!id) fail('informe o id do plugin: pnpm create:plugin loyalty --name "Fidelidade"')
+export function createPlugin({ id, name, root = ROOT }) {
+  if (!id) fail('informe o id do plugin: pnpm create:plugin loyalty --name "Fidelidade"', 'no-id')
   id = String(id)
-  if (!PLUGIN_ID.test(id)) fail(`id inválido: ${id}. Use letras minúsculas, números e _ (2 a 40 caracteres), começando por letra.`)
+  if (!PLUGIN_ID.test(id)) fail(`id inválido: ${id}. Use letras minúsculas, números e _ (2 a 40 caracteres), começando por letra.`, 'bad-id')
   name = String(name ?? titleOf(id.replace(/_/g, '-'))).trim()
-  if (!name || name.length > 80) fail('--name: texto de 1 a 80 caracteres')
-  const dir = join(ROOT, 'plugins', id)
-  if (existsSync(dir)) fail(`plugins/${id} já existe`)
+  if (!name || name.length > 80) fail('--name: texto de 1 a 80 caracteres', 'bad-name')
+  const dir = join(root, 'plugins', id)
+  if (existsSync(dir)) fail(`plugins/${id} já existe`, 'exists')
   // The core never names a plugin (test/architecture.test.mjs): an id that is already one of its words would break that rule.
-  const core = join(ROOT, 'packages/core/src')
+  const core = join(root, 'packages/core/src')
   for (const f of readdirSync(core).filter(f => /\.c?js$/.test(f))) {
     const src = readFileSync(join(core, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
     const rx = id.includes('_') ? new RegExp(`(?<![\\w-])${id}(?![\\w-])`) : new RegExp(`['"\`]${id}['"\`]`)
-    if (rx.test(src)) fail(`o id ${id} já aparece em packages/core/src/${f}: escolha outro`)
+    if (rx.test(src)) fail(`o id ${id} já aparece em packages/core/src/${f}: escolha outro`, 'core-word')
   }
-  const template = readFileSync(join(ROOT, 'plugins/_template/index.js'), 'utf8')
+  const template = readFileSync(join(root, 'plugins/_template/index.js'), 'utf8')
   const out = template
     .replace(/^\/\/ Starter for a new plugin[^\n]*\n\/\/ folder to plugins[^\n]*\n/, `// ${name}. Guide: docs/plugins.md\n`)
     .replace("id: 'my_plugin'", `id: ${jsStr(id)}`)
     .replace("name: 'Meu plugin'", `name: ${jsStr(name)}`)
     .replaceAll('my_plugin_', `${id}_`)
-  if (out.includes('my_plugin')) fail('plugins/_template/index.js mudou: ajuste scripts/create.mjs')
+  if (out.includes('my_plugin')) fail('plugins/_template/index.js mudou: ajuste scripts/create.mjs', 'template-changed')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'index.js'), out)
   return { dir, id, name }
@@ -236,9 +342,9 @@ function main(argv) {
   const a = parseArgs(rest)
   try {
     if (kind === 'product') {
-      const r = createProduct({ target: a._[0], name: a.name === true ? undefined : a.name, slug: a.slug === true ? undefined : a.slug, language: a.language === true ? undefined : a.language })
+      const r = createProduct({ target: a._[0], name: a.name === true ? undefined : a.name, slug: a.slug === true ? undefined : a.slug, language: a.language === true ? undefined : a.language, preset: a.preset === true ? undefined : a.preset, plugins: typeof a.plugins === 'string' ? a.plugins.split(',').filter(Boolean) : [], timezone: a.timezone === true ? undefined : a.timezone })
       const rel = relative(process.cwd(), r.dir) || '.'
-      console.log(`\nCriado ${r.name} em ${r.dir}${r.dropped.length ? `\n  (testes do conteúdo do AgentPress deixados de fora: ${r.dropped.join(', ')})` : ''}
+      console.log(`\nCriado ${r.name} em ${r.dir} (plugins: ${r.plugins.join(', ')})${r.dropped.length ? `\n  (testes do conteúdo do AgentPress deixados de fora: ${r.dropped.join(', ')})` : ''}
 
 Próximos passos:
   cd ${rel}
