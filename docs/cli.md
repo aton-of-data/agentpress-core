@@ -28,7 +28,8 @@ agentpress-core new [dir] [--name] [--slug] [--language pt-BR|en|es] [--provider
 ```
 
 Creates the project through the same code as `pnpm create:product`, writes `.env`, runs
-`pnpm install` and `git init` (no commit), and prints the next steps. In a terminal it asks for
+`pnpm install` and `git init` (no commit), and prints the next steps. The project includes
+`AGENTS.md`, `CLAUDE.md` and the coding-agent skills in `.claude/` ([ai-assisted-setup.md](ai-assisted-setup.md)). In a terminal it asks for
 whatever you did not pass; `--yes`, or no terminal, uses flags and defaults (the folder is then required).
 
 | Flag | Default | Meaning |

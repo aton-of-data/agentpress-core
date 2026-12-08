@@ -15,11 +15,12 @@ agent in production. The rules that keep the platform stable are in [stability.m
 | `evals/run.mjs`, `evals/retrieval.mjs`, `config/providers.yaml` | platform | do not change; `config/providers.yaml` declares the providers and models |
 | `plugins/<shipped id>/` | platform | enable and configure; do not change |
 | `plugins/<your id>/` | you | write |
-| `config/product.yaml` | you | product identity: `name`, `home`, `service`, `language` |
+| `config/product.yaml` | you | product identity: `name`, `home`, `service`, `language`, optional `timezone` |
 | `blueprints/` | you | your clients, one YAML file each |
 | `brand/`, `apps/site/` | you | your assets and, optionally, your own public site |
 | `evals/*.evals.yaml` | you | your eval suites |
 | `docs/` | you | replace with your own guides |
+| `AGENTS.md`, `CLAUDE.md`, `.claude/skills/`, `.claude/agents/` | you | instructions for coding agents ([ai-assisted-setup.md](ai-assisted-setup.md)); edit them as the product grows |
 | `.env`, `data/` | you | never commit them |
 
 The shipped plugin folders are listed in [system.md](system.md#modules). Which extension point fits

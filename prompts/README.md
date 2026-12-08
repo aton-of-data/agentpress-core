@@ -14,6 +14,7 @@ the same parts, so an agent (and you) can check the work:
 
 | Prompt | Use it to |
 |---|---|
+| [install-locally.md](install-locally.md) | install and run AgentPress on an owner's computer and set it up for their business, from an empty folder (for non-technical owners) |
 | [create-plugin.md](create-plugin.md) | add a plugin: a tool, a connector, a channel or a job |
 | [create-blueprint.md](create-blueprint.md) | write a client as a blueprint, with its knowledge |
 | [write-evals.md](write-evals.md) | write and validate an eval suite for a client or a plugin |
@@ -27,6 +28,7 @@ the same parts, so an agent (and you) can check the work:
 1. Open the file and copy the block under **Prompt**.
 2. Replace every `{{like_this}}`. Leave none behind: an unfilled placeholder is an unanswered question.
 3. Paste it into your coding agent, in a checkout of this repository (or of your product).
+   `install-locally.md` is the exception: it starts in an empty folder.
 4. Read the diff. Run the **Acceptance** commands yourself. The agent's word is not a test result.
 
 The repository's own rules for agents are in [AGENTS.md](../AGENTS.md); every prompt tells the agent

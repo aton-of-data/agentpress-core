@@ -160,6 +160,7 @@ export async function runNew({ values, positionals }) {
   else say(`  ${out.dim('# no provider chosen: the app runs offline until you add a key to .env')}`)
   say(`  agentpress doctor   ${out.dim('# or: npx agentpress-core doctor')}`)
   say(`  pnpm dev            ${out.dim(`# Studio at /press/studio/, chat at /c/${slug} (starts Postgres with Docker if needed)`)}`)
-  say(`\nEdit blueprints/${slug}.yaml (bump its version to apply) and config/product.yaml. Guides in docs/.\n`)
+  say(`\nEdit blueprints/${slug}.yaml (bump its version to apply) and config/product.yaml. Guides in docs/.`)
+  say(`With an AI coding agent: open this folder in it and ask it to set the assistant up for your business ${out.dim('(AGENTS.md and .claude/skills guide it)')}.\n`)
   return failed ? 1 : 0
 }

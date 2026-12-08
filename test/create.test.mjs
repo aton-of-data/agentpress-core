@@ -37,6 +37,19 @@ test('create:product writes the identity, a valid starter client and the platfor
   assert.match(readFileSync(join(dir, 'README.md'), 'utf8'), /loja-ia/)
 })
 
+test('create:product ships the coding-agent kit and none of the platform\'s local agent settings', () => {
+  const dir = join(tmp, 'loja-ia')
+  const agents = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
+  assert.match(agents, /blueprints\/loja-ia\.yaml/)
+  assert.equal(readFileSync(join(dir, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n')
+  for (const m of agents.matchAll(/`(\.claude\/[^`]+)`/g)) assert.ok(existsSync(join(dir, m[1])), `AGENTS.md names ${m[1]}`)
+  for (const skill of readdirSync(join(dir, '.claude/skills'))) {
+    const text = readFileSync(join(dir, '.claude/skills', skill, 'SKILL.md'), 'utf8')
+    assert.match(text, new RegExp(`^---\\nname: ${skill}\\ndescription: .{40,1024}\\n`), `${skill}: frontmatter with its folder name and a description`)
+  }
+  assert.ok(!existsSync(join(dir, '.claude/settings.local.json')), 'local agent settings stay in the platform checkout')
+})
+
 test('create:product leaks nothing of AgentPress\'s own content, and no secret or state', () => {
   const dir = join(tmp, 'loja-ia')
   assert.ok(existsSync(join(dir, 'locales')), 'locales are part of the platform')

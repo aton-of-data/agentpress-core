@@ -24,6 +24,7 @@ const COPY = [
   'packages', 'plugins', 'locales', 'profiles/press', 'apps/studio', 'apps/web', 'config', 'scripts', 'test', 'docs', 'evals/run.mjs', 'evals/retrieval.mjs',
   'docker-compose.yml', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc', '.npmrc', '.gitignore', '.env.example', '.vercelignore',
   'vercel.json', 'CONTRIBUTING.md', 'SECURITY.md', '.github/workflows', 'Dockerfile', '.dockerignore',
+  '.claude/skills', '.claude/agents',
 ]
 /** Plugins a product starts with. Each preset adds to the one before; `all` is every shipped folder. */
 export const PRESETS = {
@@ -181,6 +182,57 @@ pnpm test
   Without it, \`/\` redirects to Studio.
 - The platform release this was generated from is in \`package.json\` (\`agentpress.platform\`).
   Guides: \`docs/\`.
+- Working with a coding agent (Claude Code, Cursor, Codex): it reads \`AGENTS.md\` and the skills in
+  \`.claude/skills/\`. Ask it to set the assistant up for your business.
+`
+
+/** Instructions for the coding agents a product's owner opens it with (AGENTS.md; CLAUDE.md imports it). */
+export const agentsMd = ({ name, slug }) => `# AGENTS.md
+
+Instructions for AI coding agents working on ${name}, a product on the AgentPress platform.
+The person you work with may not be a developer: explain in plain words, run the commands
+yourself, and check before you say something works.
+
+## Skills
+
+Read the one that fits before you start. Claude Code loads them on its own; other agents read the file.
+
+| Task | Read |
+|---|---|
+| install, start, stop, add the AI key, fix "it does not open" | \`.claude/skills/agentpress-setup/SKILL.md\` |
+| make the assistant the owner's own: interview, blueprint, documents, plugins, evals, website | \`.claude/skills/agentpress-integrate/SKILL.md\` |
+| check everything and report, changing nothing | \`.claude/agents/agentpress-checker.md\` |
+
+## Commands
+
+\`\`\`bash
+pnpm dev                          # run: Studio at http://127.0.0.1:8787/press/studio/, chat at /c/${slug}
+pnpm offline                      # run with no AI key
+npx agentpress-core doctor        # what is missing, with the fix
+npx agentpress-core check         # source files, config and blueprints
+pnpm test                         # needs the local Postgres (press_test database)
+\`\`\`
+
+## Where things are
+
+- \`config/product.yaml\`: name, language, time zone, and \`home\` (the product's own client).
+- \`blueprints/${slug}.yaml\`: that client (persona, agents, theme, knowledge). Managed: bump
+  \`version\` to apply it on the next start. Format: \`docs/blueprints.md\`.
+- \`plugins/\`: capabilities. New ones follow \`docs/extending/README.md\` and
+  \`test/architecture.test.mjs\`.
+- \`.env\`: keys and the database URL. Git-ignored.
+
+## Never
+
+- Never ask for, print, paste or commit a key, password, token, \`.env\` or \`data/\`. The owner types
+  keys into \`.env\` or into Studio fields marked secret.
+- Never invent business facts (prices, hours, policies) for the assistant. Ask the owner.
+- Never put real customer data in a blueprint, eval, test or doc. Use \`example.com\` or \`.test\`.
+- Never weaken a check to make it pass: the architecture test, egress, the guard, rate limits.
+- Never set \`PRESS_DEMO=1\` or \`PRESS_AUTH_DISABLED\` outside this computer.
+- Never delete data (\`docker compose down -v\`, dropping a database) without the owner's yes.
+- Never edit \`packages/core/\` to change a client: use the blueprint, Studio or a plugin.
+  Platform updates: \`docs/product.md\` (Taking platform updates).
 `
 
 /**
@@ -232,6 +284,8 @@ ${timezone ? `timezone: ${timezone}   # IANA time zone: business hours, meetings
   writeFileSync(join(dir, 'blueprints/examples/.gitkeep'), '')
   writeFileSync(join(dir, `blueprints/${slug}.yaml`), starterBlueprint({ name, slug, language }))
   writeFileSync(join(dir, 'README.md'), readme({ name, slug }))
+  writeFileSync(join(dir, 'AGENTS.md'), agentsMd({ name, slug }))
+  writeFileSync(join(dir, 'CLAUDE.md'), '@AGENTS.md\n')
   // Last: the product's own folders now exist, so a test that reads them stays.
   const dropped = pruneTests(dir)
   return { dir, name, slug, dropped, plugins: [...keep] }
