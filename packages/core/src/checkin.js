@@ -27,7 +27,7 @@ export function checkinMode(env = process.env) {
   const t = String(env.PRESS_TELEMETRY ?? '').trim().toLowerCase()
   if (['off', '0', 'false'].includes(t)) return 'off'
   if (['1', 'true'].includes(String(env.DO_NOT_TRACK ?? '').trim().toLowerCase())) return 'off'
-  if (env.NODE_TEST_CONTEXT) return 'off'
+  if (env.NODE_TEST_CONTEXT || env.NODE_ENV === 'test') return 'off'
   return t === 'print' ? 'print' : 'on'
 }
 
