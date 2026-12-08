@@ -1,11 +1,13 @@
 # AgentPress Enterprise
 
 O AgentPress Enterprise é a edição paga. O código é o mesmo da edição Community (gratuita). Uma chave
-de licença assinada tira os limites de projetos e agentes e liga três recursos. Um contrato de
+de licença assinada tira os limites de projetos e agentes e liga quatro recursos. Um contrato de
 suporte acompanha a chave. O preço é negociado com cada cliente e, com o prazo de resposta, fica no
 contrato que você assina.
 
 English: [../enterprise.md](../enterprise.md)
+
+Passo a passo, com imagens: [Tutorial 5: ligar os recursos Enterprise](tutorials/05-enterprise.md).
 
 ## O que você recebe
 
@@ -21,7 +23,7 @@ English: [../enterprise.md](../enterprise.md)
 | Suporte | issues no GitHub, sem prazo | contrato de suporte |
 | Correções de segurança | última versão menor da versão maior atual | também as versões mais antigas que o contrato listar |
 
-Os três recursos, em uma frase cada:
+Os quatro recursos, em uma frase cada:
 
 - **Login único (SSO).** As pessoas entram no Studio com a conta que já têm no provedor de identidade
   da empresa (Google Workspace, Microsoft Entra ID, Okta, Keycloak, Auth0 ou outro OpenID Connect).
@@ -31,6 +33,8 @@ Os três recursos, em uma frase cada:
 - **Exportação da auditoria.** Baixa o registro de auditoria em CSV ou JSON por linhas, da rede toda
   ou de um projeto, com um período à sua escolha (até 100 000 linhas por pedido). Cada exportação
   também fica registrada.
+- **Chat sem a marca da plataforma.** O chat público mostra um link "Feito com AgentPress". Com
+  Enterprise, o cliente pode escondê-lo com `theme.hide_branding: true` no blueprint.
 
 Como configurar cada um, passo a passo, está na [página em inglês](../enterprise.md).
 

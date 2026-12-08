@@ -17,12 +17,20 @@ that Postgres already holds another project's `press` database, set `DATABASE_UR
 This is a tutorial: follow the steps in order. For the reasons behind them, see
 [architecture.md](../architecture.md).
 
-## Prerequisites
+## What you will have at the end
 
-- Node 24 (recommended), or Node 22.19 or later. The repository pins `22.23.3` in `.nvmrc`. On Node 22,
+- AgentPress running on your computer at `http://127.0.0.1:8787`, with no model key.
+- You signed in to Studio, the admin screen, and read one conversation and its trace.
+- A reply from the sample client `starter`, from the chat page and from the command line.
+- A way to turn on a real model later by adding one key.
+
+## Before you start
+
+- Node 24 (recommended), or Node `^22.19` (22.19 or later 22.x). The `engines` field of `package.json` is
+  `^22.19.0 || >=24.0.0`, so Node 23 and earlier 22.x releases do not work. The repository pins `22.23.3` in `.nvmrc`. On Node 22,
   `pnpm install` warns that the harness wants Node 24.9 or later: CI runs the suite on 22.19, 24 and 26,
   so the warning is expected.
-- pnpm. If `pnpm --version` fails, run `corepack enable` (Node 24 and older) or `npm i -g pnpm`
+- pnpm 12. The repository sets `packageManager` to `pnpm@12.23.0`. If `pnpm --version` fails, run `corepack enable` (Node 24 and older) or `npm i -g pnpm`
   (Node 25 and later ship without corepack).
 - Docker, to start the local Postgres. Without Docker, any Postgres with the `vector` extension works:
   set `DATABASE_URL` to it and skip the Docker part of step 3.
@@ -93,7 +101,7 @@ reads `Sign in  <email> with PRESS_ADMIN_PASSWORD`. If the database already has 
 
 Leave this terminal running. Open a second terminal in the same folder for the next steps.
 
-## 4. Check that it is healthy
+## 4. Check it worked
 
 ```bash
 curl -s http://127.0.0.1:8787/press/health
@@ -102,7 +110,10 @@ curl -s http://127.0.0.1:8787/press/health
 You should see one line of JSON that includes `"ok":true`, `"ready":true`, `"db":true`,
 `"store":"postgres"` and `"llmMode":"offline"`. If `ready` is `false`, the boot chain is still
 running (admin, plugins, seed). Wait a few seconds and run it again. If `db` is `false`, Postgres is
-not reachable: see Troubleshooting.
+not reachable: see "If something goes wrong".
+
+The second check is Studio: step 5 must end with the client `starter` in the overview, and step 6 with
+an answer in the chat.
 
 ## 5. Sign in to Studio
 
@@ -204,7 +215,9 @@ Your data stays in the `pg_data` volume. `docker compose down -v` deletes it.
 - With no key, answers quote the knowledge base. With a key, a model answers.
 - Every turn leaves a trace.
 
-## Troubleshooting
+## If something goes wrong
+
+The first column quotes what the code prints.
 
 | Symptom | Cause and fix |
 |---|---|
@@ -216,14 +229,16 @@ Your data stays in the `pg_data` volume. `docker compose down -v` deletes it.
 | Studio sign-in fails with the password you set | The administrator password is applied only while the account has none. To set it again, start once with `PRESS_ADMIN_PASSWORD_RESET=1` in `.env`. |
 | The banner shows no token | If it says `Sign in`, you set the email and password: use them. If it says `no new token`, the database already has users: sign in, or set `PRESS_ADMIN_TOKEN`. A token is created only when the database has no users. If a write failed, the log has a line that starts `press: could not write`. |
 | Chat page says the assistant was not found | The client is not seeded. `blueprints/*.yaml` seeds only an empty database. Look at the overview in Studio for the clients you have. |
-| `429` on login | More than 10 attempts a minute from your address. Wait a minute. |
+| `e-mail ou senha incorretos` | The e-mail or the password is wrong (the message is in Portuguese in every Studio language). Use the pair from step 2. |
+| `429`, `tentativas demais; aguarde um minuto` | More than 10 sign-in attempts a minute from your address, or for one account. Wait a minute. After 20 failures for one account in 15 minutes the answer is `muitas tentativas para esta conta; aguarde 15 minutos`. |
 | First start is slow | The embedding model downloads once into `data/models`. Set `EMBED_PROVIDER=off` to skip it. |
-| The log says the database schema is newer than this platform | The database was used by a newer release. The process stays up but `/press/health` reports `bootFailed: true`. Upgrade the code. Do not downgrade. |
+| `database schema is at version N, this platform knows up to M: upgrade the platform, do not downgrade` | The database was used by a newer release. The process stays up but `/press/health` reports `bootFailed: true`. Upgrade the code. Do not downgrade. |
 
 ## Next steps
 
 - [Studio, screen by screen](https://github.com/aton-of-data/agentpress-core/blob/main/docs/studio-guide.md): what each screen does, with pictures
 - [Tutorial 2: your first plugin](02-first-plugin.md)
 - [Tutorial 3: your first blueprint](03-first-blueprint.md)
+- [Tutorial 5: turn on Enterprise features](05-enterprise.md)
 - [Studio: running clients day to day](../studio.md)
 - [Configuration reference](../reference/configuration.md)

@@ -11,6 +11,11 @@ a local installation, answered by a real model (DeepSeek) from the client's know
 names, e-mails and phone numbers are made up. They are regenerated for each release with
 `scripts/docs-screenshots.mjs`, so a screen can differ a little from your version.
 
+The screens added in 1.2.0 (roles, audit export, the Enterprise tag, the client's audit tab) were
+taken on an installation with **no Enterprise key**, in offline mode. They show the Community state as
+it is: custom roles are read-only with a notice, and an export answers that the feature needs the
+Enterprise edition. [Tutorial 5](tutorials/05-enterprise.md) shows what changes with a key.
+
 Studio is at `http://127.0.0.1:8787/press/studio/` on your computer, or `https://<your-domain>/press/studio/`
 when deployed. The language selector on the sign-in screen and in the sidebar switches between
 Português, English and Español.
@@ -23,8 +28,8 @@ Português, English and Español.
 - Data (applies at once): [Knowledge](#knowledge) · [Plugins](#plugins)
 - Operate: [Conversations](#conversations) · [Leads](#leads) · [Board](#board)
 - Measure: [Runs](#runs) · [Observability](#observability)
-- Configure: [People](#people) · [Limits](#limits) · [Versions](#versions)
-- The network: [Global plugins](#global-plugins) · [Models and providers](#models-and-providers) · [Licence and edition](#licence-and-edition) · [Users](#users) · [Audit](#audit) · [Usage and cost](#usage-and-cost)
+- Configure: [People](#people) · [Limits](#limits) · [Versions](#versions) · [Client audit](#client-audit)
+- The network: [Global plugins](#global-plugins) · [Models and providers](#models-and-providers) · [Licence and edition](#licence-and-edition) · [Users](#users) · [Roles](#roles) · [Audit](#audit) · [Usage and cost](#usage-and-cost)
 - [The public chat](#the-public-chat)
 
 ## Sign in
@@ -35,13 +40,25 @@ Sign in with your e-mail and password. The first administrator comes from `PRESS
 `PRESS_ADMIN_PASSWORD` in `.env`. An administrator creates the other people in **Users**. Everyone
 changes their own password in **My password**. A session lasts 14 days.
 
+With the Enterprise feature `sso` and the `sso_oidc` plugin set up, a second button appears under
+**Sign in** with the text you chose (default *SSO da empresa*). The picture has no such button because
+the installation has no key. Password sign-in stays available either way
+([Tutorial 5](tutorials/05-enterprise.md#4-set-up-single-sign-on)).
+
 ## Clients
 
 ![The list of clients](images/studio/en/clients.webp)
 
 **Overview** lists every client you can see, with this month's messages and cost against its budget.
 **New client** creates one; **Import blueprint** creates one from a YAML file. A notice appears when
-the edition's project cap is reached. A paused client shows a *paused* tag: its channels do not answer.
+the edition's project cap is reached (3 projects in Community; the picture shows that notice). A
+paused client shows a *paused* tag: its channels do not answer.
+
+![The Import blueprint window](images/studio/en/import-blueprint.webp)
+
+**Import blueprint** opens a box for the YAML. The file must start with `format: 1`. Unknown keys are
+refused with their path. If the slug already exists, the client is updated and a new version is
+published ([Tutorial 3](tutorials/03-first-blueprint.md)).
 
 ## Summary
 
@@ -51,6 +68,10 @@ The first tab of a client: whether each part (agents, rules, appearance, channel
 who gets which version now, this month's messages, cost against the budget, response time, the agent
 team and the latest replies. The header has **Open chat**, **Export YAML** (the client as a blueprint)
 and **Pause**.
+
+![The exported blueprint of a client](images/studio/en/export-yaml.webp)
+
+**Export YAML** shows the client as a blueprint, to copy. Plugin secrets are not in it.
 
 ## Test
 
@@ -184,6 +205,15 @@ customers with its messages, error rate, response time and cost. *History* lists
 approver opens one with **Details**, tries it with **Test**, then approves or rejects it. Returning to
 an earlier stable version is one click.
 
+## Client audit
+
+![The audit tab of a client](images/studio/en/tenant-audit.webp)
+
+The same hash-chained record as [Audit](#audit), only for this client: publishes, approvals, knowledge
+and plugin changes, leads and cards. The tab needs the `audit.read` permission. **Export CSV** and
+**Export JSONL** download these rows and need the Enterprise feature `audit_export` (see
+[Audit](#audit)).
+
 ## Global plugins
 
 ![Plugins for the whole network](images/studio/en/global-plugins.webp)
@@ -192,6 +222,13 @@ an earlier stable version is one click.
 each plugin has one state for the whole network (available, on by default, required or blocked),
 shows how many clients use it, and has its network-wide settings, such as an OAuth app. Changing the
 default does not change clients that already decided.
+
+![The SSO plugin card with the Enterprise tag](images/studio/en/global-plugins-sso.webp)
+
+A plugin that needs a paid feature carries an **Enterprise** tag. Without the feature its card says
+*requires the Enterprise edition* and its state selector is disabled. In the picture that is
+`sso_oidc`, because the installation has no key. The card text is in Portuguese in every language: the
+plugin has no translation yet.
 
 ## Models and providers
 
@@ -206,7 +243,11 @@ has a key and the answers quote the knowledge base.
 ![Licence and edition](images/studio/en/global-license.webp)
 
 The edition (Community without a key), the use of projects and agents against its caps, and the
-features it unlocks. An administrator pastes a key here. See [editions.md](editions.md).
+features it unlocks (for example *Single sign-on*, *Custom roles* and *Audit export*, each
+*included* or *not included*). An administrator pastes a key in the key box and clicks **Save key**. A key that
+fails shows the reason: for example, without the vendor public key every key is refused. **Remove
+key** returns to Community. A key set in `PRESS_LICENSE_KEY` wins over the one saved here. See
+[editions.md](editions.md) and [Tutorial 5](tutorials/05-enterprise.md#2-install-the-key).
 
 ## Users
 
@@ -215,12 +256,29 @@ features it unlocks. An administrator pastes a key here. See [editions.md](editi
 Everyone with access, and their network role (platform administrator, agency manager, auditor).
 Create a user, send an invitation link, or set a password.
 
+## Roles
+
+![The Roles screen](images/studio/en/global-roles.webp)
+
+What each person can do: the built-in network roles and client roles with their permissions, and below
+them the *Custom roles*. Custom roles are an Enterprise feature. Without the key the screen shows the
+notice *Custom roles are part of the Enterprise edition* and the list is read-only, as in the picture.
+With the feature, **Add role** and **Save roles** appear: you give each role an identifier, a name, a
+scope (*Client* or *Network*) and permissions, then give it to people in **Users** or in a client's
+**People** tab ([Tutorial 5](tutorials/05-enterprise.md#5-create-a-custom-role)).
+
 ## Audit
 
 ![The audit log](images/studio/en/global-audit.webp)
 
 Who did what and when: sign-ins, publishes, approvals, rollbacks, knowledge and plugin changes. The
-records are chained, and Studio checks the chain.
+records are chained, and Studio checks the chain (*chain intact* at the top right).
+
+![Audit export without the Enterprise feature](images/studio/en/global-audit-export.webp)
+
+**Export CSV** and **Export JSONL** download the log. Exporting is an Enterprise feature
+(`audit_export`). In the picture the installation has no key, so clicking answers with a notice and
+downloads nothing. With the feature, the browser saves `auditoria.csv` or `auditoria.jsonl`.
 
 ## Usage and cost
 

@@ -111,7 +111,10 @@ const CLICK_SELECTOR = 'function (selector) { const el = document.querySelector(
 const CLICK_TEXT = 'function (labels) { const el = [...document.querySelectorAll("button")].find(b => labels.includes(b.textContent.trim())); el?.click(); return !!el }'
 /** Stores the Studio language and the session token (null signs out). */
 const SIGN_IN = 'function (lang, token) { localStorage.setItem("press.locale", lang); if (token) localStorage.setItem("press.token", token); else localStorage.removeItem("press.token"); return true }'
+/** Scrolls the first card whose text has the word to the top of the page (a card further down a long list). */
+const SCROLL_TO_CARD = 'function (word) { const el = [...document.querySelectorAll(".card")].filter(c => c.textContent.includes(word)).pop(); el?.scrollIntoView({ block: "start" }); window.scrollBy(0, -16); return !!el }'
 const clickFirst = selector => [CLICK_SELECTOR, selector]
+const scrollToCard = word => [SCROLL_TO_CARD, word]
 const clickText = labels => [CLICK_TEXT, labels]
 // Questions the example clients' knowledge answers. Booking needs a connected calendar, which a
 // docs instance has not, so its starters are not clicked.
@@ -136,11 +139,18 @@ const SHOTS = [
   ['people', '/press/studio/#/t/{c}/pessoas'],
   ['limits', '/press/studio/#/t/{c}/politica'],
   ['versions', '/press/studio/#/t/{c}/versoes'],
+  ['tenant-audit', '/press/studio/#/t/{c}/auditoria'],
   ['global-plugins', '/press/studio/#/g/plugins'],
+  // The installation has no Enterprise key, so the screens below show the Community state as it is.
+  ['global-plugins-sso', '/press/studio/#/g/plugins', { act: scrollToCard('sso_oidc'), quick: true }],
+  ['global-roles', '/press/studio/#/g/papeis'],
   ['global-models', '/press/studio/#/g/modelos'],
   ['global-license', '/press/studio/#/g/licenca'],
   ['global-users', '/press/studio/#/g/usuarios'],
   ['global-audit', '/press/studio/#/g/auditoria'],
+  ['global-audit-export', '/press/studio/#/g/auditoria', { act: clickFirst('[data-act="audit-export"][data-format="csv"]'), quick: true }],
+  ['import-blueprint', '/press/studio/#/', { act: clickFirst('[data-act="import"]'), quick: true }],
+  ['export-yaml', '/press/studio/#/t/{c}/resumo', { act: clickFirst('[data-act="export"]'), quick: true }],
   ['global-usage', '/press/studio/#/g/uso'],
   ['chat', '/c/{c}', { signedOut: true, act: clickText(ANSWERABLE) }],
 ]
@@ -205,7 +215,7 @@ for (const lang of langs) {
       if (!await call(...opts.act)) { await sleep(5000); await go(`${base}${page}?shot=${name}-${lang}-again${hash ? `#${hash}` : ''}`) }
       if (!await call(...opts.act)) console.warn(`${lang}/${name}: nothing to click`)
       // A real model streams for a few seconds: wait until the text is quiet for 3 seconds.
-      await sleep(1500); await settle(12, 240)
+      if (opts.quick) { await sleep(1500); await settle(3, 40) } else { await sleep(1500); await settle(12, 240) }
     }
     const { data } = await cdp('Page.captureScreenshot', { format: 'webp', quality: 80 })
     writeFileSync(join(out, lang, `${name}.webp`), Buffer.from(data, 'base64'))

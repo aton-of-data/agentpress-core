@@ -15,9 +15,16 @@ Limits: the compose `app` service is for trying the image on one machine. It is 
 setup. The image has no model key and no TLS. For real clients, read
 [deployment.md](../deployment.md).
 
-## Prerequisites
+## What you will have at the end
 
-- Docker with the compose plugin (`docker compose version` works).
+- AgentPress and its Postgres running in two containers on your machine, started with one command.
+- A health check that answers `"ready":true`, and Studio signed in at `http://127.0.0.1:8787/press/studio/`.
+- A backup file of the database and a restore of it into a second database, to prove the backup works.
+
+## Before you start
+
+- Docker with the compose plugin (`docker compose version` works). The compose file uses the image
+  `pgvector/pgvector:pg17`, which Docker downloads.
 - The repository checked out ([Tutorial 1](01-first-run.md), step 1). You do not need Node or pnpm
   for this tutorial: the image has its own.
 - Ports `8787` and `5432` free on the host. Stop a local Postgres, or the compose Postgres from
@@ -80,7 +87,7 @@ binaries. `-d` returns the terminal when both containers are up.
 Without `--profile app`, compose starts nothing of the app: `docker compose up -d postgres` starts
 only the database.
 
-## 3. Check it
+## 3. Check it worked
 
 ```bash
 docker compose ps
@@ -101,10 +108,18 @@ The container writes little to its log. Use the health route to know that it is 
 
 ## 4. Sign in and use it
 
-Open `http://127.0.0.1:8787/press/studio/` and sign in with the e-mail and password from `.env`. The
-`starter` client is seeded on the first start, so `http://127.0.0.1:8787/c/starter` answers a chat
+Open `http://127.0.0.1:8787/press/studio/` and sign in with the e-mail and password from `.env`.
+
+![Studio sign-in screen](../images/studio/en/login.webp)
+
+The `starter` client is seeded on the first start, so `http://127.0.0.1:8787/c/starter` answers a chat
 (the container has no `PRESS_DEMO`, so the demo API is not mounted). To add your own client, import a
 blueprint in Studio: [Tutorial 3](03-first-blueprint.md).
+
+In *Network configuration → Models and providers*, a provider with a key in `.env` shows as on. With no
+key, none is on and the answers quote the knowledge base.
+
+![Models and providers in Studio](../images/studio/en/global-models.webp)
 
 The first start downloads the embedding model into `/app/data/models`. That is why `/app/data` is a
 volume. Set `EMBED_PROVIDER=off` in `.env` to skip it.
@@ -183,7 +198,7 @@ you pass it at run time.
 - State is in Postgres and in two volumes. A backup is a `pg_dump`.
 - The container binds its own address; a loopback `PRESS_HOST` is ignored.
 
-## Troubleshooting
+## If something goes wrong
 
 | Symptom | Cause and fix |
 |---|---|
@@ -202,4 +217,5 @@ you pass it at run time.
 - [deployment.md](../deployment.md): TLS proxy, systemd, Vercel with Neon, tuning, the kill switch
 - [security.md](../security.md): what the operator must provide
 - [observability.md](../observability.md): logs, traces and alerts
+- [Tutorial 5: turn on Enterprise features](05-enterprise.md)
 - [Configuration reference](../reference/configuration.md)

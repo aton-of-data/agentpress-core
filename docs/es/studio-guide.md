@@ -13,6 +13,12 @@ ejemplos no traen un cliente en español. Los nombres, correos y teléfonos son 
 se generan de nuevo en cada versión con `scripts/docs-screenshots.mjs`, así que una pantalla puede
 verse un poco distinta en tu versión.
 
+Las pantallas que llegaron en la 1.2.0 (roles, exportación de la auditoría, la etiqueta Enterprise, la
+pestaña de auditoría del cliente) se tomaron en una instalación **sin clave Enterprise**, en modo
+offline. Muestran el estado Community tal como es: los roles personalizados son solo de lectura, con un
+aviso, y la exportación responde que la función es de la edición Enterprise. El
+[Tutorial 5](tutorials/05-enterprise.md) muestra qué cambia con una clave.
+
 Studio está en `http://127.0.0.1:8787/press/studio/` en tu computadora, o en
 `https://<tu-dominio>/press/studio/` cuando está publicado en internet. El selector de idioma en la
 pantalla de acceso y en la barra lateral cambia entre Português, English y Español.
@@ -25,8 +31,8 @@ pantalla de acceso y en la barra lateral cambia entre Português, English y Espa
 - Datos (aplica al instante): [Conocimiento](#conocimiento) · [Plugins](#plugins)
 - Operar: [Conversaciones](#conversaciones) · [Leads](#leads) · [Tablero](#tablero)
 - Medir: [Ejecuciones](#ejecuciones) · [Observabilidad](#observabilidad)
-- Configurar: [Personas](#personas) · [Límites](#límites) · [Versiones](#versiones)
-- La red: [Plugins de la red](#plugins-de-la-red) · [Modelos y proveedores](#modelos-y-proveedores) · [Licencia y edición](#licencia-y-edición) · [Usuarios](#usuarios) · [Auditoría](#auditoría) · [Uso y costo](#uso-y-costo)
+- Configurar: [Personas](#personas) · [Límites](#límites) · [Versiones](#versiones) · [Auditoría del cliente](#auditoría-del-cliente)
+- La red: [Plugins de la red](#plugins-de-la-red) · [Modelos y proveedores](#modelos-y-proveedores) · [Licencia y edición](#licencia-y-edición) · [Usuarios](#usuarios) · [Roles](#roles) · [Auditoría](#auditoría) · [Uso y costo](#uso-y-costo)
 - [El chat público](#el-chat-público)
 
 ## Entrar
@@ -37,14 +43,25 @@ Entra con tu correo y contraseña. El primer administrador sale de `PRESS_ADMIN_
 `PRESS_ADMIN_PASSWORD` en el archivo `.env`. Un administrador crea a las demás personas en **Usuarios**.
 Cada persona cambia su propia contraseña en **Mi contraseña**. La sesión dura 14 días.
 
+Con la función Enterprise `sso` y el plugin `sso_oidc` configurado, aparece un segundo botón debajo de
+**Iniciar sesión**, con el texto que elegiste (por defecto *SSO da empresa*). La imagen no tiene ese botón,
+porque la instalación no tiene clave. El acceso con contraseña sigue disponible en ambos casos
+([Tutorial 5](tutorials/05-enterprise.md#4-configurar-el-inicio-de-sesión-único)).
+
 ## Clientes
 
 ![La lista de clientes](../images/studio/es/clients.webp)
 
 **Visión general** lista todos los clientes que puedes ver, con los mensajes del mes y el costo frente
 al presupuesto. **Nuevo cliente** crea uno; **Importar blueprint** lo crea desde un archivo YAML. Aparece
-un aviso cuando se alcanza el límite de proyectos de la edición. Un cliente pausado muestra la etiqueta
-*pausado*: sus canales no responden.
+un aviso cuando se alcanza el límite de proyectos de la edición (3 proyectos en Community; la imagen
+muestra ese aviso). Un cliente pausado muestra la etiqueta *pausado*: sus canales no responden.
+
+![La ventana Importar blueprint](../images/studio/es/import-blueprint.webp)
+
+**Importar blueprint** abre un cuadro para el YAML. El archivo empieza con `format: 1`. Las claves
+desconocidas se rechazan, con su ruta. Si el slug ya existe, el cliente se actualiza y se publica una
+versión nueva ([Tutorial 3](../tutorials/03-first-blueprint.md), en inglés).
 
 ## Resumen
 
@@ -54,6 +71,10 @@ La primera pestaña de un cliente: si cada parte (agentes, reglas, apariencia, c
 quién recibe qué versión ahora, los mensajes del mes, el costo frente al presupuesto, el tiempo de
 respuesta, el equipo de agentes y las últimas respuestas. El encabezado tiene el enlace al chat,
 **Exportar YAML** (el cliente como blueprint) y **Pausar**.
+
+![El blueprint exportado de un cliente](../images/studio/es/export-yaml.webp)
+
+**Exportar YAML** muestra el cliente como blueprint, para copiar. Los secretos de los plugins no van en él.
 
 ## Probar
 
@@ -194,6 +215,15 @@ la porción de clientes de cada versión, con mensajes, tasa de error, tiempo de
 *Historial* lista todas las versiones: quien aprueba abre una en **Detalles**, la prueba en **Probar** y
 la aprueba o rechaza. Volver a una versión estable anterior es un clic.
 
+## Auditoría del cliente
+
+![La pestaña de auditoría de un cliente](../images/studio/es/tenant-audit.webp)
+
+El mismo registro encadenado de la [Auditoría](#auditoría), solo de este cliente: publicaciones,
+aprobaciones, cambios de conocimiento y de plugins, leads y tarjetas. La pestaña pide el permiso
+`audit.read`. **Exportar CSV** y **Exportar JSONL** descargan estas filas y piden la función Enterprise
+`audit_export` (ver [Auditoría](#auditoría)).
+
 ## Plugins de la red
 
 ![Plugins de toda la red](../images/studio/es/global-plugins.webp)
@@ -202,6 +232,12 @@ la aprueba o rechaza. Volver a una versión estable anterior es un clic.
 Aquí, cada plugin tiene un estado para toda la red (disponible, activo por defecto, obligatorio o
 bloqueado), muestra cuántos clientes lo usan y tiene la configuración de la red, como una app OAuth.
 Cambiar el valor por defecto no cambia a los clientes que ya decidieron.
+
+![La tarjeta del plugin de SSO con la etiqueta Enterprise](../images/studio/es/global-plugins-sso.webp)
+
+Un plugin que depende de una función de pago lleva la etiqueta **Enterprise**. Sin la función, la
+tarjeta dice *requiere la edición Enterprise* y el selector de estado queda desactivado. En la imagen es
+`sso_oidc`, porque la instalación no tiene clave.
 
 ## Modelos y proveedores
 
@@ -216,7 +252,12 @@ offline ninguno tiene clave y las respuestas citan la base de conocimiento.
 ![Licencia y edición](../images/studio/es/global-license.webp)
 
 La edición (Community, sin clave), el uso de proyectos y agentes frente a sus límites, y las funciones
-que habilita. Un administrador pega aquí la clave. Ver [editions.md](../editions.md) (en inglés).
+que habilita (por ejemplo *Inicio de sesión único (SSO)*, *Roles personalizados* y *Exportación de la
+auditoría*, cada una *incluida* o *no incluida*). Un administrador pega la clave en el cuadro de la clave y hace
+clic en **Guardar clave**. Una clave que falla muestra el motivo: por ejemplo, sin la clave pública del
+proveedor toda clave se rechaza. **Quitar clave** vuelve a Community. Una clave en `PRESS_LICENSE_KEY`
+vale más que la guardada aquí. Ver [editions.md](../editions.md) (en inglés) y el
+[Tutorial 5](tutorials/05-enterprise.md#2-instalar-la-clave).
 
 ## Usuarios
 
@@ -225,12 +266,31 @@ que habilita. Un administrador pega aquí la clave. Ver [editions.md](../edition
 Todas las personas con acceso y su rol en la red (administrador de la plataforma, gestor de la agencia,
 auditor). Crea un usuario, envía un enlace de invitación o define una contraseña.
 
+## Roles
+
+![La pantalla Roles](../images/studio/es/global-roles.webp)
+
+Qué puede hacer cada persona: los roles de la red y los roles de cliente que ya vienen, con sus
+permisos, y debajo los *Roles personalizados*. Los roles personalizados son una función Enterprise. Sin
+la clave, la pantalla muestra el aviso *Los roles personalizados son de la edición Enterprise* y la
+lista es solo de lectura, como en la imagen. Con la función aparecen **Añadir rol** y **Guardar
+roles**: das a cada rol un identificador, un nombre, un alcance (*Cliente* o *Red*) y permisos, y luego
+lo asignas a personas en **Usuarios** o en la pestaña **Personas** de un cliente
+([Tutorial 5](tutorials/05-enterprise.md#5-crear-un-rol-personalizado)).
+
 ## Auditoría
 
 ![El registro de auditoría](../images/studio/es/global-audit.webp)
 
 Quién hizo qué y cuándo: accesos, publicaciones, aprobaciones, reversiones, cambios de conocimiento y
-de plugins. Los registros están encadenados y Studio verifica la cadena.
+de plugins. Los registros están encadenados y Studio verifica la cadena (*cadena íntegra*, arriba a la
+derecha).
+
+![Exportación de la auditoría sin la función Enterprise](../images/studio/es/global-audit-export.webp)
+
+**Exportar CSV** y **Exportar JSONL** descargan el registro. La exportación es una función Enterprise
+(`audit_export`). En la imagen la instalación no tiene clave, así que el clic muestra un aviso y no
+descarga nada. Con la función, el navegador guarda `auditoria.csv` o `auditoria.jsonl`.
 
 ## Uso y costo
 

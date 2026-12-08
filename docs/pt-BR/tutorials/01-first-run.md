@@ -16,12 +16,20 @@ esse Postgres já tem o banco `press` de outro projeto, troque `DATABASE_URL` pa
 Prefere que um agente de IA faça tudo isso por você? Veja
 [Configure o AgentPress com um agente de IA](../ai-assisted-setup.md).
 
-## Pré-requisitos
+## O que você terá no fim
 
-- Node 24 (recomendado), ou Node 22.19 ou mais novo. O repositório fixa `22.23.3` no `.nvmrc`. No
+- O AgentPress rodando no seu computador em `http://127.0.0.1:8787`, sem chave de modelo.
+- Você entrou no Studio, a tela de administração, e leu uma conversa e o rastro dela.
+- Uma resposta do cliente de exemplo `starter`, pela página de chat e pela linha de comando.
+- Um jeito de ligar um modelo de verdade depois, com uma chave.
+
+## Antes de começar
+
+- Node 24 (recomendado), ou Node `^22.19` (22.19 ou mais novo na série 22). O campo `engines` do
+  `package.json` é `^22.19.0 || >=24.0.0`: o Node 23 e as versões 22 mais antigas não servem. O repositório fixa `22.23.3` no `.nvmrc`. No
   Node 22, o `pnpm install` avisa que o harness quer Node 24.9 ou mais novo: a CI roda os testes em
   22.19, 24 e 26, então o aviso é esperado.
-- pnpm. Se `pnpm --version` falhar, rode `corepack enable` (Node 24 ou anterior) ou `npm i -g pnpm`
+- pnpm 12. O repositório define `packageManager` como `pnpm@12.23.0`. Se `pnpm --version` falhar, rode `corepack enable` (Node 24 ou anterior) ou `npm i -g pnpm`
   (o Node 25 em diante não traz o corepack).
 - Docker, para iniciar o Postgres local. Sem Docker, qualquer Postgres com a extensão `vector` serve:
   aponte `DATABASE_URL` para ele e pule a parte do Docker no passo 3.
@@ -93,7 +101,7 @@ ela mostra `Sign in  <email> with PRESS_ADMIN_PASSWORD`. Se o banco já tem usu�
 
 Deixe este terminal rodando. Abra um segundo terminal na mesma pasta para os próximos passos.
 
-## 4. Confira se está saudável
+## 4. Confira se funcionou
 
 ```bash
 curl -s http://127.0.0.1:8787/press/health
@@ -102,7 +110,10 @@ curl -s http://127.0.0.1:8787/press/health
 Você deve ver uma linha de JSON com `"ok":true`, `"ready":true`, `"db":true`, `"store":"postgres"` e
 `"llmMode":"offline"`. Se `ready` for `false`, a inicialização ainda está rodando (administrador,
 plugins, dados iniciais). Espere alguns segundos e rode de novo. Se `db` for `false`, o Postgres não
-está acessível: veja Problemas comuns.
+está acessível: veja "Se algo der errado".
+
+A segunda conferência é o Studio: o passo 5 termina com o cliente `starter` na visão geral, e o passo 6
+com uma resposta no chat.
 
 ## 5. Entre no Studio
 
@@ -203,7 +214,9 @@ Seus dados ficam no volume `pg_data`. `docker compose down -v` apaga esse volume
 - Sem chave, as respostas citam a base de conhecimento. Com chave, um modelo responde.
 - Toda resposta deixa um rastro.
 
-## Problemas comuns
+## Se algo der errado
+
+A primeira coluna cita o que o código escreve.
 
 | Sintoma | Causa e solução |
 |---|---|
@@ -215,13 +228,15 @@ Seus dados ficam no volume `pg_data`. `docker compose down -v` apaga esse volume
 | A senha que você definiu não entra no Studio | A senha do administrador só é aplicada enquanto a conta não tem senha. Para definir de novo, inicie uma vez com `PRESS_ADMIN_PASSWORD_RESET=1` no `.env`. |
 | O banner não mostra token | Se diz `Sign in`, você definiu e-mail e senha: use os dois. Se diz `no new token`, o banco já tem usuários: entre com eles, ou defina `PRESS_ADMIN_TOKEN`. Um token só é criado quando o banco não tem usuários. Se uma gravação falhou, o log tem uma linha que começa com `press: could not write`. |
 | A página de chat diz que o assistente não foi encontrado | O cliente não foi criado. `blueprints/*.yaml` só preenche um banco vazio. Veja na visão geral do Studio quais clientes você tem. |
-| `429` ao entrar | Mais de 10 tentativas por minuto do seu endereço. Espere um minuto. |
+| `e-mail ou senha incorretos` | O e-mail ou a senha está errado. Use o par do passo 2. |
+| `429`, `tentativas demais; aguarde um minuto` | Mais de 10 tentativas de entrada por minuto do seu endereço, ou para uma conta. Espere um minuto. Depois de 20 falhas de uma conta em 15 minutos, a resposta é `muitas tentativas para esta conta; aguarde 15 minutos`. |
 | A primeira inicialização é lenta | O modelo de embeddings é baixado uma vez para `data/models`. Defina `EMBED_PROVIDER=off` para pular. |
-| O log diz que o esquema do banco é mais novo que a plataforma | O banco foi usado por uma versão mais nova. O processo continua no ar, mas `/press/health` mostra `bootFailed: true`. Atualize o código. Não volte versão. |
+| `database schema is at version N, this platform knows up to M: upgrade the platform, do not downgrade` | O banco foi usado por uma versão mais nova. O processo continua no ar, mas `/press/health` mostra `bootFailed: true`. Atualize o código. Não volte versão. |
 
 ## Próximos passos
 
 - [Studio, tela por tela](../studio-guide.md): o que cada tela faz, com imagens
+- [Tutorial 5: ligar os recursos Enterprise](05-enterprise.md)
 - Os tutoriais 2 a 4 (plugins, blueprints, Docker) são para desenvolvedores e estão em inglês:
   [tutorials/](../../README.md#tutorials)
 - [Configuração com um agente de IA](../ai-assisted-setup.md)
