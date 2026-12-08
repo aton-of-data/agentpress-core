@@ -59,7 +59,7 @@ const NEVER = name => name === 'node_modules' || name === '.DS_Store' || name ==
 /** Parts of the platform that are the AgentPress product's own content. */
 // The illustrated and translated guides stay in the repository (pictures would triple the npm package);
 // the pages a product keeps link to them on GitHub.
-const OWN = new Set(['scripts/site', 'scripts/docs-screenshots.mjs', 'docs/images', 'docs/pt-BR', 'docs/es', 'docs/studio-guide.md', 'test/cli.test.mjs', 'test/edition.test.mjs', 'docs/open-source.md', 'docs/release-audit.md'])
+const OWN = new Set(['scripts/site', 'scripts/docs-screenshots.mjs', 'docs/images', 'docs/pt-BR', 'docs/es', 'docs/studio-guide.md', 'test/cli.test.mjs', 'test/edition.test.mjs', 'docs/open-source.md', 'docs/release-audit.md', 'scripts/docs-site', 'scripts/docs-site.mjs', 'test/docs-site.test.mjs', '.github/workflows/docs.yml'])
 /** Files npm drops from a package: the packed template keeps them under these names and the generator restores them. */
 export const DOTFILES = { '_dot_gitignore': '.gitignore', '_dot_npmrc': '.npmrc', '_dot_pnpm-lock.yaml': 'pnpm-lock.yaml' }
 
@@ -274,7 +274,7 @@ service: ${slug}   # machine name: log service, admin e-mail domain of a new dat
 language: ${language}   # pt-BR, en or es: the default of new clients and of Studio
 ${timezone ? `timezone: ${timezone}   # IANA time zone: business hours, meetings and dates\n` : ''}`)
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
-  const { bench: _bench, ...scripts } = pkg.scripts
+  const { bench: _bench, 'docs:site': _docsSite, ...scripts } = pkg.scripts
   // The product is its owner's: not this repository's licence, address or issue tracker.
   const { license: _license, repository: _repository, homepage: _homepage, bugs: _bugs, ...own } = pkg
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ ...own, name: slug, version: '0.1.0', description: `${name}: AI agents on the AgentPress platform`, scripts, agentpress: { platform: platformVersion(), preset, plugins: [...keep] } }, null, 2) + '\n')
