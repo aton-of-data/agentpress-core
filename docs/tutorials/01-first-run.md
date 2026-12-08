@@ -18,7 +18,8 @@ This is a tutorial: follow the steps in order. For the reasons behind them, see
 - Node 24 (recommended), or Node 22.19 or later. The repository pins `22.23.3` in `.nvmrc`. On Node 22,
   `pnpm install` warns that the harness wants Node 24.9 or later: CI runs the suite on 22.19 and 24, so
   the warning is expected.
-- pnpm. If `pnpm --version` fails, run `corepack enable`.
+- pnpm. If `pnpm --version` fails, run `corepack enable` (Node 24 and older) or `npm i -g pnpm`
+  (Node 25 and later ship without corepack).
 - Docker, to start the local Postgres. Without Docker, any Postgres with the `vector` extension works:
   set `DATABASE_URL` to it and skip the Docker part of step 3.
 - Port `8787` free, and port `5432` free or already served by that Postgres.
