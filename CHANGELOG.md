@@ -7,6 +7,8 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-08
+
 ### Added
 
 - **Enterprise edition features** ([docs/enterprise.md](docs/enterprise.md)), each switched on by a
@@ -25,17 +27,6 @@ All notable changes to AgentPress Core are documented here. The format follows
   ([ADR 0009](docs/decisions/0009-enterprise-features-in-ee-and-core.md)).
 - A Studio "Auditoria" tab per client, and a draft support agreement template
   ([docs/enterprise/support-agreement-template.md](docs/enterprise/support-agreement-template.md)).
-
-### Security
-
-- Nobody can assign a role that grants a permission they do not hold. Before, a user with
-  `users.global.manage` could make anyone a platform administrator; only administrators held that
-  permission, but custom roles make it assignable.
-
-## [1.2.0] - 2026-12-08
-
-### Added
-
 - **Coding-agent kit in every product.** `agentpress-core new` now writes `AGENTS.md` and
   `CLAUDE.md` (`@AGENTS.md`) and copies two Agent Skills, `agentpress-setup` (install, start, add
   the AI key, repair) and `agentpress-integrate` (interview the owner, blueprint, documents,
@@ -75,6 +66,14 @@ All notable changes to AgentPress Core are documented here. The format follows
   `config/product.yaml`.
 - The release job no longer fails downloading the Docker build record (it is no longer uploaded), which
   left v1.1.0 without its GitHub release until it was created by hand.
+- Studio texts built from pieces (a value inside a sentence, two sentences in one text, short words,
+  the Observability range labels) are now translated in English and Spanish.
+
+### Security
+
+- Nobody can assign a role that grants a permission they do not hold. Before, a user with
+  `users.global.manage` could make anyone a platform administrator; only administrators held that
+  permission, but custom roles make it assignable.
 
 ## [1.1.0] - 2026-12-07
 
