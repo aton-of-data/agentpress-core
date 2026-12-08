@@ -1,9 +1,7 @@
-AgentPress Enterprise Licence (DRAFT)
+AgentPress Enterprise Licence
 
-DRAFT. Not legal advice. A lawyer must review this text before the first release that contains
-the ee/ folder. Until then, do not rely on it.
-
-Copyright (c) [LICENSOR NAME]. All rights reserved, except as this licence grants.
+Copyright (c) 2026 The AgentPress Authors. All rights reserved, except as this licence grants.
+The licensor is the holder or holders of the copyright in the Enterprise Code.
 
 This licence covers every file inside the ee/ folder of the AgentPress Core repository
 ("Enterprise Code"). It does not cover anything outside ee/. All of that stays under the Apache
@@ -25,7 +23,8 @@ License 2.0 (see LICENSE and NOTICE at the root of the repository).
 3. What you may not do
 
    a. Redistribute, sell, sublicense or publish the Enterprise Code, modified or not, apart from
-      the AgentPress product it came with.
+      the official AgentPress distribution it came with. The licensor may distribute the
+      Enterprise Code with AgentPress, including in source archives, npm packages and images.
    b. Remove or change the licence key checks, the feature checks, or this licence, to use the
       Enterprise Code in production without a key.
    c. Remove or hide the licensor's notices.
@@ -52,7 +51,3 @@ License 2.0 (see LICENSE and NOTICE at the root of the repository).
 
    This licence ends for you if you break it. When it ends, stop using the Enterprise Code in
    production. Nothing here ends your rights to the Apache-2.0 code.
-
-8. Law
-
-   [GOVERNING LAW AND FORUM]

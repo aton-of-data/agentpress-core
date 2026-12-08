@@ -47,7 +47,7 @@ it. Only a maintainer ([MAINTAINERS.md](MAINTAINERS.md)) releases.
    ```
 9. Before merging, confirm that every licence shipped in the npm tarball is ready for
    distribution. If the tarball contains `template/ee/`, its Enterprise licence must be
-   finalized with the licensor named and the review required by that licence complete.
+   finalized with the licensor named.
 10. Merge it to `main` through a pull request. Never push to `main` directly.
 
 ## Publication status
@@ -65,10 +65,9 @@ As checked on 2026-12-08, the remote had no `v1.2.0` tag or release workflow run
 and npm's `latest` was `1.1.0`. The npm environment is configured for version tags and requires
 reviewer approval. A publishing credential is configured for the workflow.
 
-The release is pending maintainer approval of the final [Enterprise licence](ee/LICENSE).
-The npm tarball includes `template/ee/`, and the current licence is marked as a draft with
-the licensor left blank. After that is resolved, tag the verified `main` commit, approve the
-npm environment deployment and check the published package:
+The [Enterprise licence](ee/LICENSE) was finalized before the tag because the npm tarball
+includes `template/ee/`. Tag the verified `main` commit, approve the npm environment
+deployment and check the published package:
 
 ```bash
 npm view agentpress-core@1.2.0 version

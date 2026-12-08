@@ -257,7 +257,7 @@ Without a licence key an installation runs as Community: up to 3 projects and 10
 Enterprise key lifts those caps, turns on SSO, custom roles and audit export, and comes with a support
 agreement. The code is the same; see [docs/editions.md](docs/editions.md) and
 [docs/enterprise.md](docs/enterprise.md). The `ee/` folder holds the paid plugins under its own
-source-available licence ([ee/LICENSE](ee/LICENSE), a draft); everything else is Apache-2.0.
+source-available licence ([ee/LICENSE](ee/LICENSE)); everything else is Apache-2.0.
 
 Once a day an installation sends its version, edition and the number of projects and agents (no chats,
 names or e-mails). Turn it off with `PRESS_TELEMETRY=off`: [docs/telemetry.md](docs/telemetry.md).
