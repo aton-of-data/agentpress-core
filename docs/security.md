@@ -79,6 +79,35 @@ the core does not provide today.
   with a 10-minute life, PKCE, and a finish step that needs the same signed-in person who
   started it, so a forwarded link cannot attach someone else's account. Set `PRESS_SECRET`
   when there is more than one instance. Connected tokens are written only by that module.
+- **Single sign-on.** `signin.js` in the core runs the flow; the plugin (`ee/sso_oidc`) only talks to
+  the provider. Threats and what stops them:
+  - *Someone else's link signs you in to their account (login CSRF).* The sign-in page keeps a random
+    browser secret. The signed state holds only its hash. Finishing needs the same secret, so a
+    link started in another browser fails with 403.
+  - *A forged or replayed state.* The state is HMAC-signed with `PRESS_SECRET` and lives 10 minutes.
+    Use the same `PRESS_SECRET` on every replica.
+  - *A stolen code.* PKCE (S256): the code is useless without the verifier, which the core derives
+    and never sends to the browser.
+  - *A replayed ID token.* The nonce is bound to the state, and the plugin checks it, with the
+    signature (RS256 or ES256 against the provider's keys), `iss`, `aud` and `exp`.
+  - *An e-mail the provider never confirmed.* The plugin needs `email_verified: true` (Entra ID:
+    `xms_edov`). Domains can be limited with `allowed_domains`.
+  - *Anyone in the provider's directory becoming a Studio user.* Only people an administrator
+    already added can sign in; otherwise the answer is 403 and `auth.sso_refused` is audited.
+    Nobody is created and no role is given by the provider.
+  - *Codes in logs.* The callback hands code and state to Studio in the URL fragment, with
+    `Referrer-Policy: no-referrer` and `no-store`.
+  - *Guessing.* Start and finish share the sign-in rate limit per address.
+
+  Limits: password sign-in stays on, so SSO does not remove the password risk. The e-mail is the
+  link between the provider and the Studio user: if the provider lets a person change their e-mail
+  to someone else's without verifying it, that person can sign in as them. Use a provider that
+  verifies e-mails.
+- **Audit export and roles.** Exporting the audit log needs the `audit_export` feature and
+  `audit.read`, and is itself audited. CSV cells that start with `=`, `+`, `-` or `@` are changed so
+  a spreadsheet does not run them. Custom roles cannot hold `*`, and a project-scope role cannot
+  hold platform-wide permissions. Nobody can assign a role with a permission they lack
+  themselves (403), so a custom role cannot be used to climb to platform admin.
 - **CNPJ lookup.** The number a lead wrote is sent to brasilapi.com.br (then minhareceita.org).
   Partners' names are dropped. The agent cannot use a number the lead did not write, nor write
   prices or discounts of its own.

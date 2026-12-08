@@ -20,6 +20,7 @@ import { anyMatch, effectivePolicy } from './policy.js'
 import { connectionToken } from './connections.js'
 import { NOOP_TELEMETRY } from './telemetry.js'
 import { translator } from './i18n.js'
+import { hasFeature } from './edition.js'
 
 export function sessionIdOf(agent) {
   const s = agent?.session?.id
@@ -227,6 +228,7 @@ export class PluginRegistry {
       permissions: def.permissions ?? [], settings: def.settings ?? [], tools: toolNames,
       connection: def.connection ? { label: def.connection.label, provider: def.connection.provider, setupUrl: def.connection.setupUrl ?? null } : null,
       hooks: Object.keys(def.hooks ?? {}), specTools: !!def.specTools, defaultEnabled: !!def.defaultEnabled, source,
+      feature: def.feature ?? null, licensed: this.licensed(def.id), signIn: def.signIn ? { label: typeof def.signIn.label === 'string' ? def.signIn.label : def.name } : null,
       retriever: def.retriever ? { label: def.retriever.label ?? def.name, description: def.retriever.description ?? '' } : null,
       global: this.store.getPluginGlobal(def.id), mode: this.networkMode(def.id), locked: this.lockedSettings(def.id),
     }))
@@ -300,8 +302,18 @@ export class PluginRegistry {
     await this.store.setSetting('network_plugins', { ...all, [pluginId]: entry })
   }
 
-  /** Is this plugin usable by this client right now (network state, local enable, both policies)? */
+  /**
+   * Does the edition allow this plugin? A plugin that names a licence `feature`
+   * is off everywhere without it. No edition (tests, embedding) allows all.
+   */
+  licensed(pluginId) {
+    const feature = this.get(pluginId)?.feature
+    return !feature || !this.edition || hasFeature(this.edition, feature)
+  }
+
+  /** Is this plugin usable by this client right now (licence, network state, local enable, both policies)? */
   isEnabled(tenant, pluginId, policy = this.policyFor(tenant)) {
+    if (!this.licensed(pluginId)) return false
     const mode = this.networkMode(pluginId)
     if (mode === 'blocked') return false
     if (mode === 'required') return true

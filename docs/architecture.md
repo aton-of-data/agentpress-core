@@ -100,6 +100,7 @@ environment: [reference/configuration.md](reference/configuration.md). The provi
 | `memory.js` | Fresh-session prompt planning: closes idle sections with extractive summaries instead of replaying the whole transcript. |
 | `migrations.js` | Versioned schema migrations, run once each under an advisory lock, with the downgrade guard ([system.md](system.md#schema-and-migrations)). |
 | `retrieval.js` | Retrieval evals with drift detection: content-addressed chunk ids and checks of relevance labels against the live corpus. |
+| `signin.js` | Studio sign-in through a plugin that declares `signIn` (SSO): signed state, PKCE, nonce, the browser-binding secret, and the user lookup. The plugin only talks to the identity provider ([security.md](security.md)). |
 | `connections.js` | The OAuth 2.0 connection flow for plugins that declare `connection` (state signed, PKCE). |
 | `brand.js` | Brand import: reads a client's public site into a theme, a starting persona and a first knowledge document, with no model. |
 | `email.js` | The client's e-mails in its own theme, as table markup with a plain-text half. |
@@ -205,6 +206,10 @@ Two things the picture shows. `pgstore.js` imports only `migrations.js` and smal
   `onCard` (what a person may do to its cards, and when an agent may not move one), `registerJob`,
   `registerChannel`, and `evals` and `impliedBy` in its definition. The one tool name the core knows is its own
   contract, `KNOWLEDGE_TOOL` in `policy.js`.
+
+- The same rules apply to the plugins in `ee/` (paid, under [../ee/LICENSE](../ee/LICENSE)). The core
+  never imports `ee/`. A plugin reaches the core only through the SDK, for example the `signIn`
+  field, which `signin.js` serves without knowing any plugin.
 
 There are no exceptions today. A new one is a line in that test, with its reason.
 
@@ -496,7 +501,7 @@ flowchart TB
   s5["5. PluginRegistry, TurnRuntime.install,<br/>knowledge service, edition getter"]
   s6["6. Guard installed, ctx.press provided,<br/>HTTP routes registered"]
   s7["7. bootstrap, after store.ready:<br/>log the edition,<br/>apply PRESS_ADMIN_EMAIL and PASSWORD,<br/>create the first admin and token file<br/>when no user exists"]
-  s8["8. loadPlugins from plugins/*"]
+  s8["8. loadPlugins from plugins/* and ee/*"]
   s9["9. seed blueprints/*.yaml<br/>only when there are no clients,<br/>skips managed: true"]
   s10["10. syncManagedBlueprints<br/>on every boot"]
   ready["11. boot.ready = true<br/>log: press: ready"]
@@ -561,8 +566,11 @@ Notes:
 - Blueprint seeding goes through `importBlueprint`, so a seed over the cap logs the 402 and goes on.
 - `VENDOR_PUBLIC_KEY` is `null` in this tree. Until a maintainer sets it, every key is refused and
   the installation runs as Community.
-- `hasFeature(edition, feature)` exists. No code path calls it yet, so a feature in a key unlocks
-  nothing today. Details and key format: [editions.md](editions.md).
+- `hasFeature(edition, feature)` is called in two places. `PluginRegistry.licensed()` in `plugins.js`
+  turns off a plugin that names a `feature` the key lacks (`isEnabled` returns false, and `signin.js`
+  does not offer its method). `needFeature()` in `http.js` answers 402 for custom roles and audit
+  export. With no edition (tests, embedding) everything is allowed. Details and key format:
+  [editions.md](editions.md).
 
 ## Cost and latency
 

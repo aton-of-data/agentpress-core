@@ -1186,6 +1186,22 @@ export class PgStore {
     return rows.map(r => ({ ...r, detail: json(r.detail, {}) }))
   }
 
+  /**
+   * Audit rows oldest first, for an export. `from` and `to` are ISO strings compared with `at`.
+   * @param {string | null} tenantId null for every row
+   * @param {{ from?: string, to?: string, limit?: number }} [range]
+   */
+  async exportAudit(tenantId, { from, to, limit = 100_000 } = {}) {
+    const where = []
+    const args = []
+    if (tenantId) { args.push(tenantId); where.push(`tenant_id = $${args.length}`) }
+    if (from) { args.push(from); where.push(`at >= $${args.length}`) }
+    if (to) { args.push(to); where.push(`at <= $${args.length}`) }
+    args.push(limit)
+    const rows = await this.#q(`SELECT * FROM press_audit_log${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY seq LIMIT $${args.length}`, args)
+    return rows.map(r => ({ ...r, detail: json(r.detail, {}) }))
+  }
+
   async lastAudit(tenantId, actions) {
     const r = await this.#one('SELECT at, actor, action, detail FROM press_audit_log WHERE tenant_id = $1 AND action = ANY($2) ORDER BY seq DESC LIMIT 1', [tenantId, actions])
     return r ? { ...r, detail: json(r.detail, {}) } : null

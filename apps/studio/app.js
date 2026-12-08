@@ -122,6 +122,53 @@ async function busy(btn, fn) {
 const can = (perm, tenant = state.tenant) => (tenant?.permissions ?? []).includes(perm)
 const canGlobal = perm => (state.me?.globalPermissions ?? []).includes(perm)
 
+/** Roles of the platform and the custom ones (Enterprise). Null when the person cannot read them: the selects then offer the built-in roles only. */
+const rolesCatalog = () => api('GET', '/global/roles').catch(() => null)
+const customRolesOf = (catalog, scope) => (catalog?.custom ?? []).filter(r => r.scope === scope)
+
+/** Downloads an audit export with the session's header: the token never goes in the URL. */
+async function downloadAudit(path, format, note) {
+  note.innerHTML = ''
+  const res = await fetch('/press/api' + path + '?' + new URLSearchParams({ format }), { headers: authHeader() })
+  if (res.status === 401) { logout(); return }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}))
+    note.innerHTML = `<div class="notice ${res.status === 402 ? 'warn' : 'bad'}">${esc(data.error ?? `erro ${res.status}`)}${res.status === 402 ? ' <a href="#/g/licenca">Licença e edição</a>' : ''}</div>`
+    return
+  }
+  const url = URL.createObjectURL(await res.blob())
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'auditoria.' + format })
+  document.body.append(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+const exportButtons = path => `<div data-export><div class="row" style="gap:6px"><button class="sm" data-act="audit-export" data-path="${esc(path)}" data-format="csv">Exportar CSV</button><button class="sm" data-act="audit-export" data-path="${esc(path)}" data-format="jsonl">Exportar JSONL</button></div><div data-export-note></div></div>`
+
+// ── single sign-on ─────────────────────────────────────────────────────────
+const SSO_KEY = 'press.sso.browser'
+const randomSecret = () => { const b = crypto.getRandomValues(new Uint8Array(32)); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
+
+async function renderSso(root) {
+  const q = new URLSearchParams(location.hash.slice('#/sso?'.length))
+  const code = q.get('code'), st = q.get('state'), browser = sessionStorage.getItem(SSO_KEY)
+  // The code works once: take it out of the address bar and the history first.
+  history.replaceState(null, '', location.pathname + '#/sso')
+  const fail = msg => { root.innerHTML = `<div class="login"><div class="card stack"><div class="brand"><span class="dot"></span>${esc(productName())} Studio</div>
+    <div class="notice bad">${esc(msg)}</div><a href="#/">Voltar ao login</a></div></div>` }
+  root.innerHTML = `<div class="login"><div class="card stack"><div class="brand"><span class="dot"></span>${esc(productName())} Studio</div><p class="sub">Entrando…</p></div></div>`
+  try {
+    if (!code || !st) throw new Error(q.get('error') ? `O login único não foi concluído: ${q.get('error')}` : 'O login único não foi concluído.')
+    if (!browser) throw new Error('Este login foi iniciado em outro navegador. Comece de novo pela página de entrada.')
+    const res = await fetch('/press/v1/auth/sso/finish', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, state: st, browser }) })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error ?? `erro ${res.status}`)
+    sessionStorage.removeItem(SSO_KEY)
+    state.token = data.token; localStorage.setItem('press.token', state.token); state.me = null
+    track('signed_in')
+    history.replaceState(null, '', location.pathname + '#/')
+    await render()
+  } catch (e) { sessionStorage.removeItem(SSO_KEY); fail(e.message) }
+}
+
 // ── releases ───────────────────────────────────────────────────────────────
 const STAGE = { stable: 'estável', beta: 'beta', alpha: 'alfa' }
 const TRACK_KEYS = ['beta', 'alpha']
@@ -462,7 +509,7 @@ function shell(content) {
   // share a menu with the client list. Groups answer "what kind of thing is this".
   const NET = [
     ['Configuração global', [['plugins', 'Plugins', 'tenant.read'], ['regras', 'Regras', 'tenant.read'], ['politica', 'Limites', 'tenant.read'], ['modelos', 'Modelos e provedores', 'tenant.read'], ['licenca', 'Licença e edição', 'tenant.read']]],
-    ['Acessos', [['usuarios', 'Usuários', 'users.global.manage'], ['auditoria', 'Auditoria', 'audit.read']]],
+    ['Acessos', [['usuarios', 'Usuários', 'users.global.manage'], ['papeis', 'Papéis', 'users.global.manage'], ['auditoria', 'Auditoria', 'audit.read']]],
     ['Monitoramento', [['uso', 'Uso e custo', 'runs.read'], ['observabilidade', 'Observabilidade', 'runs.read']]],
   ].map(([label, items]) => [label, items.filter(([, , p]) => state.me?.user?.globalRole && (p === 'tenant.read' || canGlobal(p) || state.me.user.globalRole === 'platform_admin'))])
     .filter(([, items]) => items.length)
@@ -527,7 +574,7 @@ const TAB_GROUPS = [
   ['Dados', [['conhecimento', 'Conhecimento', 'tenant.read'], ['plugins', 'Plugins', 'tenant.read']]],
   ['Operar', [['conversas', 'Conversas', 'inbox.read'], ['leads', 'Leads', 'leads.read'], ['quadro', 'Quadro', 'kanban.read']]],
   ['Medir', [['execucoes', 'Execuções', 'runs.read'], ['observabilidade', 'Observabilidade', 'runs.read']]],
-  ['Configurar', [['pessoas', 'Pessoas', 'tenant.read'], ['politica', 'Limites', 'tenant.read'], ['versoes', 'Versões', 'tenant.read']]],
+  ['Configurar', [['pessoas', 'Pessoas', 'tenant.read'], ['politica', 'Limites', 'tenant.read'], ['versoes', 'Versões', 'tenant.read'], ['auditoria', 'Auditoria', 'audit.read']]],
 ]
 const TABS = TAB_GROUPS.flatMap(([, items]) => items)
 
@@ -877,7 +924,8 @@ const TENANT_VIEWS = {
 
   async pessoas(t) {
     const members = await api('GET', `/tenants/${t.id}/members`)
-    const roles = state.meta.tenantRoles
+    const catalog = await rolesCatalog()
+    const roles = { ...state.meta.tenantRoles, ...Object.fromEntries(customRolesOf(catalog, 'tenant').map(r => [r.id, { label: r.label, grants: r.grants }])) }
     const manage = can('users.tenant.manage')
     return `<div class="cols-2" style="grid-template-columns:1fr 340px">
       <div class="card" style="padding:0"><table><tr><th>pessoa</th><th>papel neste cliente</th><th></th></tr>
@@ -890,6 +938,14 @@ const TENANT_VIEWS = {
           <button class="primary">Convidar e gerar link</button></form>` : ''}
         <div class="card stack"><h2>O que cada papel pode</h2>${Object.entries(roles).map(([, v]) => `<div><b>${esc(v.label)}</b><div class="sub">${esc(describeGrants(v.grants))}</div></div>`).join('')}</div></div>
     </div>`
+  },
+
+  async auditoria(t) {
+    const a = await api('GET', `/tenants/${t.id}/audit`)
+    const entries = Array.isArray(a) ? a : a.entries ?? []
+    return `<div class="head"><div><h1>Auditoria</h1><div class="sub">Quem mudou o quê neste cliente.</div></div>${exportButtons(`/tenants/${t.id}/audit/export`)}</div>
+      <div class="card" style="padding:0"><table><tr><th>quando</th><th>quem</th><th>ação</th><th>detalhe</th></tr>
+      ${entries.map(e => `<tr><td>${when(e.at)}</td><td>${esc(e.actor)}</td><td><code>${esc(e.action)}</code></td><td class="mono sub" translate="no">${esc(JSON.stringify(e.detail)).slice(0, 160)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nada registrado ainda.</td></tr>'}</table></div>`
   },
 
   async politica(t) {
@@ -1726,11 +1782,13 @@ function connectionHtml(p, edit) {
 
 function pluginCard(t, p) {
   const blocked = !p.allowedGlobally
-  const toggle = can('plugins.toggle') && !blocked && !p.required && !(p.locked && state.me.user.memberships?.[t.id] !== 'owner' && !state.me.user.globalRole)
+  const toggle = can('plugins.toggle') && !blocked && p.licensed !== false && !p.required && !(p.locked && state.me.user.memberships?.[t.id] !== 'owner' && !state.me.user.globalRole)
   // Mirrors the server: under review, turning on a plugin with tools needs an approver; turning off never does.
   const needsApprover = !p.enabled && p.tools?.length && t.release.requireReview && !can('tenant.release.approve')
   const perms = p.permissions.map(x => ({ storage: 'guardar dados próprios', leads: 'registrar leads', handoff: 'transferir para humano', 'prompt:modify': 'alterar a mensagem antes do modelo', 'answer:modify': 'alterar a resposta' }[x] ?? (x.startsWith('network:') ? `acessar a internet (${x.slice(8) === '*' ? 'qualquer host permitido pela política' : x.slice(8)})` : x)))
   const badges = [
+    p.feature ? '<span class="pill accent">Enterprise</span>' : '',
+    p.licensed === false ? '<span class="pill warn">requer a edição Enterprise</span>' : '',
     p.required ? '<span class="pill accent">exigido pela rede</span>' : '',
     blocked ? '<span class="pill bad">bloqueado nos limites deste cliente</span>' : '',
     p.locked ? '<span class="pill warn">travado pelo dono</span>' : '',
@@ -1784,6 +1842,7 @@ const NETWORK_MODE_LABELS = {
 const channelName = c => ({ email: '✉ E-mail', web: 'Site', whatsapp: 'WhatsApp' }[c] ?? c)
 
 // ── views: global ──────────────────────────────────────────────────────────
+const FEATURE_LABEL = { sso: 'Login único (SSO)', custom_roles: 'Papéis personalizados', audit_export: 'Exportação da auditoria' }
 const GLOBAL_VIEWS = {
   async modelos() {
     const c = state.meta?.providers ?? { providers: [], tiers: {} }
@@ -1812,10 +1871,11 @@ const GLOBAL_VIEWS = {
     const card = p => {
       const lockable = f => f.type !== 'secret' && f.scope !== 'global'
       return `<div class="card stack" data-gplugin="${esc(p.id)}">
-        <div class="row"><h2>${esc(p.name)}</h2><span class="pill">${esc(p.id)}@${esc(p.version)}</span><span class="spacer"></span>
+        <div class="row"><h2>${esc(p.name)}</h2><span class="pill">${esc(p.id)}@${esc(p.version)}</span>${p.feature ? '<span class="pill accent">Enterprise</span>' : ''}<span class="spacer"></span>
           ${p.networkOnly ? '<span class="pill">só da rede</span>' : `<span class="sub">ligado em ${p.usage.enabled} de ${p.usage.total} clientes</span>
-          <select data-act="gplugin-mode" style="width:auto" ${edit ? '' : 'disabled'} title="${esc(NETWORK_MODE_LABELS[p.mode][1])}">${Object.entries(NETWORK_MODE_LABELS).map(([k, [l]]) => `<option value="${k}" ${p.mode === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</div>
+          <select data-act="gplugin-mode" style="width:auto" ${edit && p.licensed !== false ? '' : 'disabled'} title="${esc(NETWORK_MODE_LABELS[p.mode][1])}">${Object.entries(NETWORK_MODE_LABELS).map(([k, [l]]) => `<option value="${k}" ${p.mode === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</div>
         <div class="sub">${esc(p.description)}</div>
+        ${p.licensed === false ? '<div class="notice warn">requer a edição Enterprise</div>' : ''}
         ${p.networkOnly ? '' : `<div class="sub"><b>${esc(NETWORK_MODE_LABELS[p.mode][0])}:</b> ${esc(NETWORK_MODE_LABELS[p.mode][1])}.</div>`}
         <div class="sub">Ferramentas: ${p.tools.map(n => `<code>${esc(n)}</code>`).join(', ') || '—'} · Permissões: ${esc(p.permissions.join(', ') || 'nenhuma')}</div>
         ${p.connection && edit ? `<div class="notice${p.connection.ready ? '' : ' warn'}">${p.connection.ready ? `Aplicativo OAuth cadastrado: cada cliente conecta ${esc(p.connection.label)} com um clique.` : `Para ligar o botão <b>Conectar ${esc(p.connection.label)}</b>, crie uma vez um aplicativo OAuth${p.connection.setupUrl ? ` <a href="${esc(p.connection.setupUrl)}" target="_blank" rel="noopener">nesta página</a>` : ''} e guarde o client ID e o secret abaixo. Vale para todos os plugins de <b>${esc(p.connection.provider)}</b>.`}<br>URL de redirecionamento: <code>${esc(p.connection.redirectUri)}</code></div>` : ''}
@@ -1880,7 +1940,9 @@ const GLOBAL_VIEWS = {
         ${l.expires ? `<div class="sub">${esc(`Validade: ${l.expires}`)}${l.grace ? ' <span class="pill warn">em período de tolerância</span>' : ''}</div>` : ''}
         ${l.problem ? `<div class="notice bad">${esc(l.problem)}</div>` : ''}
         ${meter(`Projetos: ${l.usage.projects} de ${capText(l.limits?.projects)}`, l.usage.projects, l.limits?.projects ?? null)}${meter(`Agentes: ${l.usage.agents} de ${capText(l.limits?.agents)}`, l.usage.agents, l.limits?.agents ?? null)}
-        <div><b>Recursos</b></div>${l.features.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${l.features.map(f => `<span class="pill accent">${esc(f)}</span>`).join('')}</div>` : '<div class="sub">Nenhum recurso pago nesta edição.</div>'}</div>
+        <div><b>Recursos</b></div>${Object.entries(FEATURE_LABEL).map(([id, name]) => `<div class="row"><span>${name}</span><span class="spacer"></span>${l.features.includes(id) ? '<span class="pill ok">incluído</span>' : '<span class="pill">não incluído</span>'}</div>`).join('')}
+        ${l.features.filter(f => !FEATURE_LABEL[f]).length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${l.features.filter(f => !FEATURE_LABEL[f]).map(f => `<span class="pill accent">${esc(f)}</span>`).join('')}</div>` : ''}
+        ${l.edition === 'community' ? '<div class="sub">Precisa de SSO, papéis personalizados, exportação da auditoria ou suporte com prazo? Veja a edição Enterprise: fale com os mantenedores.</div>' : ''}</div>
       ${edit ? `<form class="card stack" data-form="glicense"><h2>Chave de licença</h2>
         <label class="field">Chave de licença<textarea name="key" rows="4" placeholder="apl1.…" autocomplete="off" spellcheck="false"></textarea></label>
         <div class="row"><button class="primary">Salvar chave</button><button type="button" class="ghost danger" data-act="license-remove">Remover chave</button></div></form>` : ''}</div>`
@@ -1888,7 +1950,8 @@ const GLOBAL_VIEWS = {
 
   async usuarios() {
     const users = await api('GET', '/global/users')
-    const roles = state.meta.globalRoles
+    const catalog = await rolesCatalog()
+    const roles = { ...state.meta.globalRoles, ...Object.fromEntries(customRolesOf(catalog, 'global').map(r => [r.id, r.label])) }
     const tenants = Object.fromEntries(state.tenants.map(t => [t.id, t.name]))
     return `<div class="head"><div><h1>Usuários</h1><div class="sub">Papéis globais valem para todos os clientes; papéis locais ficam na aba Pessoas de cada cliente.</div></div></div>
       <div class="cols-2" style="grid-template-columns:1fr 340px"><div class="card" style="padding:0"><table><tr><th>pessoa</th><th>papel global</th><th>clientes</th><th></th></tr>
@@ -1900,11 +1963,61 @@ const GLOBAL_VIEWS = {
         <button class="primary">Adicionar e gerar link de convite</button></form></div>`
   },
 
+  async papeis() {
+    const r = await api('GET', '/global/roles')
+    const edit = r.editable && canGlobal('users.global.manage')
+    const groups = list => Object.entries(list.reduce((m, p) => ((m[p.split('.')[0]] ??= []).push(p), m), {}))
+    const builtin = (title, list) => `<div class="card stack"><h2>${title}</h2>${list.map(x => `<div><b>${esc(x.label)}</b> <code>${esc(x.id)}</code><div class="sub">${esc(x.grants.join(', '))}</div></div>`).join('') || '<div class="sub">Nenhum.</div>'}</div>`
+    const card = (c, i) => `<div class="card stack" data-role-card="${i}">
+      <div class="row"><label class="field" style="flex:1">Identificador<input data-f="id" value="${esc(c.id)}" maxlength="40" ${edit ? '' : 'disabled'}></label>
+        <label class="field" style="flex:1">Nome<input data-f="label" value="${esc(c.label)}" maxlength="60" ${edit ? '' : 'disabled'}></label>
+        <label class="field">Onde vale<select data-f="scope" ${edit ? '' : 'disabled'}><option value="tenant" ${c.scope === 'tenant' ? 'selected' : ''}>Cliente</option><option value="global" ${c.scope === 'global' ? 'selected' : ''}>Rede</option></select></label></div>
+      <div class="field">Permissões<div class="stack">${groups(r.permissions).map(([g, ps]) => `<div><div class="sub"><b>${esc(g)}</b></div><div class="checks">${ps.map(p => `<label class="check"><input type="checkbox" data-grant="${esc(p)}" ${c.grants.includes(p) ? 'checked' : ''} ${edit ? '' : 'disabled'}> ${esc(p)}</label>`).join('')}</div></div>`).join('')}</div></div>
+      ${edit ? `<button type="button" class="ghost danger sm" data-role-remove="${i}" style="align-self:flex-start">Remover papel</button>` : ''}</div>`
+    return {
+      html: `<div class="head"><div><h1>Papéis</h1><div class="sub">O que cada pessoa pode fazer na rede e em cada cliente.</div></div></div>
+        ${r.editable ? '' : '<div class="notice warn">Papéis personalizados são da edição Enterprise. <a href="#/g/licenca">Licença e edição</a></div>'}
+        <div class="cols-2">${builtin('Papéis da rede', r.builtin.global)}${builtin('Papéis de cliente', r.builtin.tenant)}</div>
+        <h2 style="margin:18px 0 8px">Papéis personalizados</h2><div class="stack" id="roles-custom"></div>
+        <div id="roles-note"></div>
+        ${edit ? '<div class="row" style="margin-top:12px"><button type="button" id="role-add">Adicionar papel</button><button type="button" class="primary" id="roles-save">Salvar papéis</button></div>' : ''}`,
+      mount(root) {
+        let custom = r.custom.map(c => ({ ...c, grants: [...c.grants] }))
+        const box = $('#roles-custom', root)
+        const read = () => {
+          custom = [...box.querySelectorAll('[data-role-card]')].map(el => ({
+            id: $('[data-f=id]', el).value.trim(), label: $('[data-f=label]', el).value.trim(), scope: $('[data-f=scope]', el).value,
+            grants: [...el.querySelectorAll('[data-grant]:checked')].map(i => i.dataset.grant),
+          }))
+        }
+        const draw = () => { box.innerHTML = custom.map(card).join('') || '<div class="sub">Nenhum papel personalizado.</div>' }
+        draw()
+        $('#role-add', root)?.addEventListener('click', () => { read(); custom.push({ id: '', label: '', scope: 'tenant', grants: [] }); draw() })
+        box.addEventListener('click', e => {
+          const b = e.target.closest('[data-role-remove]')
+          if (b) { read(); custom.splice(Number(b.dataset.roleRemove), 1); draw() }
+        })
+        $('#roles-save', root)?.addEventListener('click', async () => {
+          read()
+          const note = $('#roles-note', root)
+          try {
+            await api('PUT', '/global/roles', { custom })
+            note.innerHTML = ''
+            toast('Papéis salvos.'); state.me = null
+          } catch (err) {
+            note.innerHTML = `<div class="notice bad">${esc(err.message)}</div>`
+          }
+        })
+      },
+    }
+  },
+
   async auditoria() {
     const a = await api('GET', '/global/audit')
     const tenants = Object.fromEntries(state.tenants.map(t => [t.id, t.name]))
     return `<div class="head"><div><h1>Auditoria</h1><div class="sub">Registro encadeado por hash: editar qualquer linha quebra a cadeia.</div></div>
       ${a.brokenAt === null ? '<span class="pill ok">cadeia íntegra</span>' : `<span class="pill bad">cadeia quebrada na linha ${a.brokenAt}</span>`}</div>
+      <div style="margin-bottom:12px">${exportButtons('/global/audit/export')}</div>
       <div class="card" style="padding:0"><table><tr><th>quando</th><th>quem</th><th>cliente</th><th>ação</th><th>detalhe</th></tr>
       ${a.entries.map(e => `<tr><td>${when(e.at)}</td><td>${esc(e.actor)}</td><td>${esc(tenants[e.tenant_id] ?? '')}</td><td><code>${esc(e.action)}</code></td><td class="mono sub" translate="no">${esc(JSON.stringify(e.detail)).slice(0, 160)}</td></tr>`).join('')}</table></div>`
   },
@@ -1914,17 +2027,20 @@ const GLOBAL_VIEWS = {
 async function render() {
   const root = $('#root')
   if (location.hash.startsWith('#/convite/')) return renderInvite(root)
+  if (location.hash.startsWith('#/sso')) return renderSso(root)
   if (!state.token && !state.noAuth) {
     // PRESS_AUTH_DISABLED=1 (local dev): the server answers /me without a token.
     const probe = await fetch('/press/api/me').then(res => (res.ok ? res.json() : null)).catch(() => null)
     if (probe?.authDisabled) { state.noAuth = true; return render() }
   }
   if (!state.token && !state.noAuth) {
+    const sso = (await fetch('/press/v1/auth/sso').then(res => (res.ok ? res.json() : null)).catch(() => null))?.methods ?? []
     root.innerHTML = `<div class="login"><form class="card" data-form="login-password"><div class="brand"><span class="dot"></span>${esc(productName())} Studio</div>
       <p class="sub">Entre com seu e-mail e senha.</p>
       <label class="field">E-mail<input name="email" type="email" autocomplete="username" autofocus required></label>
       <label class="field">Senha<input name="password" type="password" autocomplete="current-password" required></label>
       <button class="primary">Entrar</button>
+      ${sso.length ? `<div class="sub" style="text-align:center">ou</div>${sso.map(m => `<button type="button" data-act="sso-start" data-id="${esc(m.id)}" data-label="${esc(m.label)}">Entrar com ${esc(m.label)}</button>`).join('')}` : ''}
       <p class="sub">Primeiro acesso? Use o link de convite que você recebeu.</p>${localeSelect()}</form></div>`
     return
   }
@@ -2221,6 +2337,15 @@ document.addEventListener('click', async e => {
   try {
     switch (act) {
       case 'logout': logout({ remote: true }); break
+      case 'sso-start': {
+        const browser = randomSecret()
+        const res = await fetch(`/press/v1/auth/sso/${encodeURIComponent(el.dataset.id)}/start`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ browser }) })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok || !data.url) throw new Error(data.error ?? `erro ${res.status}`)
+        sessionStorage.setItem(SSO_KEY, browser)
+        location.assign(data.url); break
+      }
+      case 'audit-export': await downloadAudit(el.dataset.path, el.dataset.format, el.closest('[data-export]').querySelector('[data-export-note]')); break
       case 'user-invite': { const r = await api('POST', `/global/users/${el.dataset.id}/invite`); showInvite(r, el.dataset.name || 'a pessoa'); break }
       case 'my-password': modal(`<h2>Minha senha</h2><form data-form="my-password" class="stack">
           ${state.me?.hasPassword ? '<label class="field">Senha atual<input name="current" type="password" autocomplete="current-password" required></label>' : '<p class="sub">Sua conta ainda não tem senha: defina uma para entrar com e-mail e senha.</p>'}

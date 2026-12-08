@@ -9,7 +9,7 @@ this page explains how to use them. The examples were run against a local server
 |---|---|---|---|---|
 | Public | `/press/v1` | the chat page, a site, your code | none (a visitor id for chat) | `site`, `history` and `chat` are stable; see [../stability.md](../stability.md) |
 | Admin | `/press/api` | Studio, your scripts | bearer token | internal: can change in any release |
-| Server | `/press/health`, `/press/cron/tick`, `/press/oauth/callback`, channel webhooks | load balancer, cron, providers | none, or a secret | not a client API |
+| Server | `/press/health`, `/press/cron/tick`, `/press/oauth/callback`, `/press/sso/callback`, channel webhooks | load balancer, cron, providers | none, or a secret | not a client API |
 
 `/press/v1/auth/*`, `/press/v1/meta` and `/press/v1/i18n/:locale` live under the public prefix because
 they run before anyone is signed in. [../stability.md](../stability.md) does not list them as stable.
@@ -261,6 +261,60 @@ Errors: `400` for an empty text or a visitor id that is not 16 to 64 allowed cha
 or unpublished client or a client with the web channel off, `429` over the limits above (`retry-after`
 says when to retry), `503` when too many turns run at once. Text longer than 4000 characters is cut.
 A visitor who closes the connection does not cancel the turn: the answer is stored and `history` shows it.
+
+### Single sign-on
+
+Public routes, served under `/press/v1` like the password sign-in. They exist for Studio's sign-in
+page; an SSO plugin from `ee/` must be licensed and set up for them to answer
+([../enterprise.md](../enterprise.md#single-sign-on-openid-connect)).
+
+- `GET /press/v1/auth/sso` returns `{ "methods": [{ "id", "label" }] }`, one entry per sign-in
+  method that is available now. The list is empty when there is none.
+- `POST /press/v1/auth/sso/{pid}/start` with `{ "browser": "<random string>" }` returns
+  `{ "url": "<provider address>" }`. `browser` is a random secret of 22 to 128 characters from
+  `A-Z a-z 0-9 _ -` that the caller keeps and sends again at the end. `404` when the method is not
+  available, `409` when `PRESS_PUBLIC_URL` is not set.
+- The provider sends the person to `GET /press/sso/callback`, which redirects to Studio at
+  `#/sso?code=...&state=...` (or `#/sso?error=...`). Values travel in the fragment, so they stay out
+  of logs.
+- `POST /press/v1/auth/sso/finish` with `{ "code", "state", "browser" }` returns
+  `{ "token", "user", "expiresInDays" }`, the same as the password sign-in. `400` for a bad or old
+  state, `403` when `browser` differs from the one used at the start or the e-mail is not a Studio
+  user, `401` when the provider refuses.
+
+Start and finish share the password sign-in rate limit per address. Audit events: `auth.login`
+(detail `method: sso`) and `auth.sso_refused`.
+
+### Custom roles
+
+```bash
+curl -s $BASE/api/global/roles -H "authorization: Bearer $TOKEN"
+```
+
+Returns `{ builtin: { global, tenant }, custom, permissions, editable }`. Needs `users.global.manage`,
+or `users.tenant.manage` on a project the caller belongs to.
+
+```bash
+curl -s -X PUT $BASE/api/global/roles -H "authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"custom":[{"id":"support_lead","label":"Líder de suporte","scope":"tenant","grants":["tenant.read","inbox.read"]}]}'
+```
+
+Needs `users.global.manage` and the `custom_roles` feature (`402` without it). `400` lists what is
+wrong, `409` names users who hold a role the new list would remove. Giving a role (`POST /press/api/global/users`, `POST /press/api/tenants/{id}/members`) is `403` when the role holds a permission the caller lacks. Details:
+[../enterprise.md](../enterprise.md#custom-roles).
+
+### Audit export
+
+```bash
+curl -s "$BASE/api/global/audit/export?format=csv&from=2027-01-01&to=2027-02-01" \
+  -H "authorization: Bearer $TOKEN" -o audit.csv
+curl -s "$BASE/api/tenants/$TENANT_ID/audit/export?format=jsonl" -H "authorization: Bearer $TOKEN"
+```
+
+Needs `audit.read` (globally, or on that project) and the `audit_export` feature (`402` without it).
+At most 100 000 rows. The global export has the header `x-audit-chain`. Details:
+[../enterprise.md](../enterprise.md#audit-export).
 
 ### Licence
 

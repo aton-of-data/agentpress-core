@@ -58,12 +58,80 @@ const grantMatches = (grant, perm) => grant === '*' || grant === perm || (grant.
  */
 export function can(user, perm, tenantId) {
   if (!user) return false
-  const g = user.globalRole ? GLOBAL_ROLES[user.globalRole] : undefined
-  if (g && g.grants.some(gr => grantMatches(gr, perm))) return true
+  const g = user.globalRole ? roleGrants('global', user.globalRole) : undefined
+  if (g && g.some(gr => grantMatches(gr, perm))) return true
   if (tenantId === undefined) return false
   const role = user.memberships?.[tenantId]
-  const t = role ? TENANT_ROLES[role] : undefined
-  return !!t && t.grants.some(gr => grantMatches(gr, perm))
+  const t = role ? roleGrants('tenant', role) : undefined
+  return !!t && t.some(gr => grantMatches(gr, perm))
+}
+
+let roleSource = () => []
+
+/**
+ * Where custom roles come from (the setting `custom_roles`). The core wires
+ * it to the store; the default has none. Called on every `can`, so it must be cheap.
+ * @param {() => Array<{ id: string, label: string, scope: 'global'|'tenant', grants: string[] }>} fn
+ */
+export function setRoleSource(fn) { roleSource = typeof fn === 'function' ? fn : () => [] }
+
+/** Custom roles now in force. */
+export function customRoles() {
+  const list = roleSource()
+  return Array.isArray(list) ? list : []
+}
+
+/** Grants of a role id in a scope: built-in table first, then the custom list. Undefined when unknown. */
+function roleGrants(scope, id) {
+  const table = scope === 'global' ? GLOBAL_ROLES : TENANT_ROLES
+  if (Object.hasOwn(table, id)) return table[id].grants
+  return customRoles().find(r => r.id === id && r.scope === scope)?.grants
+}
+
+/** The role, built-in or custom, for a scope. Undefined when unknown. */
+export function findRole(scope, id) {
+  const table = scope === 'global' ? GLOBAL_ROLES : TENANT_ROLES
+  if (typeof id !== 'string') return undefined
+  if (Object.hasOwn(table, id)) return { id, ...table[id], scope, builtin: true }
+  const r = customRoles().find(x => x.id === id && x.scope === scope)
+  return r ? { ...r, builtin: false } : undefined
+}
+
+export const MAX_CUSTOM_ROLES = 50
+/** Permissions a client-level role may never carry: they act on the whole network. */
+export const TENANT_FORBIDDEN = Object.freeze(['tenant.create', 'tenant.delete', 'policy.global.edit', 'plugins.global.edit', 'users.global.manage'])
+
+/**
+ * Check a custom role list. Messages are in Portuguese, Studio shows them as they are.
+ * @returns {string[]} problems; empty means acceptable.
+ */
+export function customRolesProblems(list) {
+  if (!Array.isArray(list)) return ['custom: precisa ser uma lista de papéis']
+  if (list.length > MAX_CUSTOM_ROLES) return [`no máximo ${MAX_CUSTOM_ROLES} papéis personalizados`]
+  const problems = []
+  const builtin = new Set([...Object.keys(GLOBAL_ROLES), ...Object.keys(TENANT_ROLES)])
+  const seen = new Set()
+  list.forEach((r, i) => {
+    const at = `papel ${i + 1}`
+    if (!isPlainObject(r)) { problems.push(`${at}: precisa ser um objeto`); return }
+    const name = typeof r.id === 'string' ? r.id : at
+    if (typeof r.id !== 'string' || !/^[a-z][a-z0-9_]{1,39}$/.test(r.id)) problems.push(`${at}: id inválido (minúsculas, números e _, 2 a 40 caracteres, começando por letra)`)
+    else if (builtin.has(r.id)) problems.push(`${name}: id reservado por um papel da plataforma`)
+    else if (seen.has(r.id)) problems.push(`${name}: id repetido`)
+    else seen.add(r.id)
+    if (typeof r.label !== 'string' || !r.label.trim() || r.label.length > 60) problems.push(`${name}: nome de 1 a 60 caracteres`)
+    if (r.scope !== 'global' && r.scope !== 'tenant') problems.push(`${name}: escopo precisa ser global ou tenant`)
+    if (!isStringList(r.grants) || !r.grants.length) { problems.push(`${name}: informe ao menos uma permissão`); return }
+    for (const g of r.grants) {
+      if (g === '*') problems.push(`${name}: a permissão * é exclusiva do administrador da plataforma`)
+      else if (g.endsWith('.*') ? !PERMISSIONS.some(p => p.startsWith(g.slice(0, -1))) : !PERMISSIONS.includes(g)) problems.push(`${name}: permissão desconhecida: ${g}`)
+      else if (r.scope === 'tenant') {
+        const bad = TENANT_FORBIDDEN.find(f => grantMatches(g, f))
+        if (bad) problems.push(`${name}: ${g} inclui ${bad}, que um papel de cliente não pode ter`)
+      }
+    }
+  })
+  return problems
 }
 
 /** Every tenant this user can at least read. */

@@ -77,6 +77,7 @@ copy('package.json')
 copy('packages/core/package.json')
 copy('packages/core/src')
 copy('plugins', src => !src.includes('/node_modules'))
+if (existsSync(join(ROOT, 'ee'))) copy('ee', src => !src.includes('/node_modules'))
 copy('apps')
 copy('config')
 // The catalogs GET /press/v1/i18n/<locale> serves (core; plugins' own are inside plugins/). The to-do lists of `pnpm i18n` stay out.

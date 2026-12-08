@@ -18,6 +18,8 @@ Read it first, then the guide it points to.
 | Answers from documents you can hand over | a **collection** | Studio → Conhecimento, or `knowledge:` in a blueprint | [../knowledge.md](../knowledge.md) |
 | An agent that checks something outside on a schedule and speaks up only on news | a **scheduled agent**: job, findings, standing card | a plugin plus an `internal` agent | [scheduled-agent.md](scheduled-agent.md) |
 | Act in a person's own account (calendar, tasks, mail) | a **connection** (OAuth, one click) | a plugin with `connection` | [external-account.md](external-account.md) |
+| A way to sign in to Studio (SSO) | a **sign-in method** (`signIn`) | a plugin | [../plugins.md](../plugins.md#sign-in-methods-signin) |
+| A plugin that only paying installations may use | a licence **`feature`** | a plugin in `ee/<id>/` | [../plugins.md](../plugins.md#paid-plugins-feature), [../../ee/README.md](../../ee/README.md) |
 | A whole client in one file, for a product or a demo | a **blueprint** | `blueprints/` | [blueprint.md](blueprint.md) |
 | Proof that the agent behaves | an **eval suite** | `evals/*.evals.yaml` | [evals.md](evals.md) |
 | A client's colours, type and welcome text | the **theme** | `spec.theme` | [theming-and-languages.md](theming-and-languages.md) |

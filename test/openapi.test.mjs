@@ -73,7 +73,8 @@ test('openapi.yaml lists every route of http.js, and only those, under /press/ap
 test('the other paths in openapi.yaml are mounted somewhere in the code', () => {
   // Routes registered with `webServer.register({ path })` outside the two tables.
   const sources = ['packages/core/src/http.js', ...pluginFiles()].map(read).join('\n')
-  const mounted = new Set([...sources.matchAll(/path:\s*(?:'([^']+)'|CALLBACK_PATH)/g)].map(m => m[1] ?? '/press/oauth/callback'))
+  const named = { CALLBACK_PATH: '/press/oauth/callback', SIGNIN_CALLBACK_PATH: '/press/sso/callback' }
+  const mounted = new Set([...sources.matchAll(/path:\s*(?:'([^']+)'|(SIGNIN_CALLBACK_PATH|CALLBACK_PATH)\b)/g)].map(m => m[1] ?? named[m[2]]))
   for (const [path, item] of Object.entries(doc.paths)) {
     if (/^\/press\/(api|v1)(\/|$)/.test(path)) continue
     // A route a plugin mounts is documented here even in a product made without that plugin.

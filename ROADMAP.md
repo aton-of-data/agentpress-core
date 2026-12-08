@@ -10,8 +10,10 @@ through an [RFC](rfcs/README.md).
 
 Steps only a maintainer can do, listed in [docs/open-source.md](docs/open-source.md): choose the
 name and check trademarks, create the organisation, turn on branch protection and private
-vulnerability reporting, run a secret scan over the history, set up npm publishing, and optionally
-generate the vendor key pair for [editions](docs/editions.md).
+vulnerability reporting, run a secret scan over the history, set up npm publishing, generate the
+vendor key pair for [editions](docs/editions.md), have a lawyer read `ee/LICENSE`, `TRADEMARK.md` and the
+support agreement template. Prices are negotiated with each customer, so there is no price list to
+publish.
 
 ## Next: a complete self-hosted product
 
@@ -27,10 +29,19 @@ generate the vendor key pair for [editions](docs/editions.md).
 - **Safer tokens.** API tokens that expire and can be limited to one project.
 - **Documentation site** generated from `docs/`.
 
-## Later: paid features and reach
+## Next: Enterprise
 
-- **Enterprise features** in an `ee/` folder: SSO (OIDC, then SAML), custom roles, audit export
-  ([ADR 0001](docs/decisions/0001-apache-core-and-future-ee.md)).
+Built in 1.2.0, see [docs/enterprise.md](docs/enterprise.md): the `ee/` folder, SSO with OpenID
+Connect, custom roles and audit export
+([ADR 0001](docs/decisions/0001-apache-core-and-future-ee.md),
+[ADR 0009](docs/decisions/0009-enterprise-features-in-ee-and-core.md)).
+
+- **SAML** for SSO.
+- **SCIM provisioning** of users, so an administrator does not add each person by hand.
+- **Enforced SSO**: an option to turn off password sign-in once SSO works.
+
+## Later: reach
+
 - **Themes as packages.** Today a theme is data in the blueprint.
 - **A custom domain per project.**
 - **Anonymous usage counts**, opt-in, to know how many installations exist.

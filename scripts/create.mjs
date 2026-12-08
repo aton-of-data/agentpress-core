@@ -21,7 +21,7 @@ export const PLUGIN_ID = /^[a-z][a-z0-9_]{1,39}$/
 
 /** What a product takes from the platform. Everything else stays here. */
 const COPY = [
-  'packages', 'plugins', 'locales', 'profiles/press', 'apps/studio', 'apps/web', 'config', 'scripts', 'test', 'docs', 'evals/run.mjs', 'evals/retrieval.mjs',
+  'packages', 'plugins', 'ee', 'locales', 'profiles/press', 'apps/studio', 'apps/web', 'config', 'scripts', 'test', 'docs', 'evals/run.mjs', 'evals/retrieval.mjs',
   'docker-compose.yml', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc', '.npmrc', '.gitignore', '.env.example', '.vercelignore',
   'vercel.json', 'CONTRIBUTING.md', 'SECURITY.md', '.github/workflows', 'Dockerfile', '.dockerignore',
   '.claude/skills', '.claude/agents',

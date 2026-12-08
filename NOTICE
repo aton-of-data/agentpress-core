@@ -3,6 +3,9 @@ Copyright 2026 The AgentPress Authors
 
 This product is licensed under the Apache License, Version 2.0. See the LICENSE file.
 
+Except the ee/ folder: its files are under the AgentPress Enterprise Licence in ee/LICENSE.
+Using them in production needs an Enterprise licence key or agreement (docs/enterprise.md).
+
 It runs on the DeepSeek Harness (@deepseek-ai/dsh) and other third-party packages, each under its
 own licence. Their licences are in the packages that npm and pnpm install, not in this repository.
 
