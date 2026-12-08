@@ -244,7 +244,9 @@ export async function build({ out = 'dist/docs', base = '/agentpress-core/', sit
   writeOut('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${esc(site + base + (u === 'index.html' ? '' : u))}</loc></url>`).join('\n')}\n</urlset>\n`)
   writeOut('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}${base}sitemap.xml\n`)
   writeOut('.nojekyll', '')
-  for (const f of ['site.css', 'site.js', 'favicon.svg', 'og.png']) writeOut(`assets/${f}`, readFileSync(join(ASSETS, f)))
+  for (const f of ['site.css', 'site.js']) writeOut(`assets/${f}`, readFileSync(join(ASSETS, f)))
+
+  writeOut('assets/agentpress-icon.svg', readFileSync(join(ASSETS, 'favicon.svg')))
 
   return { out: outDir, pages: allPages, files, warnings }
 }
@@ -257,10 +259,14 @@ function basenameTitle(src) {
 
 const LOGO = '<span class="mark" aria-hidden="true">▲</span>'
 
-const THEME_BOOT = `(function(){try{var t=localStorage.getItem('docs-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()`
+const themeBoot = home => `(function(){var t;try{t=localStorage.getItem('docs-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=${home ? "'dark'" : "matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'"};document.documentElement.setAttribute('data-theme',t)})()`
 
-function head({ title, description, canonical, rootRel, lang, mermaid, ogImage }) {
-  if (!ogImage) ogImage = canonicalBase(canonical, rootRel) + 'assets/og.png'
+function head({ title, description, canonical, rootRel, lang, mermaid, siteRoot, alternates = {}, home = false }) {
+  const image = siteRoot + 'images/studio/en/board.webp'
+  const languages = Object.keys(alternates).length > 1
+    ? Object.entries(alternates).map(([code, href]) => `<link rel="alternate" hreflang="${esc(code)}" href="${esc(href)}">`).join('\n')
+    : ''
+  const locale = { en: 'en_US', 'pt-BR': 'pt_BR', es: 'es_ES' }[lang]
   return `<!doctype html>
 <html lang="${esc(lang)}" data-root="${esc(rootRel)}">
 <head>
@@ -269,31 +275,27 @@ function head({ title, description, canonical, rootRel, lang, mermaid, ogImage }
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
-<meta property="og:type" content="website">
+${languages}\n<meta property="og:type" content="website">
+<meta property="og:locale" content="${locale}">
 <meta property="og:site_name" content="AgentPress Core documentation">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(canonical)}">
-<meta property="og:image" content="${esc(ogImage)}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image" content="${esc(image)}">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="The project board in AgentPress Studio">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${esc(image)}">
 <meta name="theme-color" content="#111214">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="${rootRel}assets/favicon.svg" type="image/svg+xml">
-<script>${THEME_BOOT}</script>
+<link rel="icon" href="${rootRel}assets/agentpress-icon.svg" type="image/svg+xml">
+<script>${themeBoot(home)}</script>
 <link rel="stylesheet" href="${rootRel}assets/site.css">
 <script defer src="${rootRel}assets/site.js"></script>
 ${mermaid ? `<script defer src="${esc(mermaid.url)}" integrity="${esc(mermaid.integrity)}" crossorigin="anonymous"></script>\n` : ''}</head>`
-}
-
-// Open Graph needs an absolute URL: the page's canonical URL minus the path back to the site root.
-function canonicalBase(canonical, rootRel) {
-  const depth = rootRel ? rootRel.split('../').length - 1 : 0
-  let u = canonical.replace(/[?#].*$/, '')
-  u = u.slice(0, u.lastIndexOf('/') + 1)
-  for (let i = 0; i < depth; i++) u = u.replace(/[^/]+\/$/, '')
-  return u
 }
 
 function topbar({ rootRel, lang, switcher }) {
@@ -338,6 +340,9 @@ function layoutPage({ site, base, rootRel, page: p, nav, navByLang, byKey, pages
   const switcher = variants && Object.keys(variants).length > 1
     ? `<nav class="lang" aria-label="Language">${Object.keys(LANGS).filter(l => variants[l]).map(l => `<a href="${rootRel}${variants[l].out}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${LANGS[l].short}</a>`).join('')}</nav>`
     : ''
+  const isOverview = p.key === 'docs/README.md' && lang === 'en'
+  const alternates = Object.fromEntries(Object.entries(isOverview ? {} : variants || {}).map(([code, variant]) => [code, site + base + variant.out]))
+  if (p.key === 'docs/README.md' && !isOverview) alternates.en = site + base
   const toc = p.headings.filter(h => h.level <= 3)
   const tocHtml = toc.length > 1
     ? `<aside class="toc" aria-label="${esc(t.onPage)}"><p class="toc-title">${t.onPage}</p><ul>${toc.map(h => `<li class="l${h.level}"><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`).join('')}</ul></aside>`
@@ -349,7 +354,7 @@ function layoutPage({ site, base, rootRel, page: p, nav, navByLang, byKey, pages
   const crumb = p.group ? `<p class="crumb">${esc(p.group)}</p>` : ''
   const mermaid = p.hasMermaid ? MERMAID : null
   const title = p.title === 'AgentPress Core' ? 'AgentPress Core documentation' : /AgentPress Core/.test(p.title) ? p.title : `${p.title} · AgentPress Core`
-  return `${head({ title, description: description.slice(0, 200), canonical: site + base + p.out, rootRel, lang, mermaid })}
+  return `${head({ title, description: description.slice(0, 200), canonical: site + base + p.out, rootRel, lang, mermaid, siteRoot: site + base, alternates })}
 <body>
 ${topbar({ rootRel, lang, switcher })}
 <div class="shell">
@@ -386,16 +391,20 @@ function homePage({ site, base }, pages, bySrc, byOut) {
   const shot = existsSync(join(ROOT, 'docs/images/studio/en/board.webp')) ? 'images/studio/en/board.webp' : null
   const studio = byOut.get('studio-guide.html')
   const langLinks = ['pt-BR', 'es'].filter(l => byOut.has(`${l}/index.html`)).map(l => `<a href="${l}/index.html" hreflang="${l}" lang="${l}">${LANGS[l].name}</a>`)
-  const desc = 'Documentation of AgentPress Core, an open-source framework for multi-tenant AI agent panels: tutorials, guides, reference and the HTTP API.'
-  return `${head({ title: 'AgentPress Core documentation', description: desc, canonical: site + base, rootRel: '', lang: 'en', ogImage: site + base + 'assets/og.png' })}
+  const desc = 'Build and self-host multi-tenant AI agents with AgentPress Core. Follow the quick start, learn Studio, build plugins and blueprints, and browse the HTTP API.'
+  const alternates = { en: site + base }
+  for (const code of ['pt-BR', 'es']) {
+    if (byOut.has(`${code}/index.html`)) alternates[code] = site + base + `${code}/index.html`
+  }
+  return `${head({ title: 'AgentPress Core Docs | Build and Self-Host AI Agents', description: desc, canonical: site + base, rootRel: '', lang: 'en', siteRoot: site + base, alternates, home: true })}
 <body class="home">
 ${topbar({ rootRel: '', lang: 'en', switcher: '' })}
 <main id="main" class="home-main" tabindex="-1">
 <section class="hero">
   <div class="hero-text">
     <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Open source, Apache-2.0</p>
-    <h1>Build agent panels for many clients, from one installation</h1>
-    <p class="lead">AgentPress Core is a framework for web apps where a team runs AI agents for many clients, with an admin screen that people who do not write code use every day. These pages teach it, step by step, and list every setting and route.</p>
+    <h1>Build and self-host <span>AI agents.</span></h1>
+    <p class="lead">Run AI agents for multiple clients from one Studio. Get started with the open-source framework, then build plugins, ship blueprints and explore the HTTP API.</p>
     <p class="cta"><a class="btn primary" href="project/readme.html#quick-start">Quick start</a> <a class="btn" href="tutorials/01-first-run.html">Start the tutorials</a> <a class="btn ghost" href="overview.html">Documentation map</a></p>
     ${langLinks.length ? `<p class="langs">Also in: ${langLinks.join(' · ')}</p>` : ''}
   </div>
@@ -414,7 +423,7 @@ ${footer('')}
 
 function notFoundPage({ site, base }) {
   const rootRel = base
-  return `${head({ title: 'Page not found · AgentPress Core', description: 'This page does not exist in the AgentPress Core documentation.', canonical: site + base, rootRel, lang: 'en' }).replace('<meta name="viewport"', '<meta name="robots" content="noindex">\n<meta name="viewport"')}
+  return `${head({ title: 'Page not found · AgentPress Core', description: 'This page does not exist in the AgentPress Core documentation.', canonical: site + base, rootRel, lang: 'en', siteRoot: site + base }).replace('<meta name="viewport"', '<meta name="robots" content="noindex">\n<meta name="viewport"')}
 <body class="home">
 ${topbar({ rootRel, lang: 'en', switcher: '' })}
 <main id="main" class="home-main notfound" tabindex="-1">

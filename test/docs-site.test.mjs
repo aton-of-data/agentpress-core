@@ -202,6 +202,16 @@ test('a full build: every page exists, every link resolves, nothing else is writ
       assert.ok(existsSync(join(site, e.u)), e.u)
     }
 
+    const home = readFileSync(join(site, 'index.html'), 'utf8')
+    const baseUrl = 'https://aton-of-data.github.io/agentpress-core/'
+    assert.ok(home.includes(`rel="canonical" href="${baseUrl}"`))
+    assert.ok(home.includes(`hreflang="pt-BR" href="${baseUrl}pt-BR/index.html"`))
+    assert.ok(home.includes(`property="og:image" content="${baseUrl}images/studio/en/board.webp"`))
+    assert.ok(home.includes('href="assets/agentpress-icon.svg"'))
+    const localizedHome = readFileSync(join(site, 'pt-BR/index.html'), 'utf8')
+    assert.ok(localizedHome.includes(`hreflang="en" href="${baseUrl}"`))
+    assert.ok(localizedHome.includes('property="og:locale" content="pt_BR"'))
+
     // the sitemap lists every page; the OpenAPI page lists operations grouped by tag
     const sitemap = readFileSync(join(site, 'sitemap.xml'), 'utf8')
     assert.equal((sitemap.match(/<loc>/g) || []).length, res.pages.length + 1)
