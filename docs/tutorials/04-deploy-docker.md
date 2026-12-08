@@ -61,7 +61,7 @@ The variables most used with Docker:
 | `PRESS_PORT` | The port inside the container. The image sets `8787`. |
 | `PRESS_HOST` | Leave unset in a container; a loopback value is ignored. |
 | `PRESS_TRUST_PROXY` | Set to `1` only behind a reverse proxy you control. Rate limits key on the address it sets. |
-| `PRESS_LICENSE_KEY` | A licence key for Pro or Enterprise: [editions.md](../editions.md). |
+| `PRESS_LICENSE_KEY` | A licence key for Enterprise: [editions.md](../editions.md). |
 | `EMBED_PROVIDER` | `off` skips the embedding model download. Knowledge search is then lexical. |
 
 Never set `PRESS_DEMO` or `PRESS_AUTH_DISABLED` in a deployment. The full list is in

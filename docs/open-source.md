@@ -45,13 +45,44 @@ Rules:
 
 ## 4. How the project earns money
 
+Two plans: **Community**, free, as today, and **Enterprise**, by agreement. There is no middle plan
+([decisions/0008](decisions/0008-two-editions-community-and-enterprise.md)).
+
+### What other open-source frameworks do
+
+Checked in December 2026 on the projects' own pages and public write-ups. Prices change: read the
+source before you quote one.
+
+| Project | Free part | What is paid |
+|---|---|---|
+| NestJS | the framework, MIT | enterprise support and consulting by the core team's company, official courses, paid developer tools (Devtools), sponsorship |
+| Strapi | Community, self-hosted, MIT, no caps on content | a Growth plan per seat, an Enterprise plan by quote (SSO, review workflows, audit logs, support with SLA), and Strapi Cloud hosting billed apart |
+| Mattermost, n8n, Grafana, Metabase | a free self-hosted edition | an enterprise licence key for SSO/SAML, audit and compliance features, plus support |
+| Large open-source CMS projects | the software, GPL, and the trademark held by a foundation | a company that hosts it, sells extensions and runs an enterprise hosting service |
+
+What they share:
+
+- The free part is complete and useful on its own. The paid line sits at what a company with many
+  users needs and a single developer does not: SSO, roles, audit, support with an answer time.
+- Enterprise prices are by quote, not on a public table, at least at the start.
+- Support and services pay first. Licence features and hosting follow once there are customers.
+- The name is protected (`TRADEMARK.md`) so that only the project sells "AgentPress Enterprise" or a
+  hosted AgentPress.
+
+### What AgentPress sells
+
 | Source | What the customer gets | Status |
 |---|---|---|
-| Pro key | more projects and agents, email support | caps and keys implemented (`docs/editions.md`) |
-| Enterprise key | SSO, custom roles, audit export, support agreement | flags exist (`EDITIONS`), features not built |
-| Cloud (hosted) | no servers to run, backups, upgrades | not built; reuses `docs/deployment.md` (Vercel + Neon or Docker) |
+| Enterprise key | caps set by the key (usually none), SSO, custom roles, audit export | caps and keys implemented ([editions.md](editions.md)); features not built (`ee/`, P2 below) |
+| Enterprise support agreement | answer time, private channel, fixes on older versions, upgrade help | needs a contract template, nothing in the code |
+| Services | setup, custom plugins, blueprints and evals for a client, training | needs nothing in the code |
+| Cloud (hosted) | no servers to run, backups, upgrades | not built; reuses [deployment.md](deployment.md) (Vercel + Neon or Docker) |
 | Plugin directory | premium plugins sold by third parties, with a commission | not built |
-| Services | setup, custom plugins, training | needs nothing in the code |
+| Sponsorship | the sponsor's name in the README | needs a sponsor page on GitHub |
+
+Order: support agreements and services first, sold with an Enterprise key signed by hand. Then the
+`ee/` features (SSO first), because they are the reason a company buys a key instead of a contract.
+Hosting and the plugin directory come later.
 
 Prices are not set here. Decide them with the first paying customers.
 
@@ -128,6 +159,6 @@ P2, paid and later:
 1. The maintainer steps of the P0 list.
 2. Tag `v1.1.0` (new features, no breaking change), publish npm and the Docker image.
 3. Announce with the quick start, `docs/editions.md` and this page linked.
-4. Take the first Pro customers by hand (keys signed with `scripts/license.mjs`) before building
+4. Take the first Enterprise customers by hand (keys signed with `scripts/license.mjs`) before building
    billing.
 5. Then the P1 list, the plugin directory first.

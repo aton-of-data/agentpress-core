@@ -3,7 +3,7 @@
 //
 //   node scripts/license.mjs keygen --out ~/.agentpress/license-private.pem
 //   node scripts/license.mjs sign --key ~/.agentpress/license-private.pem \
-//     --edition pro --sub "Example Ltd" --projects 25 --agents 200 --exp 2027-12-31
+//     --edition enterprise --sub "Example Ltd" --projects 25 --agents 200 --exp 2027-12-31
 //
 // The private key never goes in this repository. Keep it in a password
 // manager or a secrets store; whoever holds it can issue licences.
@@ -53,7 +53,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     console.log('Paste this public key into VENDOR_PUBLIC_KEY in packages/core/src/edition.js:\n')
     console.log(publicKey)
   } else if (cmd === 'sign') {
-    if (!a.key || !a.edition) { console.error('usage: license.mjs sign --key <private.pem> --edition pro|enterprise [--sub name] [--projects n|unlimited] [--agents n|unlimited] [--features a,b] [--exp YYYY-MM-DD]'); process.exit(2) }
+    if (!a.key || !a.edition) { console.error('usage: license.mjs sign --key <private.pem> --edition enterprise [--sub name] [--projects n|unlimited] [--agents n|unlimited] [--features a,b] [--exp YYYY-MM-DD]'); process.exit(2) }
     if (a.projects === undefined || a.agents === undefined) { console.error('--projects and --agents are required (a number or "unlimited"): a key never lifts a cap by omission'); process.exit(2) }
     const claims = { edition: a.edition, sub: a.sub === true ? undefined : a.sub, projects: limit(a.projects), agents: limit(a.agents) }
     if (a.features && a.features !== true) claims.features = String(a.features).split(',').map(s => s.trim()).filter(Boolean)

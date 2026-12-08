@@ -22,10 +22,12 @@ export const VENDOR_PUBLIC_KEY = null
 /** Caps of the free edition. `null` means no cap. */
 export const COMMUNITY = Object.freeze({ projects: 3, agents: 10 })
 
-/** Known editions and the features each one unlocks. A key may add features. */
+/**
+ * The two editions: Community (free, no key) and Enterprise (a key). A key sets
+ * its own caps and may add features.
+ */
 export const EDITIONS = Object.freeze({
   community: { label: 'Community', features: [] },
-  pro: { label: 'Pro', features: [] },
   enterprise: { label: 'Enterprise', features: ['sso', 'custom_roles', 'audit_export'] },
 })
 
