@@ -17,7 +17,8 @@ Las pantallas que llegaron en la 1.2.0 (roles, exportación de la auditoría, la
 pestaña de auditoría del cliente) se tomaron en una instalación **sin clave Enterprise**, en modo
 offline. Muestran el estado Community tal como es: los roles personalizados son solo de lectura, con un
 aviso, y la exportación responde que la función es de la edición Enterprise. El
-[Tutorial 5](tutorials/05-enterprise.md) muestra qué cambia con una clave.
+[Tutorial 5](tutorials/05-enterprise.md) muestra qué cambia con una clave. Las imágenes de *Con una clave Enterprise* se tomaron en otra
+instalación, iniciada con una clave de demostración para un licenciatario inventado.
 
 Studio está en `http://127.0.0.1:8787/press/studio/` en tu computadora, o en
 `https://<tu-dominio>/press/studio/` cuando está publicado en internet. El selector de idioma en la
@@ -38,6 +39,10 @@ pantalla de acceso y en la barra lateral cambia entre Português, English y Espa
 ## Entrar
 
 ![Pantalla de acceso de Studio](../images/studio/es/login.webp)
+
+Con una clave Enterprise:
+
+![Pantalla de acceso con el botón de SSO (clave Enterprise)](../images/studio/es/login-ee.webp)
 
 Entra con tu correo y contraseña. El primer administrador sale de `PRESS_ADMIN_EMAIL` y
 `PRESS_ADMIN_PASSWORD` en el archivo `.env`. Un administrador crea a las demás personas en **Usuarios**.
@@ -235,6 +240,10 @@ Cambiar el valor por defecto no cambia a los clientes que ya decidieron.
 
 ![La tarjeta del plugin de SSO con la etiqueta Enterprise](../images/studio/es/global-plugins-sso.webp)
 
+Con una clave Enterprise:
+
+![La tarjeta del plugin de SSO con los ajustes guardados (clave Enterprise)](../images/studio/es/global-plugins-sso-ee.webp)
+
 Un plugin que depende de una función de pago lleva la etiqueta **Enterprise**. Sin la función, la
 tarjeta dice *requiere la edición Enterprise* y el selector de estado queda desactivado. En la imagen es
 `sso_oidc`, porque la instalación no tiene clave.
@@ -250,6 +259,10 @@ offline ninguno tiene clave y las respuestas citan la base de conocimiento.
 ## Licencia y edición
 
 ![Licencia y edición](../images/studio/es/global-license.webp)
+
+Con una clave Enterprise:
+
+![Licencia y edición con una clave Enterprise](../images/studio/es/global-license-ee.webp)
 
 La edición (Community, sin clave), el uso de proyectos y agentes frente a sus límites, y las funciones
 que habilita (por ejemplo *Inicio de sesión único (SSO)*, *Roles personalizados* y *Exportación de la
@@ -270,6 +283,10 @@ auditor). Crea un usuario, envía un enlace de invitación o define una contrase
 
 ![La pantalla Roles](../images/studio/es/global-roles.webp)
 
+Con una clave Enterprise:
+
+![La pantalla Roles con un rol personalizado en edición (clave Enterprise)](../images/studio/es/global-roles-ee.webp)
+
 Qué puede hacer cada persona: los roles de la red y los roles de cliente que ya vienen, con sus
 permisos, y debajo los *Roles personalizados*. Los roles personalizados son una función Enterprise. Sin
 la clave, la pantalla muestra el aviso *Los roles personalizados son de la edición Enterprise* y la
@@ -281,6 +298,10 @@ lo asignas a personas en **Usuarios** o en la pestaña **Personas** de un client
 ## Auditoría
 
 ![El registro de auditoría](../images/studio/es/global-audit.webp)
+
+Con una clave Enterprise:
+
+![El registro de auditoría tras una exportación CSV, con la entrada audit.export (clave Enterprise)](../images/studio/es/global-audit-ee.webp)
 
 Quién hizo qué y cuándo: accesos, publicaciones, aprobaciones, reversiones, cambios de conocimiento y
 de plugins. Los registros están encadenados y Studio verifica la cadena (*cadena íntegra*, arriba a la
@@ -302,6 +323,10 @@ por cliente en el mes, con los precios usados en el cálculo debajo de la tabla.
 ## El chat público
 
 ![La página pública del chat](../images/studio/es/chat.webp)
+
+Con una clave Enterprise:
+
+![El chat público sin la marca de la plataforma, de un cliente con hide_branding (clave Enterprise)](../images/studio/es/chat-ee.webp)
 
 Lo que ve el cliente final en `/c/<cliente>`. Su aspecto viene de **Apariencia y canales**. Cuando la
 plataforma esté publicada en internet, enlaza esta página o incrústala en un sitio con un `<iframe>`

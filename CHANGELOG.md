@@ -60,6 +60,15 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ### Changed
 
+- **Licence keys are format v2** (`apl2.`, [docs/licence-keys.md](docs/licence-keys.md)). Every key
+  carries two signatures, Ed25519 and ML-DSA-65 (a post-quantum signature, FIPS 204), and both must
+  verify where the runtime supports ML-DSA-65 (Node 24.7 or newer). `PRESS_LICENSE_REQUIRE_PQ=1`
+  refuses a key on a runtime without it. The public keys are a keyring, `VENDOR_KEYS`, with a
+  `kid` for each key pair; `REVOKED_KIDS` and `REVOKED_LICENCES` refuse a key pair or a licence id.
+  The keyring ships empty until the maintainers publish their keys, so until then every key is
+  refused. Keys in the v1 format are refused. The key-issuing script is removed from this repository:
+  keys are issued with the maintainers' private tooling, and this repository holds only the verifier
+  and the public keys.
 - **Two editions: Community (free) and Enterprise.** The `pro` edition is gone; a key with
   `"edition": "pro"` is refused and the installation runs as Community. No Pro key was ever
   issued. [docs/editions.md](docs/editions.md) lists what Enterprise includes, and

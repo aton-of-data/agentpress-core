@@ -6,14 +6,16 @@ vence. A edição Enterprise roda o mesmo código da Community. A chave liga os 
 
 Outros idiomas: [English](../../tutorials/05-enterprise.md) · [Español](../../es/tutorials/05-enterprise.md)
 
-O que foi conferido quando esta página foi escrita, numa instalação limpa, sem chave, em modo offline:
-as telas do Studio nas imagens e cada resposta de `curl` citada abaixo que diz `Community`, `402` ou
-`422`. O que não foi conferido: uma chave assinada, porque a chave pública do fornecedor ainda não está
-definida neste repositório (`VENDOR_PUBLIC_KEY` em `packages/core/src/edition.js`), então nenhuma chave
-pode ser instalada aqui hoje; e os dois provedores de identidade. Os passos dos provedores vêm do
+O que foi conferido quando esta página foi escrita: numa instalação limpa, sem chave, em modo offline,
+as telas Community e cada resposta de `curl` citada abaixo que diz `Community`, `402` ou `422`. Em
+outra instalação iniciada com uma chave de demonstração para um licenciado inventado (Example Ltd),
+as imagens em *Com uma chave Enterprise*. Essa chave de demonstração não serve para você. Enquanto os
+mantenedores não publicarem as chaves deles numa versão (o chaveiro do fornecedor,
+[licence-keys.md](../../licence-keys.md)), a versão recusa toda chave e roda como Community. O que não foi conferido: os
+dois provedores de identidade, e um login por um deles. Os passos dos provedores vêm do
 código do plugin e da documentação deles, e os consoles mudam de nome de vez em quando. Se a sua tela
 for diferente, siga a documentação atual do provedor e mantenha os valores desta página. As imagens
-mostram o estado Community, como ele é.
+com *chave Enterprise* mostram uma instalação licenciada. As outras mostram o estado Community, como ele é.
 
 A referência de tudo isto é [enterprise.md](../enterprise.md). Esta página é o passo a passo.
 
@@ -31,7 +33,7 @@ A referência de tudo isto é [enterprise.md](../enterprise.md). Esta página é
   local; para o SSO você precisa de um endereço HTTPS público (
   [Tutorial 4](../../tutorials/04-deploy-docker.md), em inglês, e [deployment.md](../../deployment.md)).
   Node `^22.19` ou `>=24`, pnpm 12 e Postgres com pgvector, como no Tutorial 1.
-- Uma chave Enterprise: um texto que começa com `apl1.`. O preço é negociado com cada cliente. Para
+- Uma chave Enterprise: um texto que começa com `apl2.`. O preço é negociado com cada cliente. Para
   pedir, abra uma issue no GitHub com o título "enterprise", sem dados privados, como diz o
   [SUPPORT.md](../../../SUPPORT.md). Um mantenedor responde e leva a conversa para um canal privado.
 - Um administrador do Studio (administrador da plataforma). Todos os comandos abaixo usam um token:
@@ -71,6 +73,10 @@ O `usage` é o seu e vai ser diferente. No Studio, abra *Configuração da rede 
 
 ![Licença e edição sem chave](../../images/studio/pt-BR/global-license.webp)
 
+Com uma chave Enterprise:
+
+![Licença e edição com uma chave Enterprise](../../images/studio/pt-BR/global-license-ee.webp)
+
 O primeiro cartão tem a edição, o uso de projetos e agentes diante dos limites, e cada recurso como
 *incluído* ou *não incluído*. A caixa da chave fica abaixo dele. Os outros cartões desta tela não fazem
 parte deste tutorial. Nesta imagem a instalação está com 3 de 3 projetos, por
@@ -80,13 +86,13 @@ isso a visão geral também mostra um aviso de limite.
 
 Escolha um jeito.
 
-**No Studio.** Cole a chave inteira, começando com `apl1.`, em *Chave de licença* e clique em **Salvar
+**No Studio.** Cole a chave inteira, começando com `apl2.`, em *Chave de licença* e clique em **Salvar
 chave**. Vale na hora e fica salva no banco, então todas as réplicas enxergam.
 
 **No ambiente.** Coloque a chave no `.env`, ou no `environment` do serviço do app:
 
 ```text
-PRESS_LICENSE_KEY=apl1.<o resto da sua chave>
+PRESS_LICENSE_KEY=apl2.<o resto da sua chave>
 ```
 
 Depois reinicie o servidor. Uma chave em `PRESS_LICENSE_KEY` vale mais do que uma salva no Studio.
@@ -111,8 +117,8 @@ Você deve ver `"edition":"enterprise"`, o seu nome em `licensee`, a data de fim
 `"problem":null` e `features` com os recursos da chave. No Studio, o título do primeiro cartão diz
 *Enterprise* e cada recurso da sua chave mostra *incluído*.
 
-Uma chave recusada responde `422` com o motivo. Numa instalação sem a chave pública do fornecedor,
-como este repositório hoje:
+Uma chave recusada responde `422` com o motivo. Numa instalação feita sem chave do fornecedor, ou
+enquanto os mantenedores não publicaram a deles:
 
 ```text
 {"error":"esta instalação não tem chave pública para verificar licenças"}
@@ -163,6 +169,10 @@ No Studio, abra *Configuração da rede → Plugins*, ache *SSO (OpenID Connect)
 *Configuração da rede* dele. Ele fica no fim da lista. Preencha:
 
 ![O cartão do plugin de SSO, com a etiqueta Enterprise](../../images/studio/pt-BR/global-plugins-sso.webp)
+
+Com uma chave Enterprise:
+
+![O cartão do plugin de SSO com os ajustes salvos (chave Enterprise)](../../images/studio/pt-BR/global-plugins-sso-ee.webp)
 
 | Campo | Valor para o Google |
 |---|---|
@@ -262,6 +272,10 @@ Sem o recurso, a tela é só para leitura, como aqui:
 
 ![A tela Papéis sem o recurso Enterprise](../../images/studio/pt-BR/global-roles.webp)
 
+Com uma chave Enterprise:
+
+![A tela Papéis com um papel personalizado em edição (chave Enterprise)](../../images/studio/pt-BR/global-roles-ee.webp)
+
 Com o recurso:
 
 1. Clique em **Adicionar papel**.
@@ -308,6 +322,10 @@ O Studio tem duas telas com o registro: *Configuração da rede → Auditoria*, 
 *Auditoria* de cada cliente. Cada uma tem **Exportar CSV** e **Exportar JSONL**.
 
 ![A tela de auditoria com os botões de exportar, depois de um clique sem o recurso](../../images/studio/pt-BR/global-audit-export.webp)
+
+Com uma chave Enterprise:
+
+![O registro de auditoria depois de uma exportação CSV, com a entrada audit.export (chave Enterprise)](../../images/studio/pt-BR/global-audit-ee.webp)
 
 Na imagem a instalação não tem chave. O clique mostra um aviso e não baixa nada. Com o recurso, o
 navegador salva `auditoria.csv` ou `auditoria.jsonl`. A aba do próprio cliente:
@@ -374,7 +392,7 @@ Studio não pede reinício. Uma chave em `PRESS_LICENSE_KEY` pede.
 
 | Sintoma | Causa e solução |
 |---|---|
-| `esta instalação não tem chave pública para verificar licenças` | Esta versão não tem a chave pública do fornecedor, então recusa toda chave. Uma versão que traga a chave aceita a sua. |
+| `esta instalação não tem chave pública para verificar licenças` | Esta versão não tem chaves do fornecedor (um fork, ou uma versão antes de os mantenedores publicarem as deles), então recusa toda chave. Uma versão que traga o chaveiro do fornecedor aceita a sua. |
 | `assinatura da licença inválida` | O texto da chave está errado: cole de novo, inteiro, sem espaços nem quebras de linha a mais. |
 | A tela de licença ainda diz Community depois de pôr a chave no `.env` | O servidor não foi reiniciado, ou `PRESS_LICENSE_KEY` não está no ambiente do processo. No Docker, confira se `docker compose exec app printenv PRESS_LICENSE_KEY` imprime algo. |
 | `402` com `recurso da edição Enterprise (...)` | A chave não tem esse recurso, ou não há chave. O passo 3 lista os recursos. |

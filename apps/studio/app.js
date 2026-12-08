@@ -603,6 +603,9 @@ function tenantHeader(t, tab) {
     <nav class="tabs grouped">${TAB_GROUPS.map(([label, items]) => [label, items.filter(([, , p]) => can(p))]).filter(([, items]) => items.length).map(([label, items]) => `<div class="tab-group">${label ? `<span class="tab-label" ${label === 'Dados' ? 'title="Conhecimento e plugins não têm versão: salvar já muda o que os clientes recebem"' : ''}>${label}</span>` : ''}<div class="tab-row">${items.map(([k, l]) => `<a href="#/t/${esc(t.slug)}/${k}" class="${tab === k ? 'on' : ''}">${l}${tabDot(t, k)}</a>`).join('')}</div></div>`).join('')}</nav>`
 }
 
+/** A view named in the address bar: only the table's own keys, never `constructor` or `__proto__`. */
+const ownView = (table, key, fallback) => (Object.hasOwn(table, key) ? table[key] : fallback)
+
 const obsDeps = scope => ({ api, esc, when, money, num, ms, scope })
 
 async function viewTenant(slug, tab = 'resumo', sub = '') {
@@ -611,7 +614,7 @@ async function viewTenant(slug, tab = 'resumo', sub = '') {
     const out = await observabilityView({ ...obsDeps({ base: `/tenants/${t.id}/telemetry`, hash: `#/t/${t.slug}/observabilidade`, tenantName: t.name }), sub })
     return { html: tenantHeader(t, tab) + out.html, mount: out.mount }
   }
-  const body = await (TENANT_VIEWS[tab] ?? TENANT_VIEWS.resumo)(t, sub)
+  const body = await ownView(TENANT_VIEWS, tab, TENANT_VIEWS.resumo)(t, sub)
   return typeof body === 'string' ? tenantHeader(t, tab) + body : { html: tenantHeader(t, tab) + body.html, mount: body.mount }
 }
 
@@ -1945,7 +1948,7 @@ const GLOBAL_VIEWS = {
     const c = l.checkin ?? { enabled: false, mode: 'off' }
     state.update = c.updateAvailable ? c : null
     const stateText = c.mode === 'print' ? 'só mostra no registro, não envia' : c.enabled ? 'ligado' : 'desligado'
-    return `<div class="head"><div><h1>Licença e edição</h1><div class="sub">Sem chave, esta instalação roda como Community.</div></div></div>
+    return `<div class="head"><div><h1>Licença e edição</h1>${l.edition === 'community' ? '<div class="sub">Sem chave, esta instalação roda como Community.</div>' : l.licensee ? `<div class="sub">Edição ${esc(l.label)}, licenciada para ${esc(l.licensee)}.</div>` : `<div class="sub">Edição ${esc(l.label)}.</div>`}</div></div>
       <div class="cols-2"><div class="card stack"><h2>${esc(l.label)}</h2>
         ${l.licensee ? `<div class="sub">${esc(`Licenciado: ${l.licensee}`)}</div>` : ''}
         ${l.expires ? `<div class="sub">${esc(`Validade: ${l.expires}`)}${l.grace ? ' <span class="pill warn">em período de tolerância</span>' : ''}</div>` : ''}
@@ -1962,7 +1965,7 @@ const GLOBAL_VIEWS = {
         ${c.last ? `<div class="sub">${esc(`Último envio: ${c.last}`)}</div>` : ''}
         <div class="sub">Como desligar: defina PRESS_TELEMETRY=off no ambiente e reinicie. Detalhes em docs/telemetry.md.</div></div>
       ${edit ? `<form class="card stack" data-form="glicense"><h2>Chave de licença</h2>
-        <label class="field">Chave de licença<textarea name="key" rows="4" placeholder="apl1.…" autocomplete="off" spellcheck="false"></textarea></label>
+        <label class="field">Chave de licença<textarea name="key" rows="4" placeholder="apl2.…" autocomplete="off" spellcheck="false"></textarea></label>
         <div class="row"><button class="primary">Salvar chave</button><button type="button" class="ghost danger" data-act="license-remove">Remover chave</button></div></form>` : ''}</div>`
   },
 
@@ -2084,7 +2087,7 @@ async function render() {
     root.innerHTML = shell('<div class="empty">carregando…</div>')
     const out = r.kind === 't' ? await viewTenant(r.a, r.b, r.c)
       : r.kind === 'g' && r.a === 'observabilidade' ? await observabilityView({ ...obsDeps({ base: '/global/telemetry', hash: '#/g/observabilidade', global: true, tenants: state.tenants, canConfig: canGlobal('policy.global.edit') }), sub: [r.b, r.c].filter(Boolean).join('/') })
-      : r.kind === 'g' ? await (GLOBAL_VIEWS[r.a] ?? viewHome)() : await viewHome()
+      : r.kind === 'g' ? await ownView(GLOBAL_VIEWS, r.a, viewHome)() : await viewHome()
     $('#main').innerHTML = typeof out === 'string' ? out : out.html
     if (typeof out === 'object') out.mount?.($('#main'))
   } catch (e) {

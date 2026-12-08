@@ -12,7 +12,16 @@
 //     node scripts/docs-screenshots.mjs --url http://127.0.0.1:8790 --seed
 //
 // Options: --url (default http://127.0.0.1:8790), --out (default docs/images/studio), --langs
-// (default en,pt-BR,es), --only <shot,shot>, --seed. CHROME_PATH overrides the browser.
+// (default en,pt-BR,es), --only <shot,shot>, --seed, --enterprise. CHROME_PATH overrides the browser.
+//
+// --enterprise adds the shots named `*-ee` (Enterprise state). Start that server with a demo key in
+// PRESS_LICENSE_KEY. The demo key comes from the maintainers' private tooling, is passed only through
+// the server's environment, and is never written to a file. Its public key must be in the keyring
+// (`VENDOR_KEYS`, docs/licence-keys.md) of that server. Before the shots, set the sso_oidc plugin's global settings to example values
+// (issuer https://idp.example.com, client_id agentpress-docs, client_secret example-secret) and
+// create the custom role `atendimento_senior` ("Atendimento sênior", scope tenant) in Studio or with
+// PUT /press/api/global/roles. The script itself makes one audit export and a temporary client
+// `<client>-white` (theme.hide_branding) that it deletes at the end.
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -45,6 +54,23 @@ if (!login.ok) { console.error(`sign-in failed: ${login.status}`); process.exit(
 const { token } = await login.json()
 
 if (args.seed) await seed()
+if (args.enterprise) await prepareEnterprise()
+
+/** Checks the licence, makes a real audit export and imports a temporary client without the branding. */
+async function prepareEnterprise() {
+  const lic = await api('GET', '/global/license', null, token)
+  if (lic.edition !== 'enterprise') { console.error(`--enterprise needs an Enterprise key in PRESS_LICENSE_KEY of the server (edition is ${lic.edition})`); process.exit(1) }
+  const exported = await fetch(`${base}/press/api/global/audit/export?format=csv`, { headers: { authorization: `Bearer ${token}` } })
+  if (!exported.ok) { console.error(`audit export failed: ${exported.status}`); process.exit(1) }
+  await exported.text()
+  const have = new Set((await api('GET', '/tenants', null, token)).map(t => t.slug))
+  for (const slug of new Set(Object.values(CLIENT))) {
+    if (have.has(`${slug}-white`)) continue
+    const yaml = readFileSync(`blueprints/examples/${slug}.yaml`, 'utf8').replace(/^slug: .*$/m, `slug: ${slug}-white`).replace(/^  theme:\n/m, '  theme:\n    hide_branding: true\n')
+    await api('POST', '/tenants/import', { yaml }, token)
+    console.log(`imported ${slug}-white`)
+  }
+}
 
 async function seed() {
   const have = new Set((await api('GET', '/tenants', null, token)).map?.(t => t.slug) ?? [])
@@ -154,6 +180,16 @@ const SHOTS = [
   ['global-usage', '/press/studio/#/g/uso'],
   ['chat', '/c/{c}', { signedOut: true, act: clickText(ANSWERABLE) }],
 ]
+/** Taken only with --enterprise, on a server with an Enterprise key. */
+const SHOTS_EE = [
+  ['login-ee', '/press/studio/', { signedOut: true }],
+  ['global-plugins-sso-ee', '/press/studio/#/g/plugins', { act: scrollToCard('sso_oidc'), quick: true }],
+  ['global-roles-ee', '/press/studio/#/g/papeis'],
+  ['global-license-ee', '/press/studio/#/g/licenca'],
+  ['global-audit-ee', '/press/studio/#/g/auditoria'],
+  ['chat-ee', '/c/{c}-white', { signedOut: true, act: clickText(ANSWERABLE) }],
+]
+if (args.enterprise) SHOTS.push(...SHOTS_EE)
 
 const chromePath = process.env.CHROME_PATH ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync)
 if (!chromePath) { console.error('Chrome not found: set CHROME_PATH'); process.exit(1) }
@@ -221,6 +257,9 @@ for (const lang of langs) {
     writeFileSync(join(out, lang, `${name}.webp`), Buffer.from(data, 'base64'))
     console.log(`${lang}/${name}.webp`)
   }
+}
+if (args.enterprise) {
+  for (const slug of new Set(Object.values(CLIENT))) await api('DELETE', `/tenants/${slug}-white`, null, token).catch(e => console.warn(e.message))
 }
 ws.close()
 cleanup()

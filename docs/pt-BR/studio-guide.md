@@ -15,7 +15,8 @@ As telas que chegaram na 1.2.0 (papéis, exportação da auditoria, a etiqueta E
 auditoria do cliente) foram feitas numa instalação **sem chave Enterprise**, no modo offline. Elas
 mostram o estado Community como ele é: os papéis personalizados ficam só para leitura, com um aviso, e
 a exportação responde que o recurso é da edição Enterprise. O [Tutorial 5](tutorials/05-enterprise.md)
-mostra o que muda com uma chave.
+mostra o que muda com uma chave. As imagens em *Com uma chave Enterprise* foram feitas em outra
+instalação, iniciada com uma chave de demonstração para um licenciado inventado.
 
 O Studio fica em `http://127.0.0.1:8787/press/studio/` no seu computador, ou em
 `https://<seu-domínio>/press/studio/` quando publicado na internet. O seletor de idioma na tela de
@@ -36,6 +37,10 @@ entrada e na barra lateral troca entre Português, English e Español.
 ## Entrar
 
 ![Tela de entrada do Studio](../images/studio/pt-BR/login.webp)
+
+Com uma chave Enterprise:
+
+![Tela de entrada com o botão de SSO (chave Enterprise)](../images/studio/pt-BR/login-ee.webp)
 
 Entre com seu e-mail e senha. O primeiro administrador vem de `PRESS_ADMIN_EMAIL` e
 `PRESS_ADMIN_PASSWORD` no arquivo `.env`. Um administrador cria as outras pessoas em **Usuários**. Cada
@@ -231,6 +236,10 @@ muda os clientes que já decidiram.
 
 ![O cartão do plugin de SSO com a etiqueta Enterprise](../images/studio/pt-BR/global-plugins-sso.webp)
 
+Com uma chave Enterprise:
+
+![O cartão do plugin de SSO com os ajustes salvos (chave Enterprise)](../images/studio/pt-BR/global-plugins-sso-ee.webp)
+
 Um plugin que depende de um recurso pago leva a etiqueta **Enterprise**. Sem o recurso, o cartão diz
 *requer a edição Enterprise* e o seletor de estado fica desligado. Na imagem é o `sso_oidc`, porque a
 instalação não tem chave.
@@ -246,6 +255,10 @@ respostas citam a base de conhecimento.
 ## Licença e edição
 
 ![Licença e edição](../images/studio/pt-BR/global-license.webp)
+
+Com uma chave Enterprise:
+
+![Licença e edição com uma chave Enterprise](../images/studio/pt-BR/global-license-ee.webp)
 
 A edição (Community, sem chave), o uso de projetos e agentes diante dos limites, e os recursos que ela
 libera (por exemplo *Login único (SSO)*, *Papéis personalizados* e *Exportação da auditoria*, cada um
@@ -266,6 +279,10 @@ auditor). Crie um usuário, envie um link de convite ou defina uma senha.
 
 ![A tela Papéis](../images/studio/pt-BR/global-roles.webp)
 
+Com uma chave Enterprise:
+
+![A tela Papéis com um papel personalizado em edição (chave Enterprise)](../images/studio/pt-BR/global-roles-ee.webp)
+
 O que cada pessoa pode fazer: os papéis da rede e os papéis de cliente que já vêm prontos, com as
 permissões de cada um, e abaixo os *Papéis personalizados*. Papéis personalizados são um recurso
 Enterprise. Sem a chave, a tela mostra o aviso *Papéis personalizados são da edição Enterprise* e a lista
@@ -277,6 +294,10 @@ o atribui a pessoas em **Usuários** ou na aba **Pessoas** de um cliente
 ## Auditoria
 
 ![O registro de auditoria](../images/studio/pt-BR/global-audit.webp)
+
+Com uma chave Enterprise:
+
+![O registro de auditoria depois de uma exportação CSV, com a entrada audit.export (chave Enterprise)](../images/studio/pt-BR/global-audit-ee.webp)
 
 Quem fez o quê e quando: entradas, publicações, aprovações, reversões, mudanças de conhecimento e de
 plugins. Os registros são encadeados, e o Studio confere a cadeia (*cadeia íntegra*, no alto à direita).
@@ -297,6 +318,10 @@ por cliente no mês, com os preços usados no cálculo abaixo da tabela.
 ## O chat público
 
 ![A página pública do chat](../images/studio/pt-BR/chat.webp)
+
+Com uma chave Enterprise:
+
+![O chat público sem a marca da plataforma, de um cliente com hide_branding (chave Enterprise)](../images/studio/pt-BR/chat-ee.webp)
 
 O que o cliente final vê em `/c/<cliente>`. O visual vem de **Aparência e canais**. Quando a plataforma
 estiver publicada na internet, coloque um link para esta página ou incorpore-a num site com um

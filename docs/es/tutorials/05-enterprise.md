@@ -7,14 +7,16 @@ funciones.
 
 Otros idiomas: [English](../../tutorials/05-enterprise.md) · [Português](../../pt-BR/tutorials/05-enterprise.md)
 
-Lo que se comprobó al escribir esta página, en una instalación limpia, sin clave, en modo offline: las
-pantallas de Studio de las imágenes y cada respuesta de `curl` citada abajo que dice `Community`, `402`
-o `422`. Lo que no se comprobó: una clave firmada, porque la clave pública del proveedor aún no está
-definida en este repositorio (`VENDOR_PUBLIC_KEY` en `packages/core/src/edition.js`), así que hoy no se
-puede instalar ninguna clave aquí; y los dos proveedores de identidad. Los pasos de los proveedores
+Lo que se comprobó al escribir esta página: en una instalación limpia, sin clave, en modo offline, las
+pantallas Community y cada respuesta de `curl` citada abajo que dice `Community`, `402` o `422`. En
+otra instalación iniciada con una clave de demostración para un licenciatario inventado (Example Ltd),
+las imágenes de *Con una clave Enterprise*. Esa clave de demostración no te sirve. Mientras los
+mantenedores no publiquen sus claves en una versión (el llavero del proveedor,
+[licence-keys.md](../../licence-keys.md)), la versión rechaza toda clave y funciona como Community. Lo que no se
+comprobó: los dos proveedores de identidad, y un acceso por uno de ellos. Los pasos de los proveedores
 salen del código del plugin y de la documentación de cada uno, y las consolas cambian de nombre de
 vez en cuando. Si tu pantalla es distinta, sigue la documentación actual del proveedor y conserva los
-valores de esta página. Las imágenes muestran el estado Community, tal como es.
+valores de esta página. Las imágenes con *clave Enterprise* muestran una instalación con licencia. Las demás muestran el estado Community, tal como es.
 
 La referencia de todo esto es [enterprise.md](../../enterprise.md), en inglés (hay una versión en
 [portugués](../../pt-BR/enterprise.md)). Esta página es el paso a paso.
@@ -33,7 +35,7 @@ La referencia de todo esto es [enterprise.md](../../enterprise.md), en inglés (
   da uno local; para el SSO necesitas una dirección HTTPS pública
   ([Tutorial 4](../../tutorials/04-deploy-docker.md), en inglés, y [deployment.md](../../deployment.md)).
   Node `^22.19` o `>=24`, pnpm 12 y Postgres con pgvector, como en el Tutorial 1.
-- Una clave Enterprise: un texto que empieza con `apl1.`. El precio se negocia con cada cliente. Para
+- Una clave Enterprise: un texto que empieza con `apl2.`. El precio se negocia con cada cliente. Para
   pedirla, abre un issue en GitHub con el título "enterprise", sin datos privados, como dice
   [SUPPORT.md](../../../SUPPORT.md). Un mantenedor responde y lleva la conversación a un canal privado.
 - Un administrador de Studio (administrador de la plataforma). Todos los comandos de abajo usan un token:
@@ -73,6 +75,10 @@ Sin clave imprime, en una línea:
 
 ![Licencia y edición sin clave](../../images/studio/es/global-license.webp)
 
+Con una clave Enterprise:
+
+![Licencia y edición con una clave Enterprise](../../images/studio/es/global-license-ee.webp)
+
 La primera tarjeta tiene la edición, el uso de proyectos y agentes frente a los límites, y cada función
 como *incluida* o *no incluida*. El cuadro de la clave está debajo. Las otras tarjetas de esta pantalla
 no forman parte de este tutorial. En esta imagen la instalación tiene 3
@@ -82,13 +88,13 @@ de 3 proyectos, por eso la visión general también muestra un aviso de límite.
 
 Elige una forma.
 
-**En Studio.** Pega la clave completa, que empieza con `apl1.`, en *Clave de licencia* y haz clic en
+**En Studio.** Pega la clave completa, que empieza con `apl2.`, en *Clave de licencia* y haz clic en
 **Guardar clave**. Vale al instante y queda guardada en la base, así que todas las réplicas la ven.
 
 **En el entorno.** Pon la clave en `.env`, o en el `environment` del servicio de la app:
 
 ```text
-PRESS_LICENSE_KEY=apl1.<el resto de tu clave>
+PRESS_LICENSE_KEY=apl2.<el resto de tu clave>
 ```
 
 Luego reinicia el servidor. Una clave en `PRESS_LICENSE_KEY` vale más que una guardada en Studio.
@@ -113,8 +119,8 @@ Debes ver `"edition":"enterprise"`, tu nombre en `licensee`, la fecha de fin en 
 `"problem":null` y `features` con las funciones de la clave. En Studio, el título de la primera tarjeta
 dice *Enterprise* y cada función de tu clave muestra *incluida*.
 
-Una clave rechazada responde `422` con el motivo. En una instalación sin la clave pública del
-proveedor, como este repositorio hoy:
+Una clave rechazada responde `422` con el motivo. En una instalación hecha sin clave del proveedor, o
+mientras los mantenedores no publicaron la suya:
 
 ```text
 {"error":"esta instalação não tem chave pública para verificar licenças"}
@@ -165,6 +171,10 @@ En Studio, abre *Configuración de la red → Plugins*, busca *SSO (OpenID Conne
 *Configuración de la red*. Está al final de la lista. Complétala:
 
 ![La tarjeta del plugin de SSO, con la etiqueta Enterprise](../../images/studio/es/global-plugins-sso.webp)
+
+Con una clave Enterprise:
+
+![La tarjeta del plugin de SSO con los ajustes guardados (clave Enterprise)](../../images/studio/es/global-plugins-sso-ee.webp)
 
 | Campo | Valor para Google |
 |---|---|
@@ -266,6 +276,10 @@ listados. Sin la función, la pantalla es solo de lectura, como aquí:
 
 ![La pantalla Roles sin la función Enterprise](../../images/studio/es/global-roles.webp)
 
+Con una clave Enterprise:
+
+![La pantalla Roles con un rol personalizado en edición (clave Enterprise)](../../images/studio/es/global-roles-ee.webp)
+
 Con la función:
 
 1. Haz clic en **Añadir rol**.
@@ -313,6 +327,10 @@ plataforma, y la pestaña *Auditoría* de cada cliente. Cada una tiene **Exporta
 JSONL**.
 
 ![La pantalla de auditoría con los botones de exportar, tras un clic sin la función](../../images/studio/es/global-audit-export.webp)
+
+Con una clave Enterprise:
+
+![El registro de auditoría tras una exportación CSV, con la entrada audit.export (clave Enterprise)](../../images/studio/es/global-audit-ee.webp)
 
 En la imagen la instalación no tiene clave. El clic muestra un aviso y no descarga nada. Con la
 función, el navegador guarda `auditoria.csv` o `auditoria.jsonl`. La pestaña del propio cliente:
@@ -381,7 +399,7 @@ guardada en Studio no pide reinicio. Una clave en `PRESS_LICENSE_KEY` sí.
 
 | Síntoma | Causa y solución |
 |---|---|
-| `esta instalação não tem chave pública para verificar licenças` | Esta versión no tiene la clave pública del proveedor, así que rechaza toda clave. Una versión que traiga la clave acepta la tuya. |
+| `esta instalação não tem chave pública para verificar licenças` | Esta versión no tiene claves del proveedor (un fork, o una versión anterior a que los mantenedores publiquen las suyas), así que rechaza toda clave. Una versión que traiga el llavero del proveedor acepta la tuya. |
 | `assinatura da licença inválida` | El texto de la clave está mal: pégalo de nuevo, completo, sin espacios ni saltos de línea de más. |
 | La pantalla de licencia sigue diciendo Community tras poner la clave en `.env` | El servidor no se reinició, o `PRESS_LICENSE_KEY` no está en el entorno del proceso. En Docker, comprueba que `docker compose exec app printenv PRESS_LICENSE_KEY` imprima algo. |
 | `402` con `recurso da edição Enterprise (...)` | La clave no tiene esa función, o no hay clave. El paso 3 lista las funciones. |

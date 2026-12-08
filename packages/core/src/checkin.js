@@ -31,10 +31,34 @@ export function checkinMode(env = process.env) {
   return t === 'print' ? 'print' : 'on'
 }
 
-/** First 16 hex chars of sha256 of the key's signature part. Never the key. */
+/** First 16 hex chars of sha256 of `kid:jti` from the key's payload. Stable per licence, never the key. */
 export function keyId(key) {
   const parts = String(key ?? '').trim().split('.')
-  return parts.length === 3 && parts[2] ? createHash('sha256').update(parts[2]).digest('hex').slice(0, 16) : null
+  if (parts.length !== 4 || parts[0] !== 'apl2') return null
+  try {
+    const { kid, jti } = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'))
+    return typeof kid === 'string' && typeof jti === 'string' && kid && jti ? createHash('sha256').update(`${kid}:${jti}`).digest('hex').slice(0, 16) : null
+  } catch { return null }
+}
+
+const SAFE_ID = /^[a-z0-9_]{1,40}$/
+const SAFE_VERSION = /^\d{1,9}\.\d{1,9}\.\d{1,9}(?:-[0-9A-Za-z.-]{1,32})?$/
+const count = n => (Number.isSafeInteger(n) && n >= 0 ? n : 0)
+const safeVersion = v => (typeof v === 'string' && SAFE_VERSION.test(v) ? v : 'unknown')
+
+/**
+ * Where a check-in may go: `https`, or plain `http` only to this machine, with no credentials in the
+ * address. Anything else gives null and nothing is sent.
+ * @param {unknown} raw
+ * @returns {string | null}
+ */
+export function checkinTarget(raw) {
+  let u
+  try { u = new URL(String(raw ?? '').trim()) } catch { return null }
+  if (u.username || u.password || u.hash) return null
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)
+  if (u.protocol === 'https:' || (u.protocol === 'http:' && local)) return u.href
+  return null
 }
 
 const hostRuntime = env => (env.VERCEL ? 'vercel' : existsSync('/.dockerenv') ? 'docker' : 'node')
@@ -50,13 +74,13 @@ export function buildPayload({ edition, usage, instance, key = null, ee = [], en
   return {
     v: 1,
     instance,
-    version: PLATFORM_VERSION,
+    version: safeVersion(PLATFORM_VERSION),
     edition: enterprise ? 'enterprise' : 'community',
     keyId: enterprise ? keyId(key) : null,
-    licensee: enterprise ? edition.licensee ?? null : null,
-    features: [...(edition?.features ?? [])],
-    ee: [...ee],
-    usage: { projects: usage.projects, agents: usage.agents },
+    licensee: enterprise && typeof edition.licensee === 'string' ? edition.licensee.slice(0, 200) : null,
+    features: [...(edition?.features ?? [])].filter(f => typeof f === 'string' && SAFE_ID.test(f)),
+    ee: [...ee].filter(f => typeof f === 'string' && SAFE_ID.test(f)),
+    usage: { projects: count(usage.projects), agents: count(usage.agents) },
     limits,
     atCap: (limits.projects !== null && usage.projects >= limits.projects) || (limits.agents !== null && usage.agents >= limits.agents),
     runtime: hostRuntime(env),
@@ -81,8 +105,10 @@ export function readAnswer(data) {
  *   fetchFn?: typeof fetch, now?: () => number, url?: string }} opts
  */
 export function createCheckin({ store, registry, logger, env = process.env, fetchFn = globalThis.fetch, now = Date.now, url }) {
-  const mode = checkinMode(env)
-  const target = url ?? env.PRESS_CHECKIN_URL ?? DEFAULT_CHECKIN_URL
+  const wanted = String(url ?? env.PRESS_CHECKIN_URL ?? '').trim() || DEFAULT_CHECKIN_URL
+  const target = checkinTarget(wanted)
+  if (!target && checkinMode(env) !== 'off') logger?.warn?.('press: PRESS_CHECKIN_URL must be an https address (http only for localhost) without credentials: the check-in is off')
+  const mode = target ? checkinMode(env) : 'off'
   let timer
   let printed = false
   let busy = false
@@ -122,8 +148,8 @@ export function createCheckin({ store, registry, logger, env = process.env, fetc
       // Claim the slot first: another replica, or a retry after a failure, waits for the next day.
       await store.setSetting('checkin_last', new Date(now()).toISOString())
       const res = await fetchFn(target, {
-        method: 'POST', body, signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: { 'content-type': 'application/json', 'user-agent': `agentpress/${PLATFORM_VERSION}` },
+        method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS),
+        headers: { 'content-type': 'application/json', 'user-agent': `agentpress/${safeVersion(PLATFORM_VERSION)}` },
       })
       if (!res.ok) { logger?.debug?.('press: check-in answered %s', res.status); return true }
       const answer = readAnswer(JSON.parse((await res.text()).slice(0, 4096)))

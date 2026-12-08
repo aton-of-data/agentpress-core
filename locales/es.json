@@ -2656,7 +2656,7 @@
  "Projetos:": "Proyectos:",
  "Validade:": "Vigencia:",
  "atingido (": "alcanzado (",
- "apl1.…": "apl1.…",
+ "apl2.…": "apl2.…",
  ", que um papel de cliente não pode ter": ", que un rol de cliente no puede tener",
  ": a permissão * é exclusiva do administrador da plataforma": ": el permiso * es exclusivo del administrador de la plataforma",
  ": escopo precisa ser global ou tenant": ": el ámbito debe ser global o tenant",
@@ -2771,5 +2771,9 @@
  "últimas 6 horas": "últimas 6 horas",
  "últimas 24 horas": "últimas 24 horas",
  "últimos 7 dias": "últimos 7 días",
- "últimos 30 dias": "últimos 30 días"
+ "últimos 30 dias": "últimos 30 días",
+ "Edição {0}, licenciada para {1}.": "Edición {0}, con licencia para {1}.",
+ "Edição {0}.": "Edición {0}.",
+ "Edição": "Edición",
+ ", licenciada para": ", con licencia para"
 }

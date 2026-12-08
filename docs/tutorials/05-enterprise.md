@@ -6,14 +6,15 @@ code as Community. The key switches on the features.
 
 Other languages: [Português](../pt-BR/tutorials/05-enterprise.md) · [Español](../es/tutorials/05-enterprise.md)
 
-What was checked when this page was written, on a clean installation with no key, in offline mode:
-the Studio screens in the pictures, and every `curl` answer quoted below that says `Community` or
-`402` or `422`. What was not checked: a signed key, because the vendor public key is not set in this
-repository yet (`VENDOR_PUBLIC_KEY` in `packages/core/src/edition.js`), so no key can be installed here
-today; and the two identity providers. The provider steps come from the plugin code and the providers'
+What was checked when this page was written: on a clean installation with no key, in offline mode,
+the Community screens and every `curl` answer quoted below that says `Community`, `402` or `422`. On
+another installation started with a demo key for a made-up licensee (Example Ltd), the pictures
+under *With an Enterprise key*. That demo key is not one you can use. Until the maintainers publish
+their keys in a release (the vendor keyring, [licence-keys.md](../licence-keys.md)), a release refuses every key and
+runs as Community. What was not checked: the two identity providers, and a sign-in through one. The provider steps come from the plugin code and the providers'
 own documentation, and their consoles change names from time to time. Where a screen of yours differs,
-trust the provider's current documentation and keep the values this page gives. The pictures show the
-Community state, as it is.
+trust the provider's current documentation and keep the values this page gives. The pictures marked
+*Enterprise key* show a licensed installation. The others show the Community state, as it is.
 
 The reference for everything here is [enterprise.md](../enterprise.md). This page is the walk-through.
 
@@ -30,7 +31,7 @@ The reference for everything here is [enterprise.md](../enterprise.md). This pag
 - AgentPress running and reachable by the people who will sign in. Tutorial 1 gives a local one;
   for SSO you need a public HTTPS address ([Tutorial 4](04-deploy-docker.md), [deployment.md](../deployment.md)).
   Node `^22.19` or `>=24`, pnpm 12 and Postgres with pgvector, as in [Tutorial 1](01-first-run.md).
-- An Enterprise key: a text that starts with `apl1.`. Prices are negotiated with each customer.
+- An Enterprise key: a text that starts with `apl2.`. Prices are negotiated with each customer.
   To ask, open a GitHub issue titled "enterprise" with no private details, as
   [SUPPORT.md](../../SUPPORT.md) says. A maintainer replies and moves the talk to a private channel.
   [How to buy](../enterprise.md#how-to-buy) lists the steps.
@@ -71,6 +72,10 @@ Without a key it prints, on one line:
 
 ![Licence and edition without a key](../images/studio/en/global-license.webp)
 
+With an Enterprise key:
+
+![Licence and edition with an Enterprise key](../images/studio/en/global-license-ee.webp)
+
 The first card has the edition, the use of projects and agents against the caps, and each feature
 as *included* or *not included*. The box for the key is below it. Other cards on this screen are not
 part of this tutorial. In this picture the installation
@@ -80,13 +85,13 @@ has 3 of 3 projects, which is why the overview also shows a cap notice.
 
 Pick one way.
 
-**In Studio.** Paste the whole key, starting with `apl1.`, into *Licence key* and click **Save key**
+**In Studio.** Paste the whole key, starting with `apl2.`, into *Licence key* and click **Save key**
 (*Salvar chave*). It takes effect at once and is saved in the database, so every replica sees it.
 
 **In the environment.** Add the key to `.env`, or to the `environment` of the app service:
 
 ```text
-PRESS_LICENSE_KEY=apl1.<the rest of your key>
+PRESS_LICENSE_KEY=apl2.<the rest of your key>
 ```
 
 Then restart the server. A key in `PRESS_LICENSE_KEY` wins over one saved in Studio. **Remove key**
@@ -112,7 +117,7 @@ You should see `"edition":"enterprise"`, your name as `licensee`, the end date a
 reads *Enterprise*, and each feature of your key shows *included*.
 
 A key that is refused answers `422` with the reason in Portuguese, the source language of the
-platform. On an installation whose vendor public key is not set, as this repository is today:
+platform. On an installation built without a vendor key, or while the maintainers have not published theirs:
 
 ```text
 {"error":"esta instalação não tem chave pública para verificar licenças"}
@@ -161,6 +166,10 @@ In Studio, open *Network configuration → Plugins*, find *SSO (OpenID Connect)*
 *Network configuration* section. It sits at the bottom of the list. Fill it:
 
 ![The SSO plugin card, with the Enterprise tag](../images/studio/en/global-plugins-sso.webp)
+
+With an Enterprise key:
+
+![The SSO plugin card with the settings saved (Enterprise key)](../images/studio/en/global-plugins-sso-ee.webp)
 
 | Field | Value for Google |
 |---|---|
@@ -256,6 +265,10 @@ are listed. Without the feature the screen is read-only, as here:
 
 ![The Roles screen without the Enterprise feature](../images/studio/en/global-roles.webp)
 
+With an Enterprise key:
+
+![The Roles screen with a custom role being edited (Enterprise key)](../images/studio/en/global-roles-ee.webp)
+
 With the feature:
 
 1. Click **Add role** (*Adicionar papel*).
@@ -302,6 +315,10 @@ Studio has two screens with the log: *Network configuration → Audit* for the w
 tab *Audit* of each client. Each has **Export CSV** and **Export JSONL**.
 
 ![The audit screen with the export buttons, after a click without the feature](../images/studio/en/global-audit-export.webp)
+
+With an Enterprise key:
+
+![The audit log after a CSV export, with the audit.export entry (Enterprise key)](../images/studio/en/global-audit-ee.webp)
 
 In the picture the installation has no key. The click shows a notice and downloads nothing. With the
 feature, the browser saves `auditoria.csv` or `auditoria.jsonl`. The client's own tab:
@@ -366,7 +383,7 @@ for a key saved in Studio. A key in `PRESS_LICENSE_KEY` needs a restart.
 
 | Symptom | Cause and fix |
 |---|---|
-| `esta instalação não tem chave pública para verificar licenças` | This build has no vendor public key, so it refuses every key. A release that ships the key accepts yours. |
+| `esta instalação não tem chave pública para verificar licenças` | This build has no vendor keys (a fork, or a release before the maintainers publish theirs), so it refuses every key. A release that carries the vendor keyring accepts yours. |
 | `assinatura da licença inválida` | The key text is wrong: paste it again, whole, with no spaces or line breaks added. |
 | The licence screen still says Community after a key in `.env` | The server was not restarted, or `PRESS_LICENSE_KEY` is not in the environment of the process. In Docker, check `docker compose exec app printenv PRESS_LICENSE_KEY` prints something. |
 | `402` with `recurso da edição Enterprise (...)` | The key lacks that feature, or no key is installed. Step 3 lists the features. |

@@ -1,11 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createCheckin, checkinMode, buildPayload, readAnswer, keyId } from '../packages/core/src/checkin.js'
+import { createCheckin, checkinMode, checkinTarget, buildPayload, readAnswer, keyId } from '../packages/core/src/checkin.js'
 import { readLicense } from '../packages/core/src/edition.js'
 import { PLATFORM_VERSION } from '../packages/core/src/product.js'
 import { isNewer } from '../packages/core/src/semver.js'
 import { startApp } from './helpers.mjs'
 
+const fakeKey = (kid, jti, extra) => `apl2.${Buffer.from(JSON.stringify({ kid, jti, extra })).toString('base64url')}.sig.sig`
 const KEYS = ['v', 'instance', 'version', 'edition', 'keyId', 'licensee', 'features', 'ee', 'usage', 'limits', 'atCap', 'runtime', 'node', 'os']
 const DAY = 86_400_000
 
@@ -56,11 +57,13 @@ test('payload has exactly the documented fields and no tenant or user strings', 
 
 test('atCap, keyId and licensee for an enterprise key', () => {
   const ed = { ...readLicense(null), edition: 'enterprise', licensee: 'Example Ltd', projects: 2, agents: null, features: ['sso'] }
-  const p = buildPayload({ edition: ed, usage: { projects: 2, agents: 1 }, instance: 'i'.repeat(36), key: 'apl1.body.SIGNATUREPART' })
+  const p = buildPayload({ edition: ed, usage: { projects: 2, agents: 1 }, instance: 'i'.repeat(36), key: fakeKey('k1', 'J'.repeat(22)) })
   assert.equal(p.atCap, true)
   assert.equal(p.licensee, 'Example Ltd')
   assert.match(p.keyId, /^[0-9a-f]{16}$/)
-  assert.equal(p.keyId, keyId('apl1.other.SIGNATUREPART'), 'only the signature part counts')
+  assert.equal(p.keyId, keyId(fakeKey('k1', 'J'.repeat(22), 'other')), 'only kid and jti count')
+  assert.notEqual(p.keyId, keyId(fakeKey('k1', 'K'.repeat(22))))
+  assert.equal(keyId('apl1.a.b'), null)
   assert.ok(!JSON.stringify(p).includes('SIGNATUREPART'))
   assert.equal(p.limits.agents, null)
   assert.equal(keyId('nope'), null)
@@ -137,6 +140,36 @@ test('bad answers are ignored; failures never throw', async () => {
   assert.equal(readAnswer({ latest: '1.2.3', url: 'javascript:alert(1)' }).url, null)
   assert.equal(readAnswer({ latest: '1.2.3', url: 'https://example.test/' + 'a'.repeat(400) }).url, null)
   assert.equal(readAnswer({ latest: '1.2.3', notice: 'x'.repeat(999) }).notice.length, 300)
+})
+
+test('PRESS_CHECKIN_URL: https, or http to this machine only, never credentials; otherwise nothing is sent', async () => {
+  for (const ok of ['https://own.example.test/checkin', 'http://localhost:8790/c', 'http://127.0.0.1/c', 'http://[::1]:9/c']) assert.ok(checkinTarget(ok), ok)
+  for (const bad of ['http://own.example.test/checkin', 'https://user:pw@own.example.test/c', 'https://u@own.example.test/', 'ftp://own.example.test/', 'http://localhost.evil.test/', 'file:///etc/passwd', 'not a url', 'https://own.example.test/#x']) assert.equal(checkinTarget(bad), null, bad)
+  const warns = []
+  const bad = mk({ env: { PRESS_CHECKIN_URL: 'http://own.example.test/checkin' }, logger: { warn: (...a) => warns.push(a.join(' ')) } })
+  assert.equal(bad.c.status().enabled, false)
+  assert.equal(await bad.c.tick(), false)
+  assert.equal(bad.calls.length, 0)
+  assert.equal(bad.store.m.size, 0)
+  assert.equal(warns.length, 1)
+  assert.ok(!warns[0].includes('own.example.test'), 'the address is not logged')
+  const own = mk({ env: { PRESS_CHECKIN_URL: 'https://own.example.test/checkin' } })
+  await own.c.tick()
+  assert.equal(own.calls[0].url, 'https://own.example.test/checkin')
+  const blank = mk({ env: { PRESS_CHECKIN_URL: '  ' } })
+  await blank.c.tick()
+  assert.equal(blank.calls[0].url, 'https://agentpress.com.br/press/v1/checkin')
+})
+
+test('payload fields are sanitised: odd ids, long names and bad counts never pass', () => {
+  const ed = { ...readLicense(null), edition: 'enterprise', licensee: 'L'.repeat(900), features: ['sso', '../etc/passwd', 'ok_1', 7] }
+  const p = buildPayload({ edition: ed, usage: { projects: -1, agents: 1.5 }, instance: 'i'.repeat(36), key: 'a.b.c', ee: ['sso_oidc', 'C:\\secret dir', 'x'.repeat(80)] })
+  assert.equal(p.licensee.length, 200)
+  assert.deepEqual(p.features, ['sso', 'ok_1'])
+  assert.deepEqual(p.ee, ['sso_oidc'])
+  assert.deepEqual(p.usage, { projects: 0, agents: 0 })
+  assert.match(p.version, /^\d+\.\d+\.\d+/)
+  assert.deepEqual(Object.keys(p), KEYS)
 })
 
 test('status shows a newer version only', async () => {

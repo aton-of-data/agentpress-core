@@ -14,7 +14,9 @@ names, e-mails and phone numbers are made up. They are regenerated for each rele
 The screens added in 1.2.0 (roles, audit export, the Enterprise tag, the client's audit tab) were
 taken on an installation with **no Enterprise key**, in offline mode. They show the Community state as
 it is: custom roles are read-only with a notice, and an export answers that the feature needs the
-Enterprise edition. [Tutorial 5](tutorials/05-enterprise.md) shows what changes with a key.
+Enterprise edition. The pictures under *With an Enterprise key* were taken on another installation
+started with a demo key for a made-up licensee. [Tutorial 5](tutorials/05-enterprise.md) shows what
+changes with a key.
 
 Studio is at `http://127.0.0.1:8787/press/studio/` on your computer, or `https://<your-domain>/press/studio/`
 when deployed. The language selector on the sign-in screen and in the sidebar switches between
@@ -35,6 +37,10 @@ Português, English and Español.
 ## Sign in
 
 ![Studio sign-in screen](images/studio/en/login.webp)
+
+With an Enterprise key:
+
+![Sign-in screen with the SSO button (Enterprise key)](images/studio/en/login-ee.webp)
 
 Sign in with your e-mail and password. The first administrator comes from `PRESS_ADMIN_EMAIL` and
 `PRESS_ADMIN_PASSWORD` in `.env`. An administrator creates the other people in **Users**. Everyone
@@ -225,6 +231,10 @@ default does not change clients that already decided.
 
 ![The SSO plugin card with the Enterprise tag](images/studio/en/global-plugins-sso.webp)
 
+With an Enterprise key:
+
+![The SSO plugin card with the settings saved (Enterprise key)](images/studio/en/global-plugins-sso-ee.webp)
+
 A plugin that needs a paid feature carries an **Enterprise** tag. Without the feature its card says
 *requires the Enterprise edition* and its state selector is disabled. In the picture that is
 `sso_oidc`, because the installation has no key. The card text is in Portuguese in every language: the
@@ -242,10 +252,14 @@ has a key and the answers quote the knowledge base.
 
 ![Licence and edition](images/studio/en/global-license.webp)
 
+With an Enterprise key:
+
+![Licence and edition with an Enterprise key](images/studio/en/global-license-ee.webp)
+
 The edition (Community without a key), the use of projects and agents against its caps, and the
 features it unlocks (for example *Single sign-on*, *Custom roles* and *Audit export*, each
 *included* or *not included*). An administrator pastes a key in the key box and clicks **Save key**. A key that
-fails shows the reason: for example, without the vendor public key every key is refused. **Remove
+fails shows the reason: for example, while the vendor keys are not published every key is refused, and a key signed by anyone else is refused as an invalid signature. **Remove
 key** returns to Community. A key set in `PRESS_LICENSE_KEY` wins over the one saved here. See
 [editions.md](editions.md) and [Tutorial 5](tutorials/05-enterprise.md#2-install-the-key).
 
@@ -260,6 +274,10 @@ Create a user, send an invitation link, or set a password.
 
 ![The Roles screen](images/studio/en/global-roles.webp)
 
+With an Enterprise key:
+
+![The Roles screen with a custom role being edited (Enterprise key)](images/studio/en/global-roles-ee.webp)
+
 What each person can do: the built-in network roles and client roles with their permissions, and below
 them the *Custom roles*. Custom roles are an Enterprise feature. Without the key the screen shows the
 notice *Custom roles are part of the Enterprise edition* and the list is read-only, as in the picture.
@@ -270,6 +288,10 @@ scope (*Client* or *Network*) and permissions, then give it to people in **Users
 ## Audit
 
 ![The audit log](images/studio/en/global-audit.webp)
+
+With an Enterprise key:
+
+![The audit log after a CSV export, with the audit.export entry (Enterprise key)](images/studio/en/global-audit-ee.webp)
 
 Who did what and when: sign-ins, publishes, approvals, rollbacks, knowledge and plugin changes. The
 records are chained, and Studio checks the chain (*chain intact* at the top right).
@@ -290,6 +312,10 @@ this month, with the prices used in the calculation below the table.
 ## The public chat
 
 ![The public chat page](images/studio/en/chat.webp)
+
+With an Enterprise key:
+
+![The public chat without the platform's branding, from a client with hide_branding (Enterprise key)](images/studio/en/chat-ee.webp)
 
 What customers see at `/c/<client>`. Its look comes from **Appearance and channels**. Once the
 platform is deployed, link to this page or embed it in a website with an `<iframe>`

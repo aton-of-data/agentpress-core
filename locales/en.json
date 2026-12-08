@@ -2670,7 +2670,7 @@
  "Projetos:": "Projects:",
  "Validade:": "Valid until:",
  "atingido (": "reached (",
- "apl1.…": "apl1.…",
+ "apl2.…": "apl2.…",
  ", que um papel de cliente não pode ter": ", which a client role cannot have",
  ": a permissão * é exclusiva do administrador da plataforma": ": the * permission is reserved for the platform administrator",
  ": escopo precisa ser global ou tenant": ": scope must be global or tenant",
@@ -2785,5 +2785,9 @@
  "últimas 6 horas": "last 6 hours",
  "últimas 24 horas": "last 24 hours",
  "últimos 7 dias": "last 7 days",
- "últimos 30 dias": "last 30 days"
+ "últimos 30 dias": "last 30 days",
+ "Edição {0}, licenciada para {1}.": "{0} edition, licensed to {1}.",
+ "Edição {0}.": "{0} edition.",
+ "Edição": "Edition",
+ ", licenciada para": ", licensed to"
 }

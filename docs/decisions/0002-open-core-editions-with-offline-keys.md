@@ -1,6 +1,6 @@
 # 0002. Open-core editions with caps and offline Ed25519 keys
 
-- Status: Accepted
+- Status: Superseded by 0011
 - Date: 2026-12-07
 
 ## Context

@@ -1,14 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readLicense, projectCapacityProblem, agentCapacityProblem, hasFeature, COMMUNITY, EDITIONS, GRACE_DAYS } from '../packages/core/src/edition.js'
-import { generateKeys, signLicense } from '../scripts/license.mjs'
+import { readLicense, projectCapacityProblem, agentCapacityProblem, hasFeature, COMMUNITY, EDITIONS, GRACE_DAYS, VENDOR_KEYS, REVOKED_KIDS, REVOKED_LICENCES } from '../packages/core/src/edition.js'
 import { startApp } from './helpers.mjs'
+import { testKeyring, signTestLicence } from './helpers-licence.mjs'
 
-const { publicKey, privateKey } = generateKeys()
+const ring = testKeyring()
+const keys = ring.keys
+const signLicense = (claims, r = ring) => signTestLicence(claims, r)
 const DAY = 86_400_000
 
 test('no key is Community with its caps', () => {
-  const e = readLicense('', { publicKey })
+  const e = readLicense('', { keys })
   assert.equal(e.edition, 'community')
   assert.equal(e.projects, COMMUNITY.projects)
   assert.equal(e.agents, COMMUNITY.agents)
@@ -16,8 +18,8 @@ test('no key is Community with its caps', () => {
 })
 
 test('a signed key lifts the caps and adds features', () => {
-  const key = signLicense({ edition: 'enterprise', sub: 'Example Ltd', projects: null, agents: 500, features: ['white_label', 'BAD FEATURE'] }, privateKey)
-  const e = readLicense(key, { publicKey })
+  const key = signLicense({ sub: 'Example Ltd', projects: null, agents: 500, features: ['white_label', 'BAD FEATURE'] })
+  const e = readLicense(key, { keys })
   assert.equal(e.edition, 'enterprise')
   assert.equal(e.licensee, 'Example Ltd')
   assert.equal(e.projects, null)
@@ -28,27 +30,27 @@ test('a signed key lifts the caps and adds features', () => {
 })
 
 test('a tampered, foreign or unverifiable key falls back to Community', () => {
-  const key = signLicense({ edition: 'enterprise', projects: 50, agents: 50 }, privateKey)
-  const [p, body, sig] = key.split('.')
+  const key = signLicense({ edition: 'enterprise', projects: 50, agents: 50 })
+  const [p, body, sig, pq] = key.split('.')
   const forged = Buffer.from(Buffer.from(body, 'base64url').toString().replace('50', '99')).toString('base64url')
-  assert.equal(readLicense(`${p}.${forged}.${sig}`, { publicKey }).edition, 'community')
-  assert.match(readLicense(`${p}.${forged}.${sig}`, { publicKey }).problem, /assinatura/)
-  const other = generateKeys()
-  assert.equal(readLicense(signLicense({ edition: 'enterprise' }, other.privateKey), { publicKey }).edition, 'community')
-  assert.match(readLicense(key, { publicKey: null }).problem, /chave pública/)
-  assert.match(readLicense('not-a-key', { publicKey }).problem, /formato/)
-  assert.match(readLicense(signLicense({ edition: 'platinum' }, privateKey), { publicKey }).problem, /edição/)
-  assert.match(readLicense(signLicense({ edition: 'enterprise', projects: -1 }, privateKey), { publicKey }).problem, /limites/)
+  assert.equal(readLicense(`${p}.${forged}.${sig}.${pq}`, { keys }).edition, 'community')
+  assert.match(readLicense(`${p}.${forged}.${sig}.${pq}`, { keys }).problem, /assinatura/)
+  const other = testKeyring()
+  assert.equal(readLicense(signLicense({ edition: 'enterprise' }, other), { keys }).edition, 'community')
+  assert.match(readLicense(key, { keys: [] }).problem, /chave pública/)
+  assert.match(readLicense('not-a-key', { keys }).problem, /formato/)
+  assert.match(readLicense(signLicense({ edition: 'platinum' }), { keys }).problem, /edição/)
+  assert.match(readLicense(signLicense({ edition: 'enterprise', projects: -1 }), { keys }).problem, /limites/)
 })
 
 test('an expired key works through the grace period, then stops', () => {
   const exp = new Date('2027-01-31T23:59:59Z')
-  const key = signLicense({ edition: 'enterprise', projects: 10, agents: 10, exp: exp.toISOString() }, privateKey)
-  assert.equal(readLicense(key, { publicKey, now: exp.getTime() - DAY }).grace, false)
-  const late = readLicense(key, { publicKey, now: exp.getTime() + DAY })
+  const key = signLicense({ projects: 10, agents: 10, exp: exp.toISOString() })
+  assert.equal(readLicense(key, { keys, now: exp.getTime() - DAY }).grace, false)
+  const late = readLicense(key, { keys, now: exp.getTime() + DAY })
   assert.equal(late.edition, 'enterprise')
   assert.equal(late.grace, true)
-  const gone = readLicense(key, { publicKey, now: exp.getTime() + (GRACE_DAYS + 1) * DAY })
+  const gone = readLicense(key, { keys, now: exp.getTime() + (GRACE_DAYS + 1) * DAY })
   assert.equal(gone.edition, 'community')
   assert.match(gone.problem, /vencida/)
 })
@@ -74,7 +76,7 @@ test('capacity counts projects and agents across the installation', () => {
 test('HTTP: the edition caps new projects and agents with 402, and /meta reports usage', async () => {
   const app = await startApp()
   try {
-    app.registry.edition = readLicense('', { publicKey })
+    app.registry.edition = readLicense('', { keys })
     const meta = await app.api('GET', '/meta')
     assert.equal(meta.data.edition.edition, 'community')
     const start = meta.data.edition.usage.projects
@@ -95,8 +97,8 @@ test('HTTP: the edition caps new projects and agents with 402, and /meta reports
     const lic = await app.api('GET', '/global/license')
     assert.equal(lic.data.limits.projects, COMMUNITY.projects)
     assert.equal(lic.data.usage.projects, COMMUNITY.projects)
-    // This build ships without a vendor public key, so a key is refused, not stored.
-    const put = await app.api('PUT', '/global/license', { body: { key: signLicense({ edition: 'enterprise' }, privateKey) } })
+    // A key signed with any private key but the vendor's is refused, not stored.
+    const put = await app.api('PUT', '/global/license', { body: { key: signLicense({ edition: 'enterprise' }) } })
     assert.equal(put.status, 422)
   } finally {
     await app.close()
@@ -106,7 +108,7 @@ test('HTTP: the edition caps new projects and agents with 402, and /meta reports
 test('HTTP: a section branch cannot grow agents past the cap', async () => {
   const app = await startApp()
   try {
-    app.registry.edition = { ...readLicense('', { publicKey }), agents: 2 }
+    app.registry.edition = { ...readLicense('', { keys }), agents: 2 }
     const base = { name: 'Acme', agents: [{ slug: 'a', name: 'A' }] }
     const { data: imp } = await app.api('POST', '/tenants/import', { body: { yaml: JSON.stringify({ slug: 'cap-branch', spec: base }) } })
     const opened = (await app.api('POST', `/tenants/${imp.id}/branches`, { body: { section: 'agents' } })).data
@@ -125,13 +127,13 @@ test('HTTP: a section branch cannot grow agents past the cap', async () => {
 
 test('there are two editions: Community and Enterprise', () => {
   assert.deepEqual(Object.keys(EDITIONS), ['community', 'enterprise'])
-  const e = readLicense(signLicense({ edition: 'pro', projects: 10, agents: 10 }, privateKey), { publicKey })
+  const e = readLicense(signLicense({ edition: 'pro', projects: 10, agents: 10 }), { keys })
   assert.equal(e.edition, 'community')
   assert.match(e.problem, /edição/)
 })
 
 test('a signed key with a non-string expiry is refused, not thrown', () => {
-  const e = readLicense(signLicense({ edition: 'enterprise', exp: 1 }, privateKey), { publicKey })
+  const e = readLicense(signLicense({ edition: 'enterprise', exp: 1 }), { keys })
   assert.equal(e.edition, 'community')
   assert.match(e.problem, /validade/)
 })
@@ -144,4 +146,11 @@ test('a plugin may name a licence feature and a sign-in method; bad ones fail at
   assert.throws(() => definePressPlugin({ ...base, feature: 'SSO!' }), /feature/)
   assert.throws(() => definePressPlugin({ ...base, signIn: { ...signIn, label: '' } }), /signIn.label/)
   assert.throws(() => definePressPlugin({ ...base, signIn: { ...signIn, identify: 'no' } }), /signIn.identify/)
+})
+
+test('the shipped keyring is frozen, and a key signed by any other ring is refused', () => {
+  for (const list of [VENDOR_KEYS, REVOKED_KIDS, REVOKED_LICENCES]) { assert.ok(Array.isArray(list)); assert.ok(Object.isFrozen(list)) }
+  const e = readLicense(signLicense({ edition: 'enterprise', projects: null, agents: null }))
+  assert.equal(e.edition, 'community')
+  assert.match(e.problem, /chave pública|assinatura/)
 })
