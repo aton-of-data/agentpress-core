@@ -14,6 +14,7 @@ import { PRODUCT } from './product.js'
 import { emailThemeProblems } from './email.js'
 import { CONSTRUCT, applySection } from './releases.js'
 import { EVALS_KEY, parseEvalSuite } from './evals.js'
+import { agentCapacityProblem, projectCapacityProblem } from './edition.js'
 
 /** The blueprint format this platform writes and reads. */
 export const BLUEPRINT_FORMAT = 1
@@ -273,6 +274,8 @@ export async function importBlueprint(store, registry, source, { actor = 'system
 
   let tenant = store.getTenantBySlug(slug)
   const created = !tenant
+  const capacity = created ? projectCapacityProblem(registry.edition, store, spec) : agentCapacityProblem(registry.edition, store, tenant.id, spec)
+  if (capacity) throw Object.assign(new Error(capacity), { status: 402 })
   if (created) tenant = await store.createTenant({ slug, name: spec.name, spec: storedSpec(spec), policy: bp.policy ?? {} })
   else {
     const locked = await sectionsInReview(store, tenant.id, storedSpec(spec))

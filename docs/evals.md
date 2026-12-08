@@ -6,8 +6,7 @@ from the command line, from Studio's API, and travels inside a blueprint.
 
 A suite belongs to a client: `evals/<slug>.evals.yaml`. Generate the first one from a blueprint
 (`pnpm eval:generate`, below), review it, and commit it. A guide for the author of a plugin or a blueprint is
-[extending/evals.md](extending/evals.md). The labelled cases of the shipped scout agents are in
-[`evals/scouts.evals.yaml`](../evals/scouts.evals.yaml).
+[extending/evals.md](extending/evals.md).
 
 ## Two layers
 

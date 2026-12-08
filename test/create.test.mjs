@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { blueprintProblems, validateSpec } from '../packages/core/src/blueprints.js'
 import { loadProduct } from '../packages/core/src/product.js'
+import { nodeBin } from '../scripts/runtime.mjs'
 
 const yaml = createRequire(new URL('../packages/core/package.json', import.meta.url))('js-yaml')
 const run = (...args) => spawnSync(process.execPath, ['scripts/create.mjs', ...args], { encoding: 'utf8' })
@@ -93,7 +94,7 @@ test('create:plugin copies the template under a new id, and the architecture rul
     assert.equal(def.name, "Fidelidade d'Ouro")
     for (const t of def.tools) assert.ok(t.name.startsWith(`${id}_`), t.name)
     assert.match(run('plugin', id).stderr, /já existe/)
-    const arch = spawnSync(process.execPath, ['--test', 'test/architecture.test.mjs'], { encoding: 'utf8' })
+    const arch = spawnSync(nodeBin(), ['--test', 'test/architecture.test.mjs'], { encoding: 'utf8' })
     assert.equal(arch.status, 0, arch.stdout.slice(-1500))
   } finally { rmSync(dir, { recursive: true, force: true }) }
   assert.match(run('plugin', 'Bad-Id').stderr, /id inválido/)

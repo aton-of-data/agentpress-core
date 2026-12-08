@@ -1,6 +1,7 @@
 name: release
-# Push a tag `vX.Y.Z` that matches package.json and has a section in CHANGELOG.md.
+# Push a tag `vX.Y.Z` that matches package.json and cli/package.json and has a section in CHANGELOG.md.
 # The tests run first. The npm publish waits for approval in the protected `npm` environment.
+# The `docker` job pushes ghcr.io/<owner>/<repo>:X.Y.Z, and `latest` for a version without a prerelease suffix.
 on:
   push:
     tags: ['v*']
@@ -39,9 +40,11 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#v}"
-          if [ "$(node -p "require('./package.json').version")" != "$version" ]; then
-            echo "Tag $TAG does not match the version in package.json" >&2; exit 1
-          fi
+          for f in package.json cli/package.json; do
+            if [ "$(node -p "require('./$f').version")" != "$version" ]; then
+              echo "Tag $TAG does not match the version in $f" >&2; exit 1
+            fi
+          done
           if ! grep -q "^## \[$version\]" CHANGELOG.md; then
             echo "CHANGELOG.md has no section for $version" >&2; exit 1
           fi
@@ -64,9 +67,44 @@ jobs:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
       - name: Publish
+        # The root package is private. The published package is the CLI in cli/, whose prepack
+        # stages the template from this checkout.
+        working-directory: cli
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write          # push to ghcr.io
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
 
   github-release:
     needs: publish

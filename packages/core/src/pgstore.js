@@ -39,6 +39,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { hashToken } from './tokens.js'
 import { leadKey, REMOVED } from './leads.js'
 import { utcStamp } from './time.js'
+import { runMigrations, readSchemaVersion } from './migrations.js'
+import { PLATFORM_VERSION } from './product.js'
 
 /** NOTIFY channel for cached writes; payloads carry the schema, so stores in other schemas ignore them. */
 const CACHE_CHANNEL = 'press_cache'
@@ -233,14 +235,16 @@ async function typesFor() {
 export class PgStore {
   /** @param {{ pool: import('pg').Pool, logger?: any }} o */
   /**
-   * @param {{ pool: import('pg').Pool, logger?: any, listen?: boolean, listenUrl?: string, resyncMs?: number }} o
+   * @param {{ pool: import('pg').Pool, logger?: any, listen?: boolean, listenUrl?: string, resyncMs?: number, migrations?: import('./migrations.js').Migration[] }} o
    *   `listen`: follow other replicas' cached writes (production). `listenUrl`:
    *   a DIRECT connection for LISTEN when `pool` goes through a transaction
    *   pooler (PgBouncer / Neon pooled URLs drop LISTEN).
    */
-  constructor({ pool, logger, listen = false, listenUrl, resyncMs }) {
+  constructor({ pool, logger, listen = false, listenUrl, resyncMs, migrations }) {
     resyncMs ??= 5 * 60_000
     this.kind = 'postgres'
+    /** Only tests pass a list; the default is MIGRATIONS. */
+    this.migrations = migrations
     this.pool = pool
     this.logger = logger
     /** Who sent a notification: a replica ignores its own. */
@@ -262,8 +266,7 @@ export class PgStore {
   init() {
     this.ready ??= (async () => {
       this.types = await typesFor()
-      await this.pool.query(DDL)
-      await this.#migrateReleases()
+      await this.#migrate()
       for (const r of (await this.pool.query('SELECT key, value FROM press_settings')).rows) this.settings.set(r.key, json(r.value, undefined))
       for (const r of (await this.pool.query('SELECT * FROM press_tenants')).rows) this.tenants.set(r.id, this.#tenant(r))
       for (const r of (await this.pool.query('SELECT * FROM press_plugin_global')).rows) this.pluginGlobal.set(r.plugin_id, { allowed: r.allowed, settings: json(r.settings, {}) })
@@ -406,18 +409,23 @@ export class PgStore {
   /** Health: whether this replica is following the others. */
   syncStatus() { return { listen: this.sync.listen, connected: this.sync.connected, resyncMs: this.sync.resyncMs } }
 
-  async #migrateReleases() {
+  async #migrate() {
     const client = await this.pool.connect()
+    const q = async (text, values = []) => (await client.query({ text, values, types: this.types })).rows
     try {
       await client.query('BEGIN')
-      await client.query("SELECT pg_advisory_xact_lock(hashtext('press_release_migration'))")
-      const has = await client.query("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'press_tenant_versions' AND column_name = 'status'")
-      if (!has.rowCount) await client.query(RELEASE_COLUMNS)
+      await runMigrations(q, { platformVersion: PLATFORM_VERSION, migrations: this.migrations, ctx: { ddl: DDL, releases: RELEASE_COLUMNS } })
       await client.query('COMMIT')
     } catch (e) {
       await client.query('ROLLBACK').catch(() => {})
       throw e
     } finally { client.release() }
+  }
+
+  /** The schema version recorded in the database. */
+  async schemaVersion() {
+    await this.init()
+    return readSchemaVersion(async (text, values = []) => (await this.pool.query({ text, values, types: this.types })).rows)
   }
 
   async #q(text, values = []) {

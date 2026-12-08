@@ -22,5 +22,27 @@ services:
       timeout: 3s
       retries: 30
 
+  # `docker compose --profile app up --build` builds the Dockerfile and runs it on this Postgres.
+  # `docker compose up -d postgres` does not start it. Put provider keys in .env.
+  app:
+    profiles: [app]
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://press:press@postgres:5432/press
+    ports:
+      - "8787:8787"
+    volumes:
+      - app_data:/app/data
+      - app_storages:/app/storages
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   pg_data:
+  app_data:
+  app_storages:

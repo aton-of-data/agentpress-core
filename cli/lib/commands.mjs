@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { PLATFORM, VERSION, loadCreate } from './platform.mjs'
-import { doctor, printDoctor } from './doctor.mjs'
+import { doctor, nodeBin, printDoctor } from './doctor.mjs'
 import { PROVIDERS, effectiveEnv, listBlueprints, listPlugins, providersSet, readProduct } from './project.mjs'
 import { toCliError } from './new.mjs'
 import { CliError, out, say, usageError, warn } from './ui.mjs'
@@ -133,7 +133,7 @@ export async function checkCmd({ root }) {
     ...listPlugins(root).flatMap(id => readdirSync(join(root, 'plugins', id)).filter(f => /\.m?js$/.test(f)).map(f => join('plugins', id, f))),
     'plugins/_template/index.js'].filter(f => existsSync(join(root, f)))
   const bad = []
-  for (const f of files) { const r = spawnSync(process.execPath, ['--check', f], { cwd: root, encoding: 'utf8' }); if (r.status !== 0) bad.push(`${f}: ${(r.stderr.split('\n').find(l => /Error/.test(l)) ?? '').trim()}`) }
+  for (const f of files) { const r = spawnSync(nodeBin(), ['--check', f], { cwd: root, encoding: 'utf8' }); if (r.status !== 0) bad.push(`${f}: ${(r.stderr.split('\n').find(l => /Error/.test(l)) ?? '').trim()}`) }
   mark(!bad.length, `syntax of ${files.length} files`, bad.join('\n        '))
   const product = readProduct(root)
   mark(!product.problems.length, 'config/product.yaml', product.problems.join('; '))

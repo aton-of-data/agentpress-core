@@ -7,6 +7,8 @@ export default definePressPlugin({
   name: 'Meu plugin',
   description: 'Uma frase que o dono do cliente lê em Studio → Plugins.',
   version: '0.1.0',
+  // The platform versions this plugin supports; the core skips it on any other (docs/plugins.md).
+  requires: '^1.0.0',
   category: 'utilidades',
   // Declare only what you use; Studio shows these to whoever enables the plugin.
   permissions: ['network:api.example.com'],

@@ -22,7 +22,7 @@ Read first:
 1. AGENTS.md
 2. docs/extending/evals.md and docs/evals.md (every key, the gates, the runner)
 3. {{blueprint}} (the agents, tools and rules being tested)
-4. evals/scouts.evals.yaml for the style of labelled cases
+4. blueprints/examples/*.yaml and evals/*.evals.yaml, if any, for the style of cases
 
 Start from the generator: pnpm eval:generate {{blueprint}} > evals/{{slug}}.evals.yaml. Then review and extend.
 

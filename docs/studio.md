@@ -176,6 +176,21 @@ from cache) and cost for the current month. When a client reaches its monthly bu
 the bot answers a fixed message without calling the model until the month turns or the
 budget is raised in **Política**.
 
+## Licence and edition
+
+**Configuração da rede → Licença e edição** (`#/g/licenca`) shows the edition, the licensee,
+the expiry date (and "em período de tolerância" after it), the problem with the key if there
+is one, two meters (projects and agents, "sem limite" when the edition has no cap) and the
+features the edition unlocks. Everyone with network access can read it.
+
+With `policy.global.edit` you can paste a key and **Salvar chave**, or **Remover chave**
+(asks first). Without a key the installation runs as Community. See
+[editions.md](editions.md) for the caps and the key format.
+
+When a create or save is refused for going past a cap (HTTP 402), the toast shows the server
+message followed by "veja Licença e edição". On **Visão geral**, a notice appears next to
+**Novo cliente** when the project cap is reached.
+
 ## Emergency stop
 
 Pausing a client (header → Pausar) stops its channels. For the whole platform, an

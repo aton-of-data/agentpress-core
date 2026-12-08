@@ -39,6 +39,38 @@ jobs:
       - name: Example plugins (their own tests, no database)
         run: if [ -d examples/plugins ]; then node --test examples/plugins/*/test.mjs; fi
 
+  # Experimental and allowed to fail: Bun cannot boot the harness today (docs/bun.md).
+  # The job shows how far it gets; it never blocks a merge.
+  bun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: press, POSTGRES_PASSWORD: press, POSTGRES_DB: press_test }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U press" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://press:press@localhost:5432/press_test
+      # Node-only subcommands (--check, --test) still need a Node binary.
+      PRESS_NODE_BIN: node
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: pnpm }
+      - uses: oven-sh/setup-bun@v2
+      - run: pnpm install --frozen-lockfile
+      - run: bun --version
+      - run: bun scripts/test.mjs
+      - name: Boot smoke test (the harness reads the config, no server)
+        env:
+          DSH_HOME: ${{ github.workspace }}
+          DATABASE_URL: postgresql://press:press@localhost:5432/press_test
+        run: bun node_modules/@deepseek-ai/dsh/lib/bin.js --profile press --dump-config
+
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -59,5 +91,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
-      # What `npm publish` would upload, without uploading it.
+      # What `npm publish` would upload, without uploading it. The published package is cli/
+      # (the root package is private); prepack stages the template from the repository.
       - run: npm pack --dry-run
+        working-directory: cli
+      - name: Root and CLI versions match
+        run: test "$(node -p "require('./package.json').version")" = "$(node -p "require('./cli/package.json').version")"
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # Builds the production image; release.yml pushes it on a tag.
+      - run: docker build -t agentpress:ci .

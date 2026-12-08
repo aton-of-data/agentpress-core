@@ -22,7 +22,7 @@ Node's `fetch`, `fs` and `child_process` directly. The SDK permissions (`network
 that goes through the SDK context (`ctx.fetch`, `ctx.kv`, `ctx.press.*`, hooks), which
 protects against mistakes, not against a hostile plugin.
 
-Treat installing a plugin like installing a WordPress plugin: review the source, pin
+Treat installing a plugin like installing any third-party code: review the source, pin
 the version, and allow it globally only after review (Studio → Plugins). A third-party
 marketplace needs process isolation (a worker or a separate service per plugin), which
 the core does not provide today.

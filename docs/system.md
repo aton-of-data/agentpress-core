@@ -106,6 +106,21 @@ Every client row carries `tenant_id`. Knowledge queries filter on it inside SQL.
 
 Still per process: the session roster, per-conversation locks, rate limits, and the WhatsApp dedupe set.
 
+## Schema and migrations
+
+The schema has a version. `press_schema_migrations` holds one row per applied migration (`version`, `name`, `applied_at`, `platform_version`). `packages/core/src/migrations.js` lists them in `MIGRATIONS`. Version 1 is the baseline: the schema as it was before versioning. `store.schemaVersion()` returns the recorded number.
+
+On start, the store runs every migration the database has not seen, in order, in one transaction under an advisory lock. Replicas that boot together apply each migration once. A failed migration rolls back and the platform does not start.
+
+To add one:
+
+- Append `{ version, name, up }` to `MIGRATIONS`, one number above the last.
+- Never edit a released migration. Fix it with a new one.
+- Write it so a repeat run does no harm (`IF NOT EXISTS`, a guarded backfill).
+- Test it in `test/migrations.test.mjs`: the store takes a `migrations` option for a custom list.
+
+If the database is at a higher version than the code knows, the platform refuses to start: `database schema is at version N, this platform knows up to M: upgrade the platform, do not downgrade`. Roll back by restoring a backup, not by running an older release. Take a backup before every upgrade (see [deployment](deployment.md#backups)).
+
 ## Deploy
 
 ```mermaid

@@ -12,7 +12,7 @@ agent in production. The rules that keep the platform stable are in [stability.m
 | `apps/studio/`, `apps/web/` | platform | do not change; set the look with the theme |
 | `profiles/press/` | platform | do not change |
 | `scripts/`, `test/`, `bench/` | platform | do not change; run them |
-| `evals/run.mjs`, `evals/scouts.mjs`, `config/providers.yaml` | platform | do not change; `config/providers.yaml` declares the providers and models |
+| `evals/run.mjs`, `evals/retrieval.mjs`, `config/providers.yaml` | platform | do not change; `config/providers.yaml` declares the providers and models |
 | `plugins/<shipped id>/` | platform | enable and configure; do not change |
 | `plugins/<your id>/` | you | write |
 | `config/product.yaml` | you | product identity: `name`, `home`, `service`, `language` |
@@ -202,7 +202,7 @@ Releases list every change in [CHANGELOG.md](../CHANGELOG.md). To update:
 1. Read the CHANGELOG from your version to the new one. Read **Upgrading** first.
 2. Copy the platform paths from the new release: `packages/core/`, `apps/studio/`, `apps/web/`,
    `profiles/press/`, `scripts/`, `test/`, `bench/`, `docs/`, `config/providers.yaml`,
-   `evals/run.mjs`, `evals/scouts.mjs`, and the shipped plugin folders you did not change. Keep your
+   `evals/run.mjs`, `evals/retrieval.mjs`, and the shipped plugin folders you did not change. Keep your
    own folders.
 3. Merge `package.json` scripts and dependencies by hand. Keep your own scripts.
 4. `pnpm install --frozen-lockfile`, then:

@@ -9,6 +9,7 @@ import { readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isBun } from './runtime.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const url = process.env.TEST_DATABASE_URL || 'postgresql://press:press@localhost:5432/press_test'
@@ -38,7 +39,8 @@ await db.query('CREATE EXTENSION IF NOT EXISTS vector')
 await db.end()
 
 const files = readdirSync(join(root, 'test')).filter(f => f.endsWith('.test.mjs')).map(f => join('test', f))
-const r = spawnSync(process.execPath, ['--test', ...process.argv.slice(2), ...files], {
+// Bun maps node:test onto `bun test`; Node keeps its own runner.
+const r = spawnSync(process.execPath, [isBun ? 'test' : '--test', ...process.argv.slice(2), ...files], {
   cwd: root, stdio: 'inherit',
   // The built-in embedding model is not downloaded by the suite (lexical unless a test injects an embedder).
   env: { EMBED_PROVIDER: 'off', ...process.env, TEST_DATABASE_URL: url, PRESS_TEST_DATABASE_URL: process.env.PRESS_TEST_DATABASE_URL || url },

@@ -109,13 +109,13 @@ test('content_guard masks the platform\'s internal routes and leaves ordinary li
     assert.doesNotMatch(outbound(leak, ctx) ?? leak, /\/press\/|\/c\/|vercel/, leak)
   }
   assert.match(outbound('The admin is at /press/studio/ for you.', ctx), /\[internal address\]/)
-  for (const ok of ['https://loja.com.br/c/sapatos', 'chat web/WhatsApp, alfa/beta e e/ou', 'https://empresa.com/press/releases', 'https://wordpress.com/press-kit']) assert.equal(outbound(ok, ctx), undefined, ok)
+  for (const ok of ['https://loja.com.br/c/sapatos', 'chat web/WhatsApp, alfa/beta e e/ou', 'https://empresa.com/press/releases', 'https://example.com/press-kit']) assert.equal(outbound(ok, ctx), undefined, ok)
 })
 
 // ── lead_capture ────────────────────────────────────────────────────────────
 
 test('lead_capture validates e-mail and phone, strips markup, registers once per conversation', async () => {
-  assert.equal(normalizeEmail(' Kali@Agencia.com.br '), 'kali@agencia.com.br')
+  assert.equal(normalizeEmail(' Ana@Example.com '), 'ana@example.com')
   for (const bad of ['ana-arroba-empresa', 'a@b', 'a b@c.com', '<x>@y.com', '']) assert.equal(normalizeEmail(bad), undefined, bad)
   assert.equal(normalizePhone('(11) 99999-0001'), '11999990001')
   assert.equal(normalizePhone('+55 11 99999-0001'), '+5511999990001')

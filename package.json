@@ -1,6 +1,15 @@
 {
   "name": "agentpress-dsh",
   "private": true,
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aton-of-data/agentpress-core.git"
+  },
+  "homepage": "https://github.com/aton-of-data/agentpress-core#readme",
+  "bugs": {
+    "url": "https://github.com/aton-of-data/agentpress-core/issues"
+  },
   "version": "1.0.0",
   "type": "module",
   "description": "AgentPress: multi-client AI customer-service agents on the DeepSeek Harness, any model provider",
@@ -9,12 +18,14 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "dev:bun": "bun scripts/dev.mjs --runtime=bun",
     "start": "node scripts/dev.mjs --prod",
     "demo": "node scripts/dev.mjs",
     "offline": "node scripts/dev.mjs --offline",
     "providers": "node scripts/providers.mjs",
     "dump-config": "node scripts/dev.mjs --prod --dump-config",
     "test": "node scripts/test.mjs",
+    "test:bun": "bun scripts/test.mjs",
     "check": "for f in packages/core/src/*.js packages/core/src/*.cjs plugins/*/*.js apps/*/*.js scripts/*.mjs scripts/vercel/*.mjs evals/*.mjs; do node --check \"$f\" || exit 1; done; node scripts/i18n.mjs --check",
     "i18n": "node scripts/i18n.mjs",
     "bench": "node bench/run.mjs",

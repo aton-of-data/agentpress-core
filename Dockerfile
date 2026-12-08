@@ -1,0 +1,24 @@
+# Production image. Postgres is not part of it: set DATABASE_URL to your own.
+#   docker build -t agentpress .
+#   docker run --env-file .env -p 8787:8787 -v agentpress_data:/app/data -v agentpress_storages:/app/storages agentpress
+# The harness refuses to bind 0.0.0.0, so the start command binds the container's own address
+# unless PRESS_HOST is set.
+FROM node:22-bookworm-slim AS build
+RUN corepack enable
+WORKDIR /app
+COPY . .
+RUN pnpm install --frozen-lockfile --prod
+
+FROM node:22-bookworm-slim
+ENV NODE_ENV=production \
+    DSH_HOME=/app \
+    PRESS_PORT=8787
+WORKDIR /app
+COPY --from=build --chown=node:node /app /app
+RUN mkdir -p /app/data /app/storages /app/logs && chown node:node /app /app/data /app/storages /app/logs
+USER node
+VOLUME ["/app/data", "/app/storages"]
+EXPOSE 8787
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD ["node", "-e", "const ip=Object.values(require('os').networkInterfaces()).flat().find(i=>i.family==='IPv4'&&!i.internal)?.address;fetch('http://'+(process.env.PRESS_HOST||ip)+':'+(process.env.PRESS_PORT||8787)+'/press/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+CMD ["sh", "-c", "export PRESS_HOST=${PRESS_HOST:-$(node -p \"Object.values(require('os').networkInterfaces()).flat().find(i=>i.family==='IPv4'&&!i.internal).address\")}; exec node_modules/.bin/dsh --profile press"]

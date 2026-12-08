@@ -30,18 +30,18 @@ test('a quote must be something the lead typed, not our own words quoted back', 
   assert.ok(saidByLead('Bora!', ['Oi Ada.\nBora!']))
 })
 
-const BIG = { cnpj: '33000167000101', name: 'PETROLEO BRASILEIRO S A PETROBRAS', trade: 'PETROBRAS - EDISE', active: true, status: 'ATIVA', size: 'DEMAIS', simples: false, capital: 2e11, activity: '', place: 'RIO/RJ' }
+const BIG = { cnpj: '12345678000195', name: 'ZEFIRO ENERGIA S A', trade: 'ZEFIRO - EDISE', active: true, status: 'ATIVA', size: 'DEMAIS', simples: false, capital: 2e11, activity: '', place: 'RIO/RJ' }
 const LIMITS = { minScore: 75, minConfidence: 80, minCapital: 1e6 }
-const READY = { profile: { ...FULL, company: 'Petrobras', cnpj: BIG.cnpj, volume: '9 mil', role: 'CIO' }, intent: 'implement', intentQuote: 'quero', company: BIG, senders: ['ana@petrobras.com.br'] }
+const READY = { profile: { ...FULL, company: 'Zefiro', cnpj: BIG.cnpj, volume: '9 mil', role: 'CIO' }, intent: 'implement', intentQuote: 'quero', company: BIG, senders: ['ana@zefiro.com.br'] }
 
 test('only a large company, proven by its own mailbox, reaches the calendar', () => {
   assert.deepEqual([routeOf(READY, LIMITS).route, routeOf(READY, LIMITS).confidence], ['call', 100])
   const route = patch => routeOf({ ...READY, ...patch }, LIMITS).route
   assert.equal(route({ intent: 'interested' }), 'discover')
-  assert.equal(route({ profile: { ...FULL, company: 'Petrobras' } }), 'discover', 'low score')
+  assert.equal(route({ profile: { ...FULL, company: 'Zefiro' } }), 'discover', 'low score')
   assert.equal(route({ company: undefined }), 'discover', 'no CNPJ')
   // Anybody can type a public CNPJ.
-  for (const senders of [[], ['ana@gmail.com'], ['ana@petrobras-contato.com'], ['ana@petrobrasvagas.com.br'], ['ana@petrobras.com.xyz'], ['ana@petrobras.shop'], ['ana@petrobras.com.golpe.com'], ['ana@petrobras.net.br'], ['ana@golpe.com.br']]) assert.equal(route({ senders }), 'discover', String(senders))
+  for (const senders of [[], ['ana@gmail.com'], ['ana@zefiro-contato.com'], ['ana@zefirovagas.com.br'], ['ana@zefiro.com.xyz'], ['ana@zefiro.shop'], ['ana@zefiro.com.golpe.com'], ['ana@zefiro.net.br'], ['ana@golpe.com.br']]) assert.equal(route({ senders }), 'discover', String(senders))
   // Calling the company by the attacker's own domain does not help either.
   assert.equal(route({ senders: ['ana@golpe.com.br'], profile: { ...READY.profile, company: 'Golpe' } }), 'discover')
   for (const company of [{ ...BIG, size: 'MICRO EMPRESA' }, { ...BIG, capital: 1000 }, { ...BIG, simples: true }, { ...BIG, active: false }]) assert.equal(route({ company }), 'quote')
@@ -49,15 +49,15 @@ test('only a large company, proven by its own mailbox, reaches the calendar', ()
 })
 
 test('cnpj digits in both formats, and the registry answer is checked', async () => {
-  for (const ok of ['00.000.000/0001-91', '33000167000101', '12.ABC.345/01DE-35']) assert.ok(validCnpj(ok), ok)
+  for (const ok of ['00.000.000/0001-91', '11222333000181', '12.ABC.345/01DE-35']) assert.ok(validCnpj(ok), ok)
   for (const bad of ['00.000.000/0001-92', '11111111111111', '', '123']) assert.ok(!validCnpj(bad), bad)
   const answer = (status, d) => async () => ({ ok: status < 400, status, json: async () => d })
-  const got = await lookupCnpj(answer(200, { cnpj: '33000167000101', razao_social: 'X', situacao_cadastral: 2, porte: 'DEMAIS', capital_social: 5e6, qsa: [{ nome_socio: 'Fulano' }] }), '33000167000101')
+  const got = await lookupCnpj(answer(200, { cnpj: '11222333000181', razao_social: 'X', situacao_cadastral: 2, porte: 'DEMAIS', capital_social: 5e6, qsa: [{ nome_socio: 'Fulano' }] }), '11222333000181')
   assert.ok(isLarge(got, 1e6) && !JSON.stringify(got).includes('Fulano'))
-  assert.equal(await lookupCnpj(answer(404, {}), '33000167000101'), null)
-  await assert.rejects(lookupCnpj(answer(200, { cnpj: '00000000000191' }), '33000167000101'), /fora do ar/)
-  assert.ok(domainIsCompany(domainLabel('a@bb.com.br'), ['BANCO DO BRASIL SA']))
-  assert.ok(!domainIsCompany(domainLabel('a@banco.com.br'), ['BANCO DO BRASIL SA']))
+  assert.equal(await lookupCnpj(answer(404, {}), '11222333000181'), null)
+  await assert.rejects(lookupCnpj(answer(200, { cnpj: '00000000000191' }), '11222333000181'), /fora do ar/)
+  assert.ok(domainIsCompany(domainLabel('a@bq.com.br'), ['BANCO DO QUARTZO SA']))
+  assert.ok(!domainIsCompany(domainLabel('a@banco.com.br'), ['BANCO DO QUARTZO SA']))
   assert.equal(confidenceOf({}).confidence, 0)
 })
 
@@ -87,7 +87,7 @@ test('from first e-mail to a booked call, with a real calendar behind the page',
     meetings.pressPlugin.setup(ctx)
     const chat = await store.getOrCreateConversation(tenant.id, 'web', 'v1', 'Ana')
     await store.addMessage(tenant.id, chat.id, 'user', 'Tenho uma clínica e quero contratar agora')
-    const card = await store.addCard(tenant.id, { title: 'Contato: Ana', assigneeSlug: 'agenda', lane: 'doing', thread: { email: 'ana@petrobras.com.br', wake: 'first', chat: chat.id, profile: { name: 'Ana' } } })
+    const card = await store.addCard(tenant.id, { title: 'Contato: Ana', assigneeSlug: 'agenda', lane: 'doing', thread: { email: 'ana@zefiro.com.br', wake: 'first', chat: chat.id, profile: { name: 'Ana' } } })
     const mails = []
     const run = (name, args = {}) => meetings.pressPlugin.tools.find(t => t.name === name).execute(args, {
       tenant, settings, agentSlug: 'agenda', t: translator(), conversation: { channel: 'task', externalId: `card:${card.id}` },
@@ -107,7 +107,7 @@ test('from first e-mail to a booked call, with a real calendar behind the page',
     assert.match((await run('meetings_send', { intro: 'Vamos marcar?', invite_call: true })).error, /não é para este lead/)
     assert.match((await run('meetings_send', { intro: 'Veja https://x.y' })).error, /links/)
     for (const intro of ['Sai por R$ 900', 'Dou 50% de desconto', 'São 2 mil reais']) assert.match((await run('meetings_send', { intro })).error, /valores/)
-    assert.ok((await run('meetings_profile', { company: 'Petrobras', niche: 'energia', problem: 'fila', channel: 'WhatsApp', role: 'CIO', volume: '9 mil', cnpj: BIG.cnpj, intent: 'implement', intent_quote: 'quero contratar agora' })).note)
+    assert.ok((await run('meetings_profile', { company: 'Zefiro', niche: 'energia', problem: 'fila', channel: 'WhatsApp', role: 'CIO', volume: '9 mil', cnpj: BIG.cnpj, intent: 'implement', intent_quote: 'quero contratar agora' })).note)
     assert.equal((await now()).thread.company, undefined, 'a CNPJ the lead never wrote')
     assert.equal((await now()).thread.intent, undefined)
     assert.equal((await run('meetings_send', { intro: 'Oi, Ana.', subject: 'Clínica', material: 'guia' })).sent, 1)
@@ -123,11 +123,11 @@ test('from first e-mail to a booked call, with a real calendar behind the page',
 
       const reply = (id, text, extra = {}) => handleResendEvent(press, {
         tenant, settings, deliveryId: id, event: { type: 'email.received', data: { email_id: id, to: [`card-${card.id}@r.acme.com`] } },
-        fetchFn: async () => ({ ok: true, status: 200, json: async () => ({ from: 'Ana <ana@petrobras.com.br>', text, headers: {}, ...extra }) }),
+        fetchFn: async () => ({ ok: true, status: 200, json: async () => ({ from: 'Ana <ana@zefiro.com.br>', text, headers: {}, ...extra }) }),
       })
-      assert.equal(await reply('r1', 'Quero implementar sim. CNPJ 33.000.167/0001-01', { }), 200)
-      assert.equal(await reply('r2', 'sou o presidente', { from: 'ceo@bb.com.br', authentication: { dmarc: 'fail' } }), 200)
-      assert.deepEqual((await now()).thread.senders, ['ana@petrobras.com.br'], 'a forged From is not a sender')
+      assert.equal(await reply('r1', 'Quero implementar sim. CNPJ 12.345.678/0001-95', { }), 200)
+      assert.equal(await reply('r2', 'sou o presidente', { from: 'ceo@bq.com.br', authentication: { dmarc: 'fail' } }), 200)
+      assert.deepEqual((await now()).thread.senders, ['ana@zefiro.com.br'], 'a forged From is not a sender')
 
       // A person steps into the same thread: the agent stays out until it is given back.
       const conv = (await store.listConversations(tenant.id)).find(c => c.channel === 'email')
@@ -147,7 +147,7 @@ test('from first e-mail to a booked call, with a real calendar behind the page',
       assert.ok((await now()).next_run_at)
 
       await store.updateCard(tenant.id, card.id, { lane: 'doing' })
-      const ready = await run('meetings_profile', { cnpj: '33.000.167/0001-01', intent: 'implement', intent_quote: 'Quero implementar sim' })
+      const ready = await run('meetings_profile', { cnpj: '12.345.678/0001-95', intent: 'implement', intent_quote: 'Quero implementar sim' })
       assert.deepEqual([ready.route, ready.company.size, ready.company.confidence], ['call', 'large', 100])
       assert.match((await run('meetings_send', { intro: 'Oi', material: 'guia' })).error, /já foi enviado/)
       assert.equal((await run('meetings_send', { intro: 'Combinado, Ana.' })).sent, 3)

@@ -22,6 +22,7 @@ import { installHttp } from './http.js'
 import { importBlueprint, syncManagedBlueprints } from './blueprints.js'
 import { OfflineAdapter, OFFLINE_PROVIDER } from './offline.js'
 import { ConcurrencyGate } from './limits.js'
+import { readLicense } from './edition.js'
 import { setModelDefaults } from './policy.js'
 import providers from './providers.cjs'
 import { KnowledgeService, deferredBackend } from './knowledge.js'
@@ -31,7 +32,8 @@ import { pgBackendFromEnv } from './pgvector.js'
 import { closePools, databaseUrl, pgPoolFromEnv } from './db.js'
 import { createTelemetry } from './telemetry-host.js'
 import { hashPassword, passwordProblem } from './password.js'
-import { PRODUCT } from './product.js'
+import { PLATFORM_VERSION, PRODUCT } from './product.js'
+import { requiresProblem } from './semver.js'
 
 export const name = 'press-core'
 export const inject = ['webServer', 'agents', 'tools', 'llm']
@@ -119,6 +121,17 @@ export function apply(ctx, config) {
   ctx.effect(() => () => { void closePools() })
   const knowledge = new KnowledgeService({ store, registry, logger: ctx.logger, backend: deferredBackend(pgReady, { kind: 'pgvector', embedder }) })
   registry.knowledge = knowledge
+  // The edition caps projects and agents. A key in the environment wins over one saved in Studio.
+  // Read on each use, so a key saved on one replica reaches the others through the settings cache.
+  let licence = { key: undefined, edition: undefined }
+  Object.defineProperty(registry, 'edition', {
+    configurable: true,
+    get() {
+      const key = process.env.PRESS_LICENSE_KEY || store.getSetting('license_key', null) || ''
+      if (licence.key !== key) licence = { key, edition: readLicense(key) }
+      return licence.edition
+    },
+  })
   const assistant = new KnowledgeAssistant({ ctx, store, registry, runtime, knowledge })
   assistant.install()
 
@@ -162,6 +175,9 @@ export function apply(ctx, config) {
   // ── bootstrap: the first platform admin ───────────────────────────────────
   const bootstrap = async () => {
     await store.ready
+    const ed = registry.edition
+    if (ed.problem) ctx.logger?.warn?.('press: licence key ignored (%s); running as %s', ed.problem, ed.label)
+    else ctx.logger?.info?.('press: edition %s%s', ed.label, ed.grace ? ' (expired, in grace period)' : '')
     // E-mail + password admin from the environment (on-premise and Vercel): no token to
     // copy around. The password is applied while the account has none (first boot), or
     // again when PRESS_ADMIN_PASSWORD_RESET=1; afterwards it is changed in Studio.
@@ -203,9 +219,16 @@ export function apply(ctx, config) {
         try {
           const mod = await import(pathToFileURL(file).href)
           const plugin = mod.default ?? mod
+          const incompatible = requiresProblem(plugin?.pressPlugin, PLATFORM_VERSION)
+          if (incompatible) {
+            ctx.logger?.warn?.('press: plugin %s skipped: %s', entry.name, incompatible)
+            store.audit('system', 'plugin.incompatible', { detail: { plugin: entry.name, requires: plugin.pressPlugin.requires, platform: PLATFORM_VERSION } })
+            telemetry.log('error', `plugin ${entry.name} skipped: ${incompatible}`, { name: 'plugin.incompatible', pluginId: entry.name })
+            continue
+          }
           ctx.plugin(plugin, { source: dir === './plugins' ? 'builtin' : dir })
         } catch (e) {
-          // One broken plugin must not take the platform down (WordPress "recovery mode").
+          // One broken plugin must not take the platform down (recovery mode).
           ctx.logger?.warn?.('press: plugin %s failed to load: %s', entry.name, e?.stack ?? e)
           store.audit('system', 'plugin.load_failed', { detail: { plugin: entry.name, error: String(e?.message ?? e) } })
           telemetry.log('error', `plugin ${entry.name} failed to load: ${e?.message ?? e}`, { name: 'plugin.load_failed', pluginId: entry.name, attrs: { stack: String(e?.stack ?? '').slice(0, 4000) } })

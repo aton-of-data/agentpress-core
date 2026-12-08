@@ -33,6 +33,7 @@ import { cleanLead, REMOVED } from './leads.js'
 import { PLATFORM_VERSION, PRODUCT } from './product.js'
 import { ANALYTICS_STUB, discoverSite } from './site.js'
 import { acceptLocale, catalogFor, LOCALES, matchLocale, SOURCE, translateMessage } from './i18n.js'
+import { agentCapacityProblem, editionSummary, readLicense } from './edition.js'
 
 const { publicCatalog } = providers
 
@@ -268,7 +269,7 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
 
   /** Blueprint and YAML problems are the caller's input, not a server fault. */
   const blueprintOr400 = async fn => {
-    try { return await fn() } catch (e) { throw e instanceof HttpError ? e : new HttpError(400, String(e?.message ?? e).slice(0, 500)) }
+    try { return await fn() } catch (e) { throw e instanceof HttpError ? e : new HttpError(e?.status === 402 ? 402 : 400, String(e?.message ?? e).slice(0, 500)) }
   }
 
   const need = (user, perm, tenantId) => {
@@ -351,6 +352,8 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
     need(user, 'tenant.edit', t.id)
     const problems = validateSpec(spec)
     if (problems.length) throw new HttpError(422, problems.join('; '))
+    const capacity = agentCapacityProblem(registry.edition, store, t.id, spec)
+    if (capacity) throw new HttpError(402, capacity)
     // `plugins` is managed through the plugin routes, never through the draft.
     const next = storedSpec(spec)
     const current = storedSpec(t.draft)
@@ -621,6 +624,7 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       models: effectivePolicy(store.getSetting('global_policy', {}), {}).allowedModels,
       pricing: runtime.pricing(),
       providers: catalog ? publicCatalog(catalog) : { tiers: {}, providers: [] },
+      edition: registry.edition ? editionSummary(registry.edition, store) : null,
     })],
 
     // ── cross-client overview ─────────────────────────────────────────────
@@ -1538,6 +1542,20 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       for (const t of store.listTenants()) runtime.invalidate(t.id)
       audit(user, 'policy.global.update', null, body.policy)
       return next
+    }],
+    ['GET', '/global/license', async ({ user }) => {
+      need(user, 'tenant.read', '__any__')
+      return editionSummary(registry.edition ?? readLicense(null), store)
+    }],
+    // Saved in the database so it survives a restart. PRESS_LICENSE_KEY, when set, wins.
+    ['PUT', '/global/license', async ({ user, body }) => {
+      need(user, 'policy.global.edit')
+      const key = typeof body.key === 'string' ? body.key.trim().slice(0, 4096) : ''
+      const next = readLicense(key)
+      if (key && next.problem) throw new HttpError(422, next.problem)
+      await store.setSetting('license_key', key || null)
+      audit(user, 'license.update', null, { edition: next.edition, licensee: next.licensee })
+      return editionSummary(registry.edition, store)
     }],
     ['GET', '/global/plugins', async ({ user }) => {
       need(user, 'tenant.read', '__any__')

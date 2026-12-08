@@ -5,3 +5,12 @@ This product is licensed under the Apache License, Version 2.0. See the LICENSE 
 
 It runs on the DeepSeek Harness (@deepseek-ai/dsh) and other third-party packages, each under its
 own licence. Their licences are in the packages that npm and pnpm install, not in this repository.
+
+The name "AgentPress" and its logo are not licensed by Apache-2.0. See TRADEMARK.md.
+
+Two installed packages are under licences with conditions beyond Apache-2.0. Neither is modified
+or vendored here:
+- @img/sharp-libvips-* (LGPL-3.0-or-later), a dynamically loaded library of the image package
+  that @huggingface/transformers uses. The Docker image ships it unmodified; its source is at
+  https://github.com/lovell/sharp-libvips.
+- @deepseek-ai/libreoffice-kit* (MPL-2.0), pulled in by the DeepSeek Harness.

@@ -13,6 +13,7 @@ import { createRequire } from 'node:module'
 import { createConnection } from 'node:net'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { BUN_MIN, bunOk, bunVersion, isBun, serverRuntime } from './runtime.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
@@ -25,8 +26,11 @@ const c = (code, s) => (process.stdout.isTTY ? `\x1b[${code}m${s}\x1b[0m` : s)
 const say = (s = '') => console.log(s)
 
 // ── Node ────────────────────────────────────────────────────────────────────
+// Under Bun, process.versions.node is Bun's own claim, so the Bun version is checked instead.
 const [maj, min] = process.versions.node.split('.').map(Number)
-if (!(maj >= 24 || (maj === 22 && min >= 19))) {
+if (isBun) {
+  if (!bunOk(bunVersion())) { say(c(31, `Bun ${bunVersion()} is too old: this project targets Bun ${BUN_MIN}+ (docs/bun.md).`)); process.exit(1) }
+} else if (!(maj >= 24 || (maj === 22 && min >= 19))) {
   say(c(31, `Node ${process.versions.node} is too old: ${PRODUCT.name} needs 22.19+ (see .nvmrc).`))
   say('  nvm install && nvm use      # or: fnm use / volta install node@22')
   process.exit(1)
@@ -91,7 +95,17 @@ say()
 const port = env.PRESS_PORT ?? '8787'
 const host = env.PRESS_HOST ?? '127.0.0.1'
 const base = `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`
-const child = spawn(join(root, 'node_modules/.bin/dsh'), ['--profile', 'press', ...args.filter(a => !a.startsWith('--') || a === '--dump-config')], { env, stdio: ['inherit', 'pipe', 'pipe'] })
+const harnessArgs = ['--profile', 'press', ...args.filter(a => !a.startsWith('--') || a === '--dump-config')]
+let harness = [join(root, 'node_modules/.bin/dsh'), harnessArgs]
+if (serverRuntime(args, process.env) === 'bun') {
+  // The real entry of the harness package, from its own `bin`: .bin/dsh has a Node shebang.
+  const pkgDir = join(root, 'node_modules/@deepseek-ai/dsh')
+  const bin = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8')).bin
+  harness = [isBun ? process.execPath : (process.env.PRESS_BUN_BIN || 'bun'), [join(pkgDir, typeof bin === 'string' ? bin : bin.dsh), ...harnessArgs]]
+  say(c(33, '  Bun server mode is experimental: the harness uses Node internals Bun lacks, so it may not start. See docs/bun.md.'))
+}
+const child = spawn(harness[0], harness[1], { env, stdio: ['inherit', 'pipe', 'pipe'] })
+child.on('error', e => { say(c(31, `cannot start ${harness[0]}: ${e.message}`)); process.exit(1) })
 
 let announced = false
 const announce = () => {

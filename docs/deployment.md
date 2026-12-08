@@ -113,6 +113,10 @@ DELETE FROM leads WHERE conversation_id = :cid;
 DELETE FROM conversations WHERE id = :cid;   -- cascades to messages
 ```
 
+## Upgrading the platform
+
+Take a backup first. A new release applies its schema migrations when it starts. Do not run an older release on an upgraded database: it refuses to start. See [system](system.md#schema-and-migrations).
+
 ## Upgrading the harness
 
 `@deepseek-ai/dsh` is a developer preview. Pin exact versions (as `package.json` does),
@@ -127,6 +131,34 @@ Two supported paths:
   runs inside one Vercel Function with Fluid compute; everything durable in Neon Postgres.
 - **A long-running process** (on-premise, VM, container platform, Kubernetes): the systemd
   unit above, behind a TLS proxy.
+
+The server runs on Node. Bun runs the tooling but not the server yet: see [bun.md](bun.md).
+
+## Docker
+
+The `Dockerfile` builds the long-running process: Node 22, pnpm from `packageManager`,
+`pnpm install --frozen-lockfile --prod`, run as the `node` user. Postgres is not in the image.
+
+```bash
+docker build -t agentpress .
+docker run -d --name agentpress --env-file .env -p 8787:8787 \
+  -v agentpress_data:/app/data -v agentpress_storages:/app/storages agentpress
+```
+
+- `.env` must set `DATABASE_URL` (a Postgres with the `vector` extension, reachable from the
+  container) and a provider key. `.dockerignore` keeps `.env*` out of the image: pass them at run time.
+  `localhost` in `DATABASE_URL` is the container itself, not your machine.
+- The harness refuses to bind `0.0.0.0`. The start command binds the container's own IPv4
+  address. Set `PRESS_HOST` to bind another one. Publish the port with `-p`, and put a TLS proxy in front.
+- `/app/data` holds the admin token file and the embeddings model cache. `/app/storages` holds the
+  harness storage. Keep both on volumes, or a new container starts empty. Conversations are in Postgres.
+- The image health check calls `/press/health` and passes on `200` (see above).
+- Local try-out with the compose Postgres: `docker compose --profile app up --build`. It starts
+  `postgres` and `app` (port 8787, `.env` read when present, `DATABASE_URL` set to the compose
+  database). `docker compose up -d postgres` still starts only Postgres.
+
+Limits: one process per container, with the replica rules in "Running it". The compose `app`
+service is for trying the image, not for production. The image has no model key and no TLS.
 
 ## Vercel + Neon
 

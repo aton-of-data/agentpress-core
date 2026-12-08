@@ -151,7 +151,7 @@ spec:
       enabled: true
     whatsapp:
       enabled: true
-      display_number: "+55 11 97700-3030"
+      display_number: "+55 11 90000-0103"
       send_starters: true
       mark_read: true
       stop_words: [parar, sair, descadastrar, stop]
@@ -295,7 +295,7 @@ knowledge:
       (nome, loja, CNPJ fornecido depois pela equipe por e-mail).
 
       ## Atendimento humano
-      Segunda a sábado, 9h às 20h, pelo WhatsApp (11) 97700-3030 e sac@auroramoda.example.
+      Segunda a sábado, 9h às 20h, pelo WhatsApp (11) 90000-0103 e sac@auroramoda.example.
 
   - title: Cuidados com as peças
     text: |

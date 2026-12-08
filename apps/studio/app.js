@@ -36,7 +36,11 @@ async function api(method, path, body) {
   })
   if (res.status === 401) { logout(); throw new Error('sessão expirada') }
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error ?? `erro ${res.status}`)
+  if (!res.ok) {
+    const err = new Error(res.status === 402 ? `${data.error ?? 'Limite da edição atingido.'}${' — veja Licença e edição.'}` : data.error ?? `erro ${res.status}`)
+    err.status = res.status
+    throw err
+  }
   return data
 }
 
@@ -292,7 +296,7 @@ async function openCut(t, { only } = {}) {
   const outcome = () => {
     const n = keys.filter(k => picked.has(k)).length
     if (!n) return 'Nenhuma parte escolhida.'
-    const what = locked ? (p.firstRelease ? 'A primeira versão leva o cliente inteiro.' : 'Tudo o que foi salvo vai junto, como numa publicação do WordPress.') : `Só ${n === 1 ? 'a parte marcada vai' : `as ${n} partes marcadas vão`} nesta versão. As outras continuam no rascunho.`
+    const what = locked ? (p.firstRelease ? 'A primeira versão leva o cliente inteiro.' : 'Tudo o que foi salvo vai junto, numa única publicação.') : `Só ${n === 1 ? 'a parte marcada vai' : `as ${n} partes marcadas vão`} nesta versão. As outras continuam no rascunho.`
     return `${what} ${review ? `Vai para <b>aprovação</b>; depois de aprovada, entra para <b>${esc(target)}</b>.` : `Entra <b>agora</b> para <b>${esc(target)}</b>.${p.firstRelease ? '' : ' Dá para parar ou voltar em Versões.'}`}`
   }
 
@@ -457,7 +461,7 @@ function shell(content) {
   // The network (rede) has its own area: settings that span every client never
   // share a menu with the client list. Groups answer "what kind of thing is this".
   const NET = [
-    ['Configuração global', [['plugins', 'Plugins', 'tenant.read'], ['regras', 'Regras', 'tenant.read'], ['politica', 'Limites', 'tenant.read'], ['modelos', 'Modelos e provedores', 'tenant.read']]],
+    ['Configuração global', [['plugins', 'Plugins', 'tenant.read'], ['regras', 'Regras', 'tenant.read'], ['politica', 'Limites', 'tenant.read'], ['modelos', 'Modelos e provedores', 'tenant.read'], ['licenca', 'Licença e edição', 'tenant.read']]],
     ['Acessos', [['usuarios', 'Usuários', 'users.global.manage'], ['auditoria', 'Auditoria', 'audit.read']]],
     ['Monitoramento', [['uso', 'Uso e custo', 'runs.read'], ['observabilidade', 'Observabilidade', 'runs.read']]],
   ].map(([label, items]) => [label, items.filter(([, , p]) => state.me?.user?.globalRole && (p === 'tenant.read' || canGlobal(p) || state.me.user.globalRole === 'platform_admin'))])
@@ -491,9 +495,12 @@ function budgetBar(spent, budget) {
 
 async function viewHome() {
   const tenants = state.tenants
+  const ed = await api('GET', '/global/license').catch(() => null)
+  const full = ed?.limits?.projects != null && ed.usage.projects >= ed.limits.projects
   const total = tenants.reduce((a, t) => ({ runs: a.runs + t.usage.runs, cost: a.cost + t.usage.cost_usd }), { runs: 0, cost: 0 })
   return `<div class="head"><div><h1>Visão geral</h1><div class="sub">${tenants.length} clientes neste mês</div></div>
     <div class="row">${canGlobal('tenant.create') ? '<button data-act="import">Importar blueprint</button><button class="primary" data-act="new-tenant">Novo cliente</button>' : ''}</div></div>
+    ${full && canGlobal('tenant.create') ? `<div class="notice warn">${esc(`Limite de projetos da edição ${ed.label} atingido (${ed.usage.projects} de ${ed.limits.projects}).`)} ${canGlobal('policy.global.edit') ? '<a href="#/g/licenca">Licença e edição</a>' : ''}</div>` : ''}
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:20px">
       <div class="card stat"><span class="v">${num(total.runs)}</span><span class="k">mensagens respondidas no mês</span></div>
       <div class="card stat"><span class="v">${money(total.cost)}</span><span class="k">custo de modelo no mês</span></div>
@@ -905,7 +912,7 @@ const TENANT_VIEWS = {
         <div class="field">Ferramentas bloqueadas<div class="row">${allTools.map(n => `<label class="check"><input type="checkbox" name="deny" value="${esc(n)}" ${(p.deniedTools ?? []).includes(n) ? 'checked' : ''} ${dis}> <code>${esc(n)}</code></label>`).join('')}</div></div>
         <div class="field">Plugins travados<span class="help">Só o dono deste cliente (ou um admin global) pode ligar/desligar.</span><div class="row">${t.plugins.map(x => `<label class="check"><input type="checkbox" name="lock" value="${esc(x.id)}" ${(p.lockedPlugins ?? []).includes(x.id) ? 'checked' : ''} ${dis}> ${nt(x.name)}</label>`).join('')}</div></div>
         <fieldset class="field mode-pick" ${dis}><legend>Como publicar</legend>
-          <label class="mode-opt"><input type="radio" name="releaseMode" value="simple" ${e.releaseMode !== 'advanced' ? 'checked' : ''}><span><b>Simples</b><span class="help">Um botão “Publicar tudo”: cada publicação vira uma nova versão com tudo o que foi salvo, como no WordPress. Bom para quem não quer pensar em versões.</span></span></label>
+          <label class="mode-opt"><input type="radio" name="releaseMode" value="simple" ${e.releaseMode !== 'advanced' ? 'checked' : ''}><span><b>Simples</b><span class="help">Um botão “Publicar tudo”: cada publicação vira uma nova versão com tudo o que foi salvo. Bom para quem não quer pensar em versões.</span></span></label>
           <label class="mode-opt"><input type="radio" name="releaseMode" value="advanced" ${e.releaseMode === 'advanced' ? 'checked' : ''}><span><b>Avançado</b><span class="help">Você monta cada versão escolhendo as partes (Agentes, Regras, Aparência, Canais). O que fica de fora continua salvo para uma próxima versão. Bom para times que soltam mudanças em cortes.</span></span></label>
         </fieldset>
         <div class="field">Versões<span class="help">Publicar em cada aba segue isto. Com revisão, a parte espera um aprovador. A entrega entra sozinha no trilho abaixo.</span>
@@ -1862,6 +1869,23 @@ const GLOBAL_VIEWS = {
         ${edit ? '<button class="primary" style="align-self:flex-start">Salvar limites da rede</button>' : ''}</form>`
   },
 
+  async licenca() {
+    const l = await api('GET', '/global/license')
+    const edit = canGlobal('policy.global.edit')
+    const meter = (text, used, cap) => `<div class="card stat"><span class="k">${text}</span>${cap == null ? '' : budgetBar(used, cap)}</div>`
+    const capText = cap => (cap == null ? 'sem limite' : String(cap))
+    return `<div class="head"><div><h1>Licença e edição</h1><div class="sub">Sem chave, esta instalação roda como Community.</div></div></div>
+      <div class="cols-2"><div class="card stack"><h2>${esc(l.label)}</h2>
+        ${l.licensee ? `<div class="sub">${esc(`Licenciado: ${l.licensee}`)}</div>` : ''}
+        ${l.expires ? `<div class="sub">${esc(`Validade: ${l.expires}`)}${l.grace ? ' <span class="pill warn">em período de tolerância</span>' : ''}</div>` : ''}
+        ${l.problem ? `<div class="notice bad">${esc(l.problem)}</div>` : ''}
+        ${meter(`Projetos: ${l.usage.projects} de ${capText(l.limits?.projects)}`, l.usage.projects, l.limits?.projects ?? null)}${meter(`Agentes: ${l.usage.agents} de ${capText(l.limits?.agents)}`, l.usage.agents, l.limits?.agents ?? null)}
+        <div><b>Recursos</b></div>${l.features.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${l.features.map(f => `<span class="pill accent">${esc(f)}</span>`).join('')}</div>` : '<div class="sub">Nenhum recurso pago nesta edição.</div>'}</div>
+      ${edit ? `<form class="card stack" data-form="glicense"><h2>Chave de licença</h2>
+        <label class="field">Chave de licença<textarea name="key" rows="4" placeholder="apl1.…" autocomplete="off" spellcheck="false"></textarea></label>
+        <div class="row"><button class="primary">Salvar chave</button><button type="button" class="ghost danger" data-act="license-remove">Remover chave</button></div></form>` : ''}</div>`
+  },
+
   async usuarios() {
     const users = await api('GET', '/global/users')
     const roles = state.meta.globalRoles
@@ -2239,6 +2263,7 @@ document.addEventListener('click', async e => {
         await api('PUT', `/tenants/${t.id}/rollout`, { [el.dataset.track]: null })
         track('rollout_changed', { action: 'halt', lane: el.dataset.track })
         toast(`Fatia ${STAGE[el.dataset.track]} parada.`); refresh(); break
+      case 'license-remove': if (confirm('Remover a chave de licença? A instalação volta a rodar como Community.')) { await api('PUT', '/global/license', { key: '' }); state.meta = await api('GET', '/meta'); toast('Chave removida.'); refresh() } break
       case 'toggle-status': await api('POST', `/tenants/${t.id}/status`, { status: t.status === 'active' ? 'paused' : 'active' }); toast(t.status === 'active' ? 'Cliente pausado: os canais param de responder.' : 'Cliente reativado.'); refresh(); break
       case 'export': {
         const { yaml } = await api('GET', `/tenants/${t.id}/export`)
@@ -2732,6 +2757,15 @@ document.addEventListener('submit', async e => {
         }
         await api('PUT', '/global/policy', { policy })
         toast('Limites da rede salvos para todos os clientes.')
+        break
+      }
+      case 'glicense': {
+        const key = String(fd.get('key') ?? '').trim()
+        if (!key) { toast('Cole a chave de licença.', true); break }
+        await api('PUT', '/global/license', { key })
+        state.meta = await api('GET', '/meta')
+        toast('Chave de licença salva.')
+        refresh()
         break
       }
       case 'guser': { const r = await api('POST', '/global/users', { email: fd.get('email'), name: fd.get('name') || fd.get('email'), globalRole: fd.get('globalRole') || null, issueInvite: true }); showInvite(r, fd.get('name') || fd.get('email')); refresh(); break }

@@ -138,16 +138,16 @@ test('tenders: found, judged once, mailed once', async () => {
 })
 
 test('prospecting: hosts, mailboxes, robots and text', () => {
-  assert.equal(siteHost('https://www.sol.com.br/unidade'), 'sol.com.br')
-  for (const bad of ['https://instagram.com/x', 'http://10.0.0.1/', 'localhost', 'https://sol.com.br:8080', 'javascript:1']) assert.equal(siteHost(bad), undefined, bad)
-  assert.equal(pickMailbox(['ana.silva@sol.com.br', 'sol@gmail.com', 'contato@outra.com.br', 'Contato@sol.com.br'], 'sol.com.br'), 'contato@sol.com.br')
-  assert.equal(pickMailbox(['ana@sol.com.br', 'dpo@sol.com.br'], 'sol.com.br'), undefined)
-  assert.equal(placesOf([{ tags: { name: 'Sol 1', website: 'sol.com.br' } }, { tags: { name: 'Sol 2', website: 'https://sol.com.br/2' } }], { niche: 'clinica', city: 'X' }).length, 1)
+  assert.equal(siteHost('https://www.sol.example.com/unidade'), 'sol.example.com')
+  for (const bad of ['https://instagram.com/x', 'http://10.0.0.1/', 'localhost', 'https://sol.example.com:8080', 'javascript:1']) assert.equal(siteHost(bad), undefined, bad)
+  assert.equal(pickMailbox(['ana.silva@sol.example.com', 'sol@gmail.com', 'contato@outra.com.br', 'Contato@sol.example.com'], 'sol.example.com'), 'contato@sol.example.com')
+  assert.equal(pickMailbox(['ana@sol.example.com', 'dpo@sol.example.com'], 'sol.example.com'), undefined)
+  assert.equal(placesOf([{ tags: { name: 'Sol 1', website: 'sol.example.com' } }, { tags: { name: 'Sol 2', website: 'https://sol.example.com/2' } }], { niche: 'clinica', city: 'X' }).length, 1)
   assert.ok(!robotsAllow('User-agent: *\nDisallow: /'))
   assert.ok(robotsAllow('User-agent: Evil\nDisallow: /\n\nUser-agent: *\nDisallow: /admin'))
   assert.ok(robotsAllow('User-agent: *\nDisallow:'))
   assert.equal(htmlText('<style>x{}</style><p>Cl&iacute;nica &amp; sa&uacute;de</p><script>1</script>'), 'Clínica & saúde')
-  assert.deepEqual(emailsIn('<a href="mailto:contato%40sol.com.br">'), ['contato@sol.com.br'])
+  assert.deepEqual(emailsIn('<a href="mailto:contato%40sol.example.com">'), ['contato@sol.example.com'])
   assert.equal(targetsOf({ niches: 'Clínica, xyz', cities: 'A, B' }).length, 2)
   const sp = 'America/Sao_Paulo'
   assert.ok(officeHours(Date.parse('2026-12-02T13:00:00Z'), sp) && !officeHours(Date.parse('2026-12-02T23:00:00Z'), sp) && !officeHours(Date.parse('2026-12-05T13:00:00Z'), sp))
@@ -157,11 +157,11 @@ test('prospecting: a site that refuses, or leads elsewhere, is left alone', asyn
   const html = (body, init) => new Response(body, { headers: { 'content-type': 'text/html' }, ...init })
   const site = pages => async u => pages[new URL(u).pathname] ?? html('', { status: 404 })
   const body = `<p>${'Clínica com doze unidades e central de agendamento. '.repeat(6)}</p>`
-  const ok = await readSite(site({ '/': html(`${body}<a href="/fale-conosco">x</a>`), '/fale-conosco': html('contato@sol.com.br') }), 'sol.com.br')
-  assert.equal(ok.email, 'contato@sol.com.br')
-  assert.match((await readSite(site({ '/robots.txt': html('User-agent: *\nDisallow: /'), '/': html(body) }), 'sol.com.br')).skip, /leitura automática/)
-  assert.match((await readSite(site({ '/': html(`${body} contato@sol.com.br Não aceitamos e-mails comerciais`) }), 'sol.com.br')).skip, /propostas/)
-  await assert.rejects(readSite(site({ '/': html(null, { status: 302, headers: { location: 'http://169.254.169.254/' } }) }), 'sol.com.br'), /outro endereço/)
+  const ok = await readSite(site({ '/': html(`${body}<a href="/fale-conosco">x</a>`), '/fale-conosco': html('contato@sol.example.com') }), 'sol.example.com')
+  assert.equal(ok.email, 'contato@sol.example.com')
+  assert.match((await readSite(site({ '/robots.txt': html('User-agent: *\nDisallow: /'), '/': html(body) }), 'sol.example.com')).skip, /leitura automática/)
+  assert.match((await readSite(site({ '/': html(`${body} contato@sol.example.com Não aceitamos e-mails comerciais`) }), 'sol.example.com')).skip, /propostas/)
+  await assert.rejects(readSite(site({ '/': html(null, { status: 302, headers: { location: 'http://169.254.169.254/' } }) }), 'sol.example.com'), /outro endereço/)
 })
 
 test('a reply that only asks to stop is understood by code', () => {
@@ -171,19 +171,19 @@ test('a reply that only asks to stop is understood by code', () => {
 
 test('prospecting: an approved company waits for a person and never leaves by Resend', async () => {
   const settings = {
-    prospecting: { sites: 'sol.com.br' },
+    prospecting: { sites: 'sol.example.com' },
     meetings: { resend_api_key: 'k', resend_from: 'a@acme.com', resend_reply_domain: 'r.acme.com', resend_webhook_secret: 'x', resend_forward_to: 'dono@acme.com' },
   }
   const s = await scene('prospect', settings)
   try {
     const now = Date.parse('2026-12-02T14:00:00Z')
     const text = 'A Clínica Sol tem doze unidades em Campinas. Agende sua consulta pelo WhatsApp. '.repeat(4)
-    const fetchFn = async u => new URL(u).pathname === '/' ? new Response(`<p>${text}</p>contato@sol.com.br`, { headers: { 'content-type': 'text/html' } }) : new Response('', { status: 404 })
+    const fetchFn = async u => new URL(u).pathname === '/' ? new Response(`<p>${text}</p>contato@sol.example.com`, { headers: { 'content-type': 'text/html' } }) : new Response('', { status: 404 })
     const tick = (at = now) => prospectTick(s.press, { fetchFn, now: at })
     assert.equal((await tick()).found, 1)
     assert.equal((await tick()).read, 1)
     assert.equal((await tick()).woken, 1)
-    const judge = v => s.call(prospecting, 'prospecting_judge', { verdicts: [{ id: 'sol.com.br', angle: 'Responder pedidos de agendamento', ...v }] })
+    const judge = v => s.call(prospecting, 'prospecting_judge', { verdicts: [{ id: 'sol.example.com', angle: 'Responder pedidos de agendamento', ...v }] })
     assert.match((await judge({ fit: 90, evidence: 'mais de 900 funcionários' })).problems[0], /não está no site/)
     assert.equal((await judge({ fit: 90, evidence: 'doze unidades em Campinas' })).approved, 1)
     assert.equal((await tick(Date.parse('2026-12-05T14:00:00Z'))).handed, 0, 'Saturday')
@@ -202,7 +202,7 @@ test('prospecting: an approved company waits for a person and never leaves by Re
     const c = fakeCtx(); c.press = s.press; meetings.pressPlugin.setup(c)
     const sent = await meetings.pressPlugin.tools.find(t => t.name === 'meetings_send').execute({ intro: 'Olá, time da Clínica Sol.', subject: 'Agendamento' }, {
       tenant: s.tenant, spec: s.tenant.draft, t: translator(), settings: s.press.registry.settingsFor(s.tenant, 'meetings'), agentSlug: 'agenda', conversation: { channel: 'task', externalId: `card:${(await card()).id}` },
-      accessToken: async () => 'tok', fetch: async (u, init) => { urls.push(new URL(u).host); assert.match(Buffer.from(JSON.parse(init.body).raw, 'base64url').toString(), /To: contato@sol\.com\.br/); return { ok: true, status: 200, json: async () => ({ id: 'g1', threadId: 'th' }) } },
+      accessToken: async () => 'tok', fetch: async (u, init) => { urls.push(new URL(u).host); assert.match(Buffer.from(JSON.parse(init.body).raw, 'base64url').toString(), /To: contato@sol\.example\.com/); return { ok: true, status: 200, json: async () => ({ id: 'g1', threadId: 'th' }) } },
     })
     assert.equal(sent.sent, 1)
     assert.deepEqual(urls, ['gmail.googleapis.com'])

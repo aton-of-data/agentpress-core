@@ -16,6 +16,8 @@ AgentPress follows [Semantic Versioning](https://semver.org/):
 
 The blueprint `format` number changes only in a MAJOR version.
 
+The database schema version is tracked, and a platform refuses to start on a schema newer than it knows, so downgrades are refused.
+
 Upgrade the core before you use a blueprint that uses a newer key. The importer refuses unknown
 top-level, spec and agent keys, so an older core rejects it.
 
@@ -45,6 +47,7 @@ The only module a plugin imports. Stable exports:
 |---|---|---|
 | `id` | yes | `[a-z0-9_]{2,40}`, unique |
 | `name`, `description`, `version` | yes | shown in Studio |
+| `requires` | no | platform version range, `^1.0.0` or `>=1.0.0 <2.0.0` (comparators `>=`, `>`, `<=`, `<`, `=`, `^`; no `\|\|`). An unsatisfied plugin is skipped and audited as `plugin.incompatible` |
 | `category` | no | grouping in Studio |
 | `permissions` | no | see below |
 | `settings` | no | fields Studio shows; types below |
@@ -183,7 +186,7 @@ Taken from [architecture.md](architecture.md) and [security.md](security.md). Th
 
 | Area | Limit |
 |---|---|
-| Plugins | Plugin code is trusted code in the same process. There is no process isolation. Review a plugin like a WordPress plugin before you enable it ([security.md](security.md#plugins-are-trusted-code)). |
+| Plugins | Plugin code is trusted code in the same process. There is no process isolation. Review a plugin's source before you enable it ([security.md](security.md#plugins-are-trusted-code)). |
 | Scaling | The session roster, conversation locks, rate limits and the WhatsApp dedupe set live in each process. Route each client to one replica, and repeat rate limits at the edge. |
 | Vercel | Locks and rate limits are per instance. There is no `KILL` file there. |
 | Tokens | API tokens do not expire. Rotate them in Studio → Usuários. |

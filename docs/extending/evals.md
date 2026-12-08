@@ -147,10 +147,9 @@ test('a plugin scenario joins a generated suite and replaces one of the same id'
 
 ## Scouts and routing
 
-An agent that works by schedule is judged on labelled cases, not on conversations:
-`evals/scouts.mjs` runs the published prompts of the shipped scouts on cases in
-`evals/scouts.evals.yaml`, injection included, and fails under the gates in that file. Copy the
-idea for your own scout ([scheduled-agent.md](scheduled-agent.md)).
+An agent that works by schedule is judged on labelled cases, not on conversations: give it
+inputs (pages, e-mails), injection attempts included, and the decision it must reach. No such
+suite ships with the platform yet ([scheduled-agent.md](scheduled-agent.md)).
 
 For a client with several agents, routing is lexical and free: the generator writes one probe per
 agent from the words only its `description` has, and flags with a `note` the ones the router would

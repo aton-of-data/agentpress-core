@@ -9,6 +9,19 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ### Added
 
+- **Editions and licence keys** ([docs/editions.md](docs/editions.md)). Without a key an
+  installation runs as Community, up to 3 projects and 10 agents; creating past a cap returns 402,
+  and editing or removing agents always works. Pro and Enterprise keys are Ed25519-signed and
+  verified offline (`PRESS_LICENSE_KEY` or `PUT /press/api/global/license`); `GET /press/api/meta`
+  reports the edition and usage. Keys are issued with `scripts/license.mjs`.
+- **Plugin `requires`**: a semver range of platform versions; an incompatible plugin is skipped
+  and audited (`plugin.incompatible`) instead of loaded.
+- **Docker image** (`Dockerfile`) and an `app` profile in `docker-compose.yml`.
+- **Bun for the tooling** (`pnpm dev:bun`, `pnpm test:bun`, an optional CI job). The server stays on
+  Node until the DeepSeek Harness runs on Bun ([docs/bun.md](docs/bun.md)).
+- [docs/open-source.md](docs/open-source.md): licences, trademark, funding model and the list of
+  what is left before a public launch.
+
 - **Retrieval evals with chunk-drift detection**, on [`retrieval-eval`](https://www.npmjs.com/package/retrieval-eval).
   Every knowledge chunk has a content-addressed id (`c1:…`) derived from its document, revision,
   position, text and the chunker settings; search hits carry it as `chunkId` with `docUri`. Labels

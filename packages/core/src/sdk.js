@@ -133,6 +133,7 @@
  */
 
 import { CONNECTION_FIELDS, connectionProblem } from './connections.js'
+import { validRange } from './semver.js'
 
 const ID = /^[a-z0-9_]{2,40}$/
 
@@ -147,6 +148,10 @@ export function definePressPlugin(def) {
   for (const t of def.tools ?? []) {
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(t.name)) throw new Error(`press plugin ${def.id}: bad tool name ${t.name}`)
     if (typeof t.execute !== 'function') throw new Error(`press plugin ${def.id}: tool ${t.name} has no execute()`)
+  }
+  if (def.requires !== undefined && !validRange(def.requires)) {
+    const why = `requires must be a version range like ^1.2.0, not ${String(def.requires).slice(0, 40)}`
+    throw new Error(`press plugin ${def.id}: ${why}`)
   }
   if (def.retriever !== undefined && typeof def.retriever?.search !== 'function') throw new Error(`press plugin ${def.id}: retriever.search must be a function`)
   for (const p of def.permissions ?? []) {

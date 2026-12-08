@@ -154,7 +154,7 @@ spec:
       enabled: true
     whatsapp:
       enabled: true
-      display_number: "+55 41 99650-4400"
+      display_number: "+55 41 90000-0101"
       send_starters: true
       mark_read: true
       stop_words: [parar, sair, descadastrar, stop]
@@ -163,7 +163,7 @@ spec:
         Perfeito! Um corretor da Horizonte vai continuar seu atendimento por aqui em breve.
       error_message: >-
         Desculpe, tive uma falha para responder agora. Tente novamente em um minuto ou ligue
-        (41) 3022-4400.
+        (41) 3000-0101.
   plugins:
     lead_capture:
       enabled: true
@@ -330,7 +330,7 @@ knowledge:
       Av. Sete de Setembro, 4210, Batel, Curitiba/PR. Segunda a sexta 9h–18h, sábado 9h–13h.
 
       ## Contato
-      WhatsApp (41) 99650-4400 · Telefone (41) 3022-4400 · contato@horizonteimoveis.example
+      WhatsApp (41) 90000-0101 · Telefone (41) 3000-0101 · contato@horizonteimoveis.example
 
   - title: Perguntas frequentes
     text: |

@@ -82,13 +82,38 @@ Rules:
 - Explain **why** in the body when it is not obvious. The diff shows what.
 - **No `Co-authored-by` trailers.** One commit, the author who wrote it.
 - Squash `fixup!` and `squash!` commits before you ask for review.
+- **Sign off every commit** (see [Sign-off](#sign-off)).
 
 `scripts/check-commits.mjs` checks every commit of a pull request, and the `commits` workflow runs it.
 Run it yourself:
 
 ```bash
 node scripts/check-commits.mjs origin/main HEAD
+node scripts/check-commits.mjs --require-signoff origin/main HEAD   # what CI runs
 ```
+
+### Sign-off
+
+Every commit of a pull request needs a `Signed-off-by: Your Name <you@example.com>` line. This is the
+[Developer Certificate of Origin](https://developercertificate.org) (DCO). By adding it you state that
+you wrote the change, or have the right to submit it, under the project's Apache-2.0 licence. It is
+not a contributor licence agreement and you keep your copyright.
+
+Git adds the line for you:
+
+```bash
+git commit -s -m "fix(core): refuse a redirect on plugin egress"
+```
+
+Use your real name and an e-mail address you control. To sign commits you already made:
+
+```bash
+git rebase --signoff origin/main        # every commit of the branch
+git commit --amend -s --no-edit         # only the last one
+```
+
+The `commits` workflow fails a pull request with a commit that has no sign-off. A sign-off is not a
+cryptographic signature (`git commit -S`); the two are independent.
 
 ## Pull request checklist
 
@@ -105,7 +130,7 @@ The template asks the same questions. In short:
 - [ ] A blueprint uses `format: 1`, no retired key, no secret and no real personal data.
 - [ ] Documentation is updated, in English. A user-visible change or a change to the contract adds a
       line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
-- [ ] Every commit title passes `node scripts/check-commits.mjs origin/main HEAD`.
+- [ ] Every commit title passes `node scripts/check-commits.mjs origin/main HEAD`, and every commit is signed off (`git commit -s`, [DCO](https://developercertificate.org)).
 
 ## Tests
 

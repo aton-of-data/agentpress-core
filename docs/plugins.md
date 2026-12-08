@@ -41,6 +41,7 @@ export default definePressPlugin({
 |---|---|---|
 | `id` | yes | `[a-z0-9_]{2,40}`, unique. Tool names start with it |
 | `name`, `description`, `version` | yes | shown in Studio |
+| `requires` | no | platform versions the plugin supports, such as `^1.0.0` or `>=1.0.0 <2.0.0`. On any other version the core skips the plugin and audits `plugin.incompatible`; the platform keeps running |
 | `category` | no | grouping in Studio |
 | `permissions` | no | the permissions below |
 | `settings` | no | fields Studio shows |

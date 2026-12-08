@@ -171,6 +171,9 @@ which checks the host a plugin declared and refuses private addresses. Details:
 | [docs/stability.md](docs/stability.md) | what is stable, semver rules, known limits |
 | [docs/cli.md](docs/cli.md) | the `agentpress` command line |
 | [docs/i18n.md](docs/i18n.md) | languages: pt-BR, en, es |
+| [docs/editions.md](docs/editions.md) | Community caps, Pro and Enterprise licence keys |
+| [docs/open-source.md](docs/open-source.md) | licences, trademark, how the project is funded, what is left |
+| [docs/bun.md](docs/bun.md) | running the tooling on Bun, and why the server stays on Node |
 | [docs/multisite.md](docs/multisite.md) | networks of clients: a design, partly built (written in Portuguese) |
 
 ## Status and limits
@@ -183,7 +186,7 @@ these before you depend on it:
   Bump every `@deepseek-ai/*` package together and re-run `pnpm test` and `pnpm dump-config`.
 - **Postgres with pgvector is required**, in development, tests and production.
 - **Plugins are trusted code** in the same process. There is no sandbox between a plugin and the
-  host. Review a plugin the way you would review a WordPress plugin.
+  host. Review a plugin's source before you enable it.
 - **Scaling is per process.** The session roster, conversation locks and rate limits live in each
   process. Route a client to one replica and repeat rate limits at the edge.
 - **No compliance claim.** Legal duties (GDPR, LGPD and others) belong to the operator. There is no
@@ -201,3 +204,6 @@ checklist. Other pages: [SUPPORT.md](SUPPORT.md), [SECURITY.md](SECURITY.md),
 ## Licence
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+Without a licence key an installation runs as Community: up to 3 projects and 10 agents. A Pro or
+Enterprise key lifts those caps. The code is the same; see [docs/editions.md](docs/editions.md).

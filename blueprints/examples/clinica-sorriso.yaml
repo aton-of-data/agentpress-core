@@ -162,7 +162,7 @@ spec:
       enabled: true
     whatsapp:
       enabled: true
-      display_number: "+55 19 99800-1200"
+      display_number: "+55 19 90000-0102"
       send_starters: true
       mark_read: true
       stop_words: [parar, sair, cancelar mensagens, stop]
@@ -172,7 +172,7 @@ spec:
         por aqui em instantes. 💙
       error_message: >-
         Desculpe, tive um probleminha para responder agora. Tente de novo em um minuto ou
-        ligue (19) 3255-1200.
+        ligue (19) 3000-0102.
   plugins:
     business_hours:
       enabled: true
@@ -218,8 +218,8 @@ knowledge:
       | Domingo e feriados | Fechado (apenas plantão de urgência) |
 
       ## Contato
-      - WhatsApp: (19) 99800-1200
-      - Telefone fixo: (19) 3255-1200
+      - WhatsApp: (19) 90000-0102
+      - Telefone fixo: (19) 3000-0102
       - E-mail: contato@sorrisovivo.example
 
       ## Plantão de urgência

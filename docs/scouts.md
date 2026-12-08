@@ -53,6 +53,6 @@ interest) written down before turning `auto_send` on.
 
 ## Evals
 
-`node evals/scouts.mjs` runs the published prompts of both agents on labelled cases
-(`evals/scouts.evals.yaml`), prompt injection included, and fails below the gates in the file.
-Run it after changing an instruction or a model.
+No labelled eval suite for the scouts ships yet. `test/scouts.test.mjs` tests their plugin code
+without a model. Write a suite for your own scouts
+([extending/evals.md](extending/evals.md)) and run it after changing an instruction or a model.

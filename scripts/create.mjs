@@ -23,7 +23,7 @@ export const PLUGIN_ID = /^[a-z][a-z0-9_]{1,39}$/
 const COPY = [
   'packages', 'plugins', 'locales', 'profiles/press', 'apps/studio', 'apps/web', 'config', 'scripts', 'test', 'docs', 'evals/run.mjs', 'evals/retrieval.mjs',
   'docker-compose.yml', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc', '.npmrc', '.gitignore', '.env.example', '.vercelignore',
-  'vercel.json', 'CONTRIBUTING.md', 'SECURITY.md', '.github/workflows',
+  'vercel.json', 'CONTRIBUTING.md', 'SECURITY.md', '.github/workflows', 'Dockerfile', '.dockerignore',
 ]
 /** Plugins a product starts with. Each preset adds to the one before; `all` is every shipped folder. */
 export const PRESETS = {
@@ -56,7 +56,7 @@ export function pluginSet({ preset = 'support', plugins = [], root = ROOT }) {
 /** Never copied, at any depth: secrets, state, installs, output and generated files. */
 const NEVER = name => name === 'node_modules' || name === '.DS_Store' || name === 'cordis.yml' || name === 'results' || /^\.env(?!\.example$)/.test(name) || /^data(-|$)/.test(name) || /\.log$/.test(name)
 /** Parts of the platform that are the AgentPress product's own content. */
-const OWN = new Set(['scripts/site', 'test/cli.test.mjs'])
+const OWN = new Set(['scripts/site', 'test/cli.test.mjs', 'scripts/license.mjs', 'test/edition.test.mjs', 'docs/open-source.md', 'docs/release-audit.md'])
 /** Files npm drops from a package: the packed template keeps them under these names and the generator restores them. */
 export const DOTFILES = { '_dot_gitignore': '.gitignore', '_dot_npmrc': '.npmrc', '_dot_pnpm-lock.yaml': 'pnpm-lock.yaml' }
 
@@ -221,7 +221,9 @@ language: ${language}   # pt-BR, en or es: the default of new clients and of Stu
 ${timezone ? `timezone: ${timezone}   # IANA time zone: business hours, meetings and dates\n` : ''}`)
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
   const { bench: _bench, ...scripts } = pkg.scripts
-  writeFileSync(join(dir, 'package.json'), JSON.stringify({ ...pkg, name: slug, version: '0.1.0', description: `${name}: AI agents on the AgentPress platform`, scripts, agentpress: { platform: platformVersion(), preset, plugins: [...keep] } }, null, 2) + '\n')
+  // The product is its owner's: not this repository's licence, address or issue tracker.
+  const { license: _license, repository: _repository, homepage: _homepage, bugs: _bugs, ...own } = pkg
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ ...own, name: slug, version: '0.1.0', description: `${name}: AI agents on the AgentPress platform`, scripts, agentpress: { platform: platformVersion(), preset, plugins: [...keep] } }, null, 2) + '\n')
   const compose = join(dir, 'docker-compose.yml')
   if (existsSync(compose)) writeFileSync(compose, readFileSync(compose, 'utf8').replace(/^name: .*$/m, `name: ${slug}`))
 

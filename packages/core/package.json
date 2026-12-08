@@ -2,6 +2,12 @@
   "name": "agentpress-platform",
   "version": "1.0.0",
   "private": true,
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aton-of-data/agentpress-core.git",
+    "directory": "packages/core"
+  },
   "type": "module",
   "main": "src/index.js",
   "exports": {

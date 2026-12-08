@@ -26,7 +26,7 @@ Read first:
 Constraints:
 - Work on a branch of the product repository, never on main. Do not push.
 - Replace only platform paths from the new release: packages/core, apps/studio, apps/web, profiles/press,
-  scripts, test, docs, config/providers.yaml, evals/run.mjs, evals/scouts.mjs, and shipped plugin folders
+  scripts, test, docs, config/providers.yaml, evals/run.mjs, evals/retrieval.mjs, and shipped plugin folders
   that this product did not modify. If this product modified a platform file, stop and report the conflict.
 - Merge package.json and pnpm-lock.yaml by hand: keep this product's scripts; take the release's dependency
   versions. Do not edit the pinned @deepseek-ai/* versions except to match the release.

@@ -10,6 +10,7 @@ import { join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { PLUGIN_DEPS, PRESETS, pluginSet } from '../scripts/create.mjs'
 import { doctor } from '../cli/lib/doctor.mjs'
+import { nodeBin } from '../scripts/runtime.mjs'
 
 const REPO = resolve('.')
 const BIN = join(REPO, 'cli/bin/agentpress.mjs')
@@ -260,11 +261,11 @@ test('doctor command: exit code, names only, real Postgres', () => {
 test('every preset: generate, node --check, architecture + core + blueprint-format tests', () => {
   for (const preset of ['minimal', 'support', 'sales', 'all']) {
     const d = make('--preset', preset, '--slug', `p-${preset}`); link(d)
-    const bad = files(d).filter(f => /\.(m?js|cjs)$/.test(f) && !f.startsWith('node_modules')).filter(f => spawnSync(process.execPath, ['--check', f], { cwd: d }).status !== 0)
+    const bad = files(d).filter(f => /\.(m?js|cjs)$/.test(f) && !f.startsWith('node_modules')).filter(f => spawnSync(nodeBin(), ['--check', f], { cwd: d }).status !== 0)
     assert.deepEqual(bad, [], preset)
     for (const t of ['architecture', 'core', 'blueprint-format']) {
       if (!existsSync(join(d, `test/${t}.test.mjs`))) { assert.notEqual(t, 'architecture'); continue }
-      const r = spawnSync(process.execPath, ['--test', `test/${t}.test.mjs`], { cwd: d, encoding: 'utf8', env: { ...process.env, EMBED_PROVIDER: 'off', TEST_DATABASE_URL: TEST_DB } })
+      const r = spawnSync(nodeBin(), ['--test', `test/${t}.test.mjs`], { cwd: d, encoding: 'utf8', env: { ...process.env, EMBED_PROVIDER: 'off', TEST_DATABASE_URL: TEST_DB } })
       assert.equal(r.status, 0, `${preset}/${t}: ${r.stdout.slice(-1500)}`)
     }
   }
@@ -304,8 +305,8 @@ test('npm pack: the tarball has the template, none of AgentPress\'s own content,
   }
   // the product made from the tarball runs
   const d = join(tmp, 'tar-all'); link(d)
-  const bad = files(d).filter(f => /\.(m?js|cjs)$/.test(f)).filter(f => spawnSync(process.execPath, ['--check', f], { cwd: d }).status !== 0)
+  const bad = files(d).filter(f => /\.(m?js|cjs)$/.test(f)).filter(f => spawnSync(nodeBin(), ['--check', f], { cwd: d }).status !== 0)
   assert.deepEqual(bad, [])
-  const t = spawnSync(process.execPath, ['--test', 'test/architecture.test.mjs', 'test/blueprint-format.test.mjs'], { cwd: d, encoding: 'utf8' })
+  const t = spawnSync(nodeBin(), ['--test', 'test/architecture.test.mjs', 'test/blueprint-format.test.mjs'], { cwd: d, encoding: 'utf8' })
   assert.equal(t.status, 0, t.stdout.slice(-2000))
 })

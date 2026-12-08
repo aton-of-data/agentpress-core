@@ -34,7 +34,7 @@ Tudo — plugins, limites, regras, conhecimento — segue a mesma frase:
 > **A rede define o teto e o padrão. O cliente escolhe dentro do teto.
 > O agente escolhe dentro do cliente.**
 
-E três garantias que o WordPress não dá:
+E três garantias:
 
 1. **Todo bloqueio diz de onde vem.** Nada aparece cinza sem "bloqueado pela rede" ou
    "travado pelo dono do cliente", com link para onde se muda.
@@ -45,7 +45,7 @@ E três garantias que o WordPress não dá:
 
 ## Vocabulário
 
-| WordPress | AgentPress (UI) | Código hoje |
+| Termo comum | AgentPress (UI) | Código hoje |
 |---|---|---|
 | Network | **Rede** | "Plataforma", `global` |
 | Super admin | Administrador da rede | `platform_admin` |
@@ -195,8 +195,7 @@ Pequenas e aditivas:
 2. **Rascunho e regras** — plugins no rascunho, publicar com resumo de mudanças, regras
    em camadas, limites com valor efetivo.
 3. **Escala** — coleções da rede, aplicar em lote, matriz plugins × clientes e, depois,
-   *grupos de clientes* (uma agência dentro da rede, com seu próprio teto) — o nível que
-   o WordPress nunca teve.
+   *grupos de clientes* (uma agência dentro da rede, com seu próprio teto).
 
 ## Decisões em aberto
 

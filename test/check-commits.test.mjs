@@ -25,6 +25,15 @@ test('refuses a Co-authored-by trailer in any case, and keeps quoting in prose l
   assert.deepEqual(messageProblems('fix: x\n\nThe check refuses a trailer called Co-authored-by in the body text.'), [])
 })
 
+test('requires a Signed-off-by trailer only when asked', () => {
+  const signed = 'fix: x\n\nBody.\n\nSigned-off-by: Ada Lovelace <ada@example.com>'
+  assert.deepEqual(messageProblems(signed, { requireSignoff: true }), [])
+  assert.deepEqual(messageProblems('fix: x\n\nBody.'), [])
+  for (const m of ['fix: x\n\nBody.', 'fix: x\n\nSigned-off-by: nobody', 'fix: x\n\nsigned-off-by: A <a@example.com>', 'fix: x\n\n  Signed-off-by: A <a@example.com>']) {
+    assert.equal(messageProblems(m, { requireSignoff: true }).length, 1, m)
+  }
+})
+
 test('reads a real range, skips merges and refuses what is not a SHA', () => {
   const dir = mkdtempSync(join(tmpdir(), 'commits-'))
   const git = (...a) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a], { encoding: 'utf8' })
@@ -46,9 +55,15 @@ test('reads a real range, skips merges and refuses what is not a SHA', () => {
     assert.ok(range.every(c => !c.message.startsWith('Merge')))
     const cli = (...a) => { try { execFileSync(process.execPath, [resolve('scripts/check-commits.mjs'), ...a], { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, GIT_DIR: join(dir, '.git') } }); return 0 } catch (e) { return e.status } }
     assert.equal(cli(base, head), 1)
+    assert.equal(cli('--require-signoff', base, head), 1)
     assert.equal(cli('--help', 'x'), 2)
     assert.equal(cli('--message', 'feat: fine'), 0)
     assert.equal(cli('--message', 'Update things'), 1)
+    git('checkout', '-q', '-b', 'signed', base)
+    writeFileSync(join(dir, 'signed'), 's'); git('add', 'signed'); git('commit', '-q', '-s', '-m', 'feat: signed')
+    const signedHead = git('rev-parse', 'HEAD').trim()
+    assert.equal(cli(base, signedHead), 0)
+    assert.equal(cli('--require-signoff', base, signedHead), 0)
     assert.throws(() => commitsBetween('main; rm -rf /', head), /SHAs/)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

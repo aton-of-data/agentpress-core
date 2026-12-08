@@ -42,6 +42,12 @@ export const defaultProbes = {
   },
 }
 
+// Same helper as scripts/runtime.mjs: this package is published alone, so it cannot import from scripts/.
+const isBun = typeof globalThis.Bun !== 'undefined'
+export const BUN_MIN = '1.2.0'
+/** Path to a Node binary for `--check` and `--test`: process.execPath on Node, PRESS_NODE_BIN or `node` on Bun. */
+export const nodeBin = ({ bun = isBun, execPath = process.execPath, env = process.env } = {}) => (bun ? (env.PRESS_NODE_BIN || 'node') : execPath)
+export const bunOk = v => { const a = String(v).split('.').map(n => parseInt(n, 10) || 0), b = BUN_MIN.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((a[i] ?? 0) !== b[i]) return (a[i] ?? 0) > b[i] } return true }
 export const nodeOk = v => { const [maj, min] = v.split('.').map(Number); return maj >= 24 || (maj === 22 && min >= 19) }
 const where = u => `${u.hostname}:${u.port || 5432}${u.pathname}`
 
@@ -54,7 +60,8 @@ export async function doctor({ root, env = process.env, probes = {} }) {
   const add = (id, status, label, detail, fix) => res.push({ id, status, label, ...(detail ? { detail } : {}), ...(fix ? { fix } : {}) })
 
   const node = p.node()
-  nodeOk(node) ? add('node', 'ok', `Node ${node}`) : add('node', 'fail', `Node ${node} is too old`, 'needs 22.19 or newer (24 works)', 'nvm install 22 && nvm use   # or: fnm use / volta install node@22')
+  if (isBun && !probes.node) bunOk(globalThis.Bun.version) ? add('node', 'ok', `Bun ${globalThis.Bun.version}`) : add('node', 'fail', `Bun ${globalThis.Bun.version} is too old`, `this project targets Bun ${BUN_MIN} or newer`, 'bun upgrade')
+  else nodeOk(node) ? add('node', 'ok', `Node ${node}`) : add('node', 'fail', `Node ${node} is too old`, 'needs 22.19 or newer (24 works)', 'nvm install 22 && nvm use   # or: fnm use / volta install node@22')
 
   const pnpm = p.run('pnpm', ['--version'])
   if (pnpm.ok) add('pnpm', 'ok', `pnpm ${pnpm.stdout.trim()}`)
@@ -115,7 +122,7 @@ export async function doctor({ root, env = process.env, probes = {} }) {
 
   if (!existsSync(join(root, 'node_modules'))) add('architecture', 'warn', 'architecture test skipped: dependencies are not installed', undefined, 'pnpm install')
   else {
-    const t = p.run(process.execPath, ['--test', 'test/architecture.test.mjs'], { cwd: root, timeout: 120_000 })
+    const t = p.run(nodeBin(), ['--test', 'test/architecture.test.mjs'], { cwd: root, timeout: 120_000 })
     t.ok ? add('architecture', 'ok', 'architecture test passes (platform rules hold)') : add('architecture', 'fail', 'architecture test fails', (t.stdout.match(/^# fail \d+/m)?.[0] ?? '') + ' ' + (t.stdout.match(/error: '[^\n]{0,160}/)?.[0] ?? ''), 'node --test test/architecture.test.mjs   # read the failing rule; docs/architecture.md')
   }
   return res

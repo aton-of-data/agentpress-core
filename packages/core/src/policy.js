@@ -107,7 +107,7 @@ export let DEFAULT_GLOBAL_POLICY = Object.freeze({
   releasePercent: 100,
   /**
    * How Studio publishes. `simple`: one button, every saved change goes out
-   * together as the next version (WordPress-style). `advanced`: each part has
+   * together as the next version. `advanced`: each part has
    * its own branch, and a version is a cut of the parts you pick; the rest
    * stays saved for a later cut. A preference, not a limit: a client may pick
    * either, and the API accepts both shapes in both modes.
