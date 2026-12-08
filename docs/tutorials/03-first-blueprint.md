@@ -9,9 +9,16 @@ The commands were run against a clean copy of the repository in offline mode, wi
 Background: [blueprints.md](../blueprints.md) is the field reference, and
 [extending/blueprint.md](../extending/blueprint.md) is a guide to writing one that holds up.
 
-## Prerequisites
+## What you will have at the end
 
-- The platform running, as in [Tutorial 1](01-first-run.md): `pnpm offline` in one terminal.
+- A client `bakery` described in one YAML file, imported, answering in the chat.
+- The same client exported back to YAML, changed and imported again as version 2.
+- An eval suite `evals/bakery.evals.yaml` that you ran against the platform.
+
+## Before you start
+
+- The platform running, as in [Tutorial 1](01-first-run.md): `pnpm offline` in one terminal. Node
+  `^22.19` or `>=24`, pnpm 12, Postgres with pgvector, as there.
 - The administrator e-mail and password from that tutorial. The commands below use
   `admin@example.com` and `change-me-please-1`. Use yours.
 - `node` and `curl` on your path. Node is already there. The API commands use `node -pe` to read JSON,
@@ -85,7 +92,11 @@ and numbers here are made up. Use `example.com` and `.test` for any address.
 
 A file in `blueprints/` seeds only an empty database, so for a database that already has clients you
 import the file. In Studio, open the overview, click *Importar blueprint* (Import blueprint), paste the
-YAML and confirm. Or from the command line:
+YAML and confirm.
+
+![The Import blueprint window in Studio](../images/studio/en/import-blueprint.webp)
+
+Or from the command line:
 
 ```bash
 BASE=http://127.0.0.1:8787
@@ -103,10 +114,10 @@ import_blueprint() {
 import_blueprint blueprints/bakery.yaml
 ```
 
-Expected: `bakery published v1`. The import creates the client, loads the two documents into its
+Expected: `bakery published v1`. In Studio the client `Corner Bakery` is now in the sidebar. The import creates the client, loads the two documents into its
 knowledge base and publishes the first version.
 
-## 3. Talk to it
+## 3. Talk to it and check it worked
 
 Open `http://127.0.0.1:8787/c/bakery`, or call the API:
 
@@ -124,6 +135,12 @@ Offline mode quotes the knowledge base. A real model would write its own sentenc
 passages.
 
 ## 4. Export it
+
+In Studio you can do the same: open the client and click *Exportar YAML* (Export YAML) in the header.
+
+![The exported blueprint in Studio](../images/studio/en/export-yaml.webp)
+
+From the command line:
 
 ```bash
 curl -s -H "authorization: Bearer $TOKEN" $BASE/press/api/tenants/bakery/export \
@@ -228,7 +245,7 @@ Where to put the files in a repository: `blueprints/` for a client that is seede
 - Routing is lexical. The words in `description` decide which agent answers.
 - `pnpm eval:generate` writes a starting suite, and `pnpm eval` runs it with pass gates.
 
-## Troubleshooting
+## If something goes wrong
 
 | Symptom | Cause and fix |
 |---|---|
@@ -236,7 +253,7 @@ Where to put the files in a repository: `blueprints/` for a client that is seede
 | An error that names a retired key | Replace it as the message says, and see [blueprints.md](../blueprints.md#retired-keys). |
 | `402` and a message about a project or agent cap | The Community edition allows 3 projects and 10 agents in total. See [editions.md](../editions.md). Remove a client or add a licence key. |
 | `em revisão: ...` | A part of the client has a version waiting for review. Approve, reject or withdraw it in *Versões*, then import again. |
-| `token ausente ou inválido` | The login failed, so `TOKEN` is empty. Check the e-mail and password, and that `BASE` points at the running platform. |
+| `token ausente ou inválido` (HTTP 401) | The login failed, so `TOKEN` is empty. Check the e-mail and password, and that `BASE` points at the running platform. |
 | The wrong agent answers | Routing is lexical and sticky. Put distinct words in each `description`, and ask in a new conversation (a new `visitor` value). |
 | `pnpm eval` cannot connect | The platform is not running at the default address. Pass `--url http://127.0.0.1:<port>`. |
 | `429` during an eval | The chat allows 20 messages a minute per address. Keep the default pacing, or raise `--gap-ms`. |

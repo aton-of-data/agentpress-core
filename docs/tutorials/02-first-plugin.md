@@ -10,9 +10,16 @@ Another walkthrough with a different plugin (`shipping_quote`, with a stored cou
 [extending/first-plugin.md](../extending/first-plugin.md). The field reference is
 [plugins.md](../plugins.md).
 
-## Prerequisites
+## What you will have at the end
 
-- A working checkout: you finished [Tutorial 1](01-first-run.md), or at least ran `pnpm install`.
+- A plugin `coupon_check` in `plugins/coupon_check/` with one tool, `coupon_check_validate`.
+- English and Spanish texts for Studio, and a test file that passes.
+- The plugin turned on for a client called `shop`, which you can see in Studio.
+
+## Before you start
+
+- A working checkout: you finished [Tutorial 1](01-first-run.md), or at least ran `pnpm install`. Node
+  `^22.19` or `>=24` and pnpm 12, as in Tutorial 1.
 - Postgres with the `vector` extension running at `postgresql://press:press@localhost:5432`. The
   compose file starts it: `docker compose up -d postgres`.
 - The test database `press_test`. Run `pnpm test` once before you start: it creates that database,
@@ -203,7 +210,7 @@ registers the plugin, enables it for a client with its own coupons, and calls th
 core does. The default coupon `WELCOME10` is gone for that client, which shows that the client's
 setting wins over the default.
 
-## 6. Run the checks
+## 6. Check it worked
 
 Run your test:
 
@@ -246,7 +253,11 @@ pnpm offline
 ```
 
 In Studio, open *Plugins* in the global configuration. `Verificar cupom` (or `Coupon check` if you
-chose English) should be in the list.
+chose English) should be in the list, with its id `coupon_check@0.1.0`. The picture shows the same
+screen with the plugins that ship with the platform. A plugin that needs a paid feature has an
+*Enterprise* tag, like the one in the picture. Yours has none.
+
+![The plugins of the network in Studio](../images/studio/en/global-plugins.webp)
 
 Now turn it on for a client with a blueprint. Create `blueprints/shop.yaml`:
 
@@ -276,6 +287,8 @@ A file in `blueprints/` seeds only an empty database. Your database already has 
 client, so import the file instead. In Studio, on the overview, click *Importar blueprint* (Import
 blueprint) and paste the YAML. Or use the API. These commands assume the e-mail and password from
 Tutorial 1:
+
+![The Import blueprint window in Studio](../images/studio/en/import-blueprint.webp)
 
 ```bash
 BASE=http://127.0.0.1:8787
@@ -320,19 +333,19 @@ weak model may skip it. The agent's instructions tell it to call the tool when a
 - A client's setting beats the default, and a test through the registry proves it.
 - A blueprint turns a plugin on per client. Studio does the same under *Plugins*.
 
-## Troubleshooting
+## If something goes wrong
 
 | Symptom | Cause and fix |
 |---|---|
 | `ECONNREFUSED` in the test | Postgres is not running. `docker compose up -d postgres`, or set `TEST_DATABASE_URL`. |
 | An error that says the database `press_test` does not exist | Run `pnpm test` once. It creates the database. |
 | `extension "vector" is not available` | The Postgres has no pgvector. Use the compose image `pgvector/pgvector`. |
-| `create:plugin` says the id already appears in `packages/core/src` | The core must not name a plugin. Pick another id. |
-| `create:plugin` says `plugins/<id>` exists | You ran it twice. Delete the folder or choose another id. |
+| `o id coupon_check já aparece em packages/core/src/<file>: escolha outro` | The core must not name a plugin. Pick another id. |
+| `plugins/coupon_check já existe` | You ran it twice. Delete the folder or choose another id. |
 | `pnpm check` lists texts without translation | A Studio text in `index.js` is missing from `locales/en.json` or `locales/es.json`. Copy the text exactly, key and all. |
 | Architecture test: tool name must start with the plugin id | Rename the tool to `<id>_<verb>`. Keep the old name in `formerly: ['old_name']` if it was published. |
 | Architecture test: a plugin imports a core module | Import only `../../packages/core/src/sdk.js`, your own files and `node:` modules. |
-| The plugin is not in Studio | The core loads plugins at start. Restart it, then read the log: a plugin that throws on load is skipped and logged as `plugin coupon_check failed to load`. |
+| The plugin is not in Studio | The core loads plugins at start. Restart it, then read the log: a plugin that throws on load is logged as `press: plugin coupon_check failed to load: ...`, and one for another platform version as `press: plugin coupon_check skipped: ...`. |
 | The import says an unknown key | The importer refuses keys it does not know, and tells you the path. Check the spelling against [blueprints.md](../blueprints.md). |
 | The agent never calls the tool | Add the tool name to the agent's `tools` list, and say when to use it in `instructions`. Offline mode calls no tools. |
 
