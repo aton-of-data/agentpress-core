@@ -45,7 +45,36 @@ it. Only a maintainer ([MAINTAINERS.md](MAINTAINERS.md)) releases.
    git commit -s -am "chore(release): X.Y.Z"
    node scripts/check-commits.mjs origin/main HEAD
    ```
-9. Merge it to `main` through a pull request. Never push to `main` directly.
+9. Before merging, confirm that every licence shipped in the npm tarball is ready for
+   distribution. If the tarball contains `template/ee/`, its Enterprise licence must be
+   finalized with the licensor named and the review required by that licence complete.
+10. Merge it to `main` through a pull request. Never push to `main` directly.
+
+## Publication status
+
+Merging the release PR prepares the source. The tag starts the release workflow. After the
+workflow finishes, confirm that the expected version is available from the npm registry, that
+the intended dist-tag points to it, and that GitHub has the release and its assets. Record the
+workflow link and any blocker on the release PR before handing the release off.
+
+### 1.2.0
+
+PR [#5](https://github.com/aton-of-data/agentpress-core/pull/5) merged the version and changelog
+into `main`. The release was reported as ready before the publication handoff was complete.
+As checked on 2026-12-08, the remote had no `v1.2.0` tag or release workflow run for the version,
+and npm's `latest` was `1.1.0`. The npm environment is configured for version tags and requires
+reviewer approval. A publishing credential is configured for the workflow.
+
+The release is pending maintainer approval of the final [Enterprise licence](ee/LICENSE).
+The npm tarball includes `template/ee/`, and the current licence is marked as a draft with
+the licensor left blank. After that is resolved, tag the verified `main` commit, approve the
+npm environment deployment and check the published package:
+
+```bash
+npm view agentpress-core@1.2.0 version
+npm view agentpress-core dist-tags.latest
+gh release view v1.2.0
+```
 
 ## Tag
 

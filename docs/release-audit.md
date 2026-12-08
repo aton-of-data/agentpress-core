@@ -14,6 +14,13 @@ were repeated on `b1388e1`.
 | E. Broken relative links in Markdown | Pass |
 | F. Release hygiene for an open-source launch | One item to decide before publishing to npm |
 
+## Publication follow-up
+
+This report records the original audit snapshot. Later changes added the Enterprise licence
+reference to the npm metadata and shipped `NOTICE` with the tarball. The package still includes
+`ee/`, whose licence remains a draft. See [1.2.0 publication status](../RELEASING.md#120)
+for the missing tag, registry version and remaining gate.
+
 ## A. Licences of production dependencies
 
 Commands:
