@@ -34,7 +34,8 @@
     "build:vercel": "node scripts/vercel/build.mjs",
     "create:product": "node scripts/create.mjs product",
     "create:plugin": "node scripts/create.mjs plugin",
-    "eval:retrieval": "node evals/retrieval.mjs"
+    "eval:retrieval": "node evals/retrieval.mjs",
+    "docs:site": "node scripts/docs-site.mjs"
   },
   "dependencies": {
     "@deepseek-ai/dsh": "0.2.2-rc.5"

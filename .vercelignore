@@ -7,6 +7,7 @@ node_modules
 data
 data-*
 output
+dist
 bench/results
 sessions
 storages

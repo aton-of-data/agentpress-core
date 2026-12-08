@@ -22,3 +22,6 @@ data-*/
 logs/
 output/
 locales/*.missing.json
+
+# Built documentation website (node scripts/docs-site.mjs)
+dist/

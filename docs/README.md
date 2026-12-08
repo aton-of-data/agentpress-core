@@ -13,7 +13,7 @@ Not a developer? [ai-assisted-setup.md](ai-assisted-setup.md) has a coding agent
 and [studio-guide.md](https://github.com/aton-of-data/agentpress-core/blob/main/docs/studio-guide.md) shows every Studio screen with a picture.
 
 Em português: [pt-BR/README.md](https://github.com/aton-of-data/agentpress-core/blob/main/docs/pt-BR/README.md) · En español: [es/README.md](https://github.com/aton-of-data/agentpress-core/blob/main/docs/es/README.md)
-If you are new, do the four tutorials in order. If you are building a product on the platform, read
+If you are new, do tutorials 1 to 4 in order. Tutorial 5 is for you if you hold an Enterprise key. If you are building a product on the platform, read
 [product.md](product.md) next.
 
 One page, [multisite.md](multisite.md), is written in Portuguese. Studio and the chat ship in
@@ -23,7 +23,7 @@ the developer and reference pages are in English.
 
 ## Tutorials
 
-Run them in order. Each lists its prerequisites, exact commands, what you should see, and what to do
+Run them in order. Each lists what you will have at the end, what to do first, exact commands, what you should see, and what to do
 when it fails.
 
 | Page | You will |
@@ -32,6 +32,7 @@ when it fails.
 | [2. Your first plugin](tutorials/02-first-plugin.md) | create a plugin with one tool, test it, and turn it on for a client |
 | [3. Your first blueprint](tutorials/03-first-blueprint.md) | write a client as YAML, import and export it, and generate an eval suite |
 | [4. Run it in Docker](tutorials/04-deploy-docker.md) | build the image, start it with compose, check health, back up and restore |
+| [5. Turn on Enterprise features](tutorials/05-enterprise.md) | install a licence key, set up SSO with Google Workspace or Microsoft Entra ID, create a custom role, export the audit log, and know what happens when the key ends |
 | [Your first plugin, with a stored counter](extending/first-plugin.md) | a second plugin walkthrough: settings, a permission and a test through the registry |
 
 ## How-to guides
@@ -88,6 +89,7 @@ Why the platform is built the way it is.
 |---|---|
 | [architecture.md](architecture.md) | the system context, modules, a chat turn, isolation, policy, plugin lifecycle, releases, boot and edition checks, with diagrams |
 | [system.md](system.md) | the process, the production artifact, the request path and how a client is added |
+| [telemetry.md](telemetry.md) | the daily check-in: exactly what is sent, and how to turn it off |
 | [security.md](security.md) | trust boundaries, what the core enforces, what the operator must provide, known gaps |
 | [knowledge.md](knowledge.md) | how knowledge works: collections, connectors, agent sources and the assistant. It also lists the API |
 | [scouts.md](scouts.md) | the two scout agents, and the pattern they share |
@@ -119,3 +121,33 @@ How the project is run, licensed and released.
 - [../prompts/README.md](../prompts/README.md): ready-made task prompts for those agents.
 - [ai-assisted-setup.md](ai-assisted-setup.md): the skills and agent every generated project ships for coding agents.
 - [../examples/plugins/README.md](../examples/plugins/README.md): example plugins with tests.
+
+## The documentation website
+
+These pages are also published as a website: <https://aton-of-data.github.io/agentpress-core/>. It has a
+sidebar, search (press `/`), a light and a dark theme, and the HTTP API listed by tag. It is built from
+the Markdown in this folder and the root files (README, CONTRIBUTING, SECURITY, SUPPORT, TRADEMARK,
+ROADMAP, CHANGELOG, GOVERNANCE) by `scripts/docs-site.mjs`. It adds no dependency and no external service.
+
+Build and preview it on your computer:
+
+```bash
+node scripts/docs-site.mjs                     # writes dist/docs
+python3 -m http.server -d dist/docs 8799       # then open http://localhost:8799/
+# or: npx --yes serve dist/docs
+```
+
+Options: `--out <folder>` (default `dist/docs`), `--base <path>` (default `/agentpress-core/`, the
+path the site is served under) and `--site <origin>` (default `https://aton-of-data.github.io`, used
+for canonical links and the sitemap). The build prints a warning for each link that points to a file
+that does not exist. `node --test test/docs-site.test.mjs` checks the renderer and a full build.
+
+Limits: Mermaid diagrams are shown as source with a caption, because the page loads no third-party
+script without a pinned address and an integrity hash (`MERMAID` in the script). Search needs the site
+served over HTTP, not opened as a file.
+
+Publishing: `.github/workflows/docs.yml` builds the site and deploys it to GitHub Pages when a push to
+`main` changes `docs/`, one of the root files above or the generator, and on demand from the Actions tab.
+A maintainer must turn Pages on once: Settings, Pages, Source: GitHub Actions. To serve it from your
+own domain, such as `docs.agentpress.com.br`, add a `CNAME` record for that name pointing to
+`aton-of-data.github.io`, set the domain under Settings, Pages, and build with `--base /`.
