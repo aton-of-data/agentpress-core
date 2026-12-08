@@ -57,7 +57,9 @@ export function pluginSet({ preset = 'support', plugins = [], root = ROOT }) {
 /** Never copied, at any depth: secrets, state, installs, output and generated files. */
 const NEVER = name => name === 'node_modules' || name === '.DS_Store' || name === 'cordis.yml' || name === 'results' || /^\.env(?!\.example$)/.test(name) || /^data(-|$)/.test(name) || /\.log$/.test(name)
 /** Parts of the platform that are the AgentPress product's own content. */
-const OWN = new Set(['scripts/site', 'test/cli.test.mjs', 'scripts/license.mjs', 'test/edition.test.mjs', 'docs/open-source.md', 'docs/release-audit.md'])
+// The illustrated and translated guides stay in the repository (pictures would triple the npm package);
+// the pages a product keeps link to them on GitHub.
+const OWN = new Set(['scripts/site', 'scripts/docs-screenshots.mjs', 'docs/images', 'docs/pt-BR', 'docs/es', 'docs/studio-guide.md', 'test/cli.test.mjs', 'scripts/license.mjs', 'test/edition.test.mjs', 'docs/open-source.md', 'docs/release-audit.md'])
 /** Files npm drops from a package: the packed template keeps them under these names and the generator restores them. */
 export const DOTFILES = { '_dot_gitignore': '.gitignore', '_dot_npmrc': '.npmrc', '_dot_pnpm-lock.yaml': 'pnpm-lock.yaml' }
 

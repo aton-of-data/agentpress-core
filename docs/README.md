@@ -9,12 +9,17 @@ The documentation follows the [Diátaxis](https://diataxis.fr/) model. Each page
 | look something up | [Reference](#reference) | facts, no story |
 | understand why it works this way | [Explanation](#explanation) | background and design |
 
-Not a developer? [ai-assisted-setup.md](ai-assisted-setup.md) has a coding agent install it and set it up for you.
+Not a developer? [ai-assisted-setup.md](ai-assisted-setup.md) has a coding agent install it and set it up for you,
+and [studio-guide.md](https://github.com/aton-of-data/agentpress-core/blob/main/docs/studio-guide.md) shows every Studio screen with a picture.
+
+Em português: [pt-BR/README.md](https://github.com/aton-of-data/agentpress-core/blob/main/docs/pt-BR/README.md) · En español: [es/README.md](https://github.com/aton-of-data/agentpress-core/blob/main/docs/es/README.md)
 If you are new, do the four tutorials in order. If you are building a product on the platform, read
 [product.md](product.md) next.
 
 One page, [multisite.md](multisite.md), is written in Portuguese. Studio and the chat ship in
-Portuguese, English and Spanish.
+Portuguese, English and Spanish. The pages for people who run AgentPress (the Studio guide, the first
+tutorial and the AI-assisted setup) are also in [Portuguese](https://github.com/aton-of-data/agentpress-core/blob/main/docs/pt-BR/README.md) and [Spanish](https://github.com/aton-of-data/agentpress-core/blob/main/docs/es/README.md);
+the developer and reference pages are in English.
 
 ## Tutorials
 
@@ -52,6 +57,7 @@ when it fails.
 | Page | Task |
 |---|---|
 | [deployment.md](deployment.md) | deploy for real clients: checklist, proxy, backups, tuning, Docker, Vercel with Neon |
+| [studio-guide.md](https://github.com/aton-of-data/agentpress-core/blob/main/docs/studio-guide.md) | find your way in Studio: every screen, with a picture and what you do there (also in [Português](https://github.com/aton-of-data/agentpress-core/blob/main/docs/pt-BR/studio-guide.md) and [Español](https://github.com/aton-of-data/agentpress-core/blob/main/docs/es/studio-guide.md)) |
 | [studio.md](studio.md) | run clients day to day: roles, versions and review, inbox, board, costs, emergency stop |
 | [bun.md](bun.md) | use Bun for the tooling, and what it cannot do yet |
 
@@ -98,7 +104,7 @@ How the project is run, licensed and released.
 | [../SUPPORT.md](../SUPPORT.md) | where to ask for help |
 | [../TRADEMARK.md](../TRADEMARK.md) | what the name and logo may be used for |
 | [open-source.md](open-source.md) | how the project is published, governed and paid for, and the work left |
-| [editions.md](editions.md) | the Community edition caps, licence keys and what a cap does |
+| [editions.md](editions.md) | the Community (free) and Enterprise editions, licence keys and what a cap does |
 | [release-audit.md](release-audit.md) | the audit of version 1.0.0: licences, secrets, personal data, a fresh copy and links, with open items |
 | [decisions/README.md](decisions/README.md) | the architecture decision records |
 | [../RELEASING.md](../RELEASING.md) | how a release is made |

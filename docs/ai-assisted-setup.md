@@ -7,6 +7,8 @@ owner answers questions and does the few steps only they can do.
 
 It uses the published package `agentpress-core` through `npx`. No clone of this repository is needed.
 
+Other languages: [Português](https://github.com/aton-of-data/agentpress-core/blob/main/docs/pt-BR/ai-assisted-setup.md) · [Español](https://github.com/aton-of-data/agentpress-core/blob/main/docs/es/ai-assisted-setup.md)
+
 ## What you need
 
 - A Mac, Linux or Windows (with WSL) computer with about 2 GB of free disk.
@@ -29,6 +31,8 @@ gives you two links:
 
 - Studio, the admin screen: `http://127.0.0.1:8787/press/studio/`
 - your chat page: `http://127.0.0.1:8787/c/<slug>`
+
+What each Studio screen does, with pictures: [studio-guide.md](https://github.com/aton-of-data/agentpress-core/blob/main/docs/studio-guide.md).
 
 ## 2. What the project gives the agent
 
