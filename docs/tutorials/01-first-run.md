@@ -3,12 +3,21 @@
 You will clone the repository, start the platform with no model key, sign in to Studio and talk
 to the sample client. At the end you will know where the pieces are and how to add a real model.
 
+This tutorial uses a clone of this repository and its sample client `starter`. In a project made with
+`npx agentpress-core new my-app`, the steps are the same, but the client is your project's slug
+(`/c/my-app`, `"site": "my-app"`), and its knowledge is one placeholder document until you add yours.
+
+Both use the database in `DATABASE_URL`, which `.env.example` sets to `press` on the local Postgres. If
+that Postgres already holds another project's `press` database, set `DATABASE_URL` to a new one first.
+
 This is a tutorial: follow the steps in order. For the reasons behind them, see
 [architecture.md](../architecture.md).
 
 ## Prerequisites
 
-- Node 22.19 or later, or Node 24. The repository pins `22.23.3` in `.nvmrc`.
+- Node 24 (recommended), or Node 22.19 or later. The repository pins `22.23.3` in `.nvmrc`. On Node 22,
+  `pnpm install` warns that the harness wants Node 24.9 or later: CI runs the suite on 22.19 and 24, so
+  the warning is expected.
 - pnpm. If `pnpm --version` fails, run `corepack enable`.
 - Docker, to start the local Postgres. Without Docker, any Postgres with the `vector` extension works:
   set `DATABASE_URL` to it and skip the Docker part of step 3.
@@ -67,13 +76,15 @@ AgentPress Core  offline demo mode
   offline: no model calls; answers quote the knowledge base.
 
   Studio  http://127.0.0.1:8787/press/studio/
-  Token   see data/admin-token.txt
+  Token   <the first-admin token>
   Chat    http://127.0.0.1:8787/c/starter
   Ctrl+C to stop
 ```
 
-The `Token` line always prints. If you set `PRESS_ADMIN_PASSWORD` in step 2, no token file is
-created, and you do not need one.
+The line after the Studio address depends on the state. With a new token it reads `Token` and the
+token. If you set `PRESS_ADMIN_EMAIL` and `PRESS_ADMIN_PASSWORD` in step 2, no token is created and it
+reads `Sign in  <email> with PRESS_ADMIN_PASSWORD`. If the database already has users it reads
+`no new token: the database already has users`.
 
 Leave this terminal running. Open a second terminal in the same folder for the next steps.
 
@@ -185,11 +196,11 @@ Your data stays in the `pg_data` volume. `docker compose down -v` deletes it.
 | `docker compose could not start Postgres` | Docker is not running, or port `5432` is taken by another Postgres. Start Docker, or stop the other server, or point `DATABASE_URL` at it. |
 | `EADDRINUSE` and `address already in use 127.0.0.1:8787` | Another process uses the port. Start with `PRESS_PORT=8790 pnpm offline`. The banner shows the new port. If you see the banner but the startup failed, the health probe answered from the other process. Read the lines above it. |
 | Studio sign-in fails with the password you set | The administrator password is applied only while the account has none. To set it again, start once with `PRESS_ADMIN_PASSWORD_RESET=1` in `.env`. |
-| `Token see data/admin-token.txt` but the file does not exist | You set `PRESS_ADMIN_PASSWORD`, so no token file was created: sign in with the password. Otherwise the write failed: the log has a line that starts `press: could not write`. The file is created only when the database has no users. |
+| The banner shows no token | If it says `Sign in`, you set the email and password: use them. If it says `no new token`, the database already has users: sign in, or set `PRESS_ADMIN_TOKEN`. A token is created only when the database has no users. If a write failed, the log has a line that starts `press: could not write`. |
 | Chat page says the assistant was not found | The client is not seeded. `blueprints/*.yaml` seeds only an empty database. Look at the overview in Studio for the clients you have. |
 | `429` on login | More than 10 attempts a minute from your address. Wait a minute. |
 | First start is slow | The embedding model downloads once into `data/models`. Set `EMBED_PROVIDER=off` to skip it. |
-| The log says the database schema is newer than this platform | The database was used by a newer release. Upgrade the code. Do not downgrade. |
+| The log says the database schema is newer than this platform | The database was used by a newer release. The process stays up but `/press/health` reports `bootFailed: true`. Upgrade the code. Do not downgrade. |
 
 ## Next steps
 

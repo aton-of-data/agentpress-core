@@ -171,7 +171,7 @@ removes `PRESS_DEMO` and `PRESS_AUTH_DISABLED` before it starts the server.
 
 ## Command line
 
-`NO_COLOR`, `FORCE_COLOR` and `TERM=dumb` control colour in the `press` CLI (`cli/lib/ui.mjs`):
+`NO_COLOR`, `FORCE_COLOR` and `TERM=dumb` control colour in the `agentpress` CLI (`cli/lib/ui.mjs`):
 `NO_COLOR` or `TERM=dumb` turn colour off, `FORCE_COLOR` (other than `0`) turns it on. See [../cli.md](../cli.md).
 
 ## Generic variables the test ignores

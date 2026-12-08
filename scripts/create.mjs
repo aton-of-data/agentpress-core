@@ -114,21 +114,21 @@ function pruneTests(dir) {
 const STARTER = {
   'pt-BR': {
     persona: n => `Você é o assistente de ${n}. Seja breve, cordial e honesto: se não souber, diga que vai chamar uma pessoa.`,
-    agent: 'Atendimento', description: n => `Dúvidas gerais sobre ${n}.`,
+    agentSlug: 'atendimento', agent: 'Atendimento', description: n => `Dúvidas gerais sobre ${n}.`,
     instructions: 'Responda com base na base de conhecimento. Se a resposta não estiver lá, diga isso.',
     welcome: n => `Oi! Eu sou o assistente de ${n}. Como posso ajudar?`,
     about: n => `Sobre ${n}`, text: n => `Descreva aqui o que ${n} faz, para quem e como falar com uma pessoa.`,
   },
   en: {
     persona: n => `You are the assistant of ${n}. Be brief, friendly and honest: if you do not know, say you will bring in a person.`,
-    agent: 'Support', description: n => `General questions about ${n}.`,
+    agentSlug: 'support', agent: 'Support', description: n => `General questions about ${n}.`,
     instructions: 'Answer from the knowledge base. If the answer is not there, say so.',
     welcome: n => `Hi! I am the assistant of ${n}. How can I help?`,
     about: n => `About ${n}`, text: n => `Describe here what ${n} does, for whom, and how to reach a person.`,
   },
   es: {
     persona: n => `Eres el asistente de ${n}. Sé breve, cordial y honesto: si no sabes, di que vas a llamar a una persona.`,
-    agent: 'Atención', description: n => `Dudas generales sobre ${n}.`,
+    agentSlug: 'atencion', agent: 'Atención', description: n => `Dudas generales sobre ${n}.`,
     instructions: 'Responde con base en la base de conocimiento. Si la respuesta no está ahí, dilo.',
     welcome: n => `¡Hola! Soy el asistente de ${n}. ¿En qué puedo ayudar?`,
     about: n => `Sobre ${n}`, text: n => `Describe aquí qué hace ${n}, para quién y cómo hablar con una persona.`,
@@ -148,7 +148,7 @@ spec:
   language: ${language}
   persona: ${yamlStr(t.persona(name))}
   agents:
-    - slug: atendimento
+    - slug: ${t.agentSlug}
       name: ${yamlStr(t.agent)}
       description: ${yamlStr(t.description(name))}
       instructions: ${yamlStr(t.instructions)}

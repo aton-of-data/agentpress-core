@@ -69,6 +69,7 @@ export function readLicense(key, { publicKey = VENDOR_PUBLIC_KEY, now = Date.now
   const projects = cap(payload.projects ?? null)
   const agents = cap(payload.agents ?? null)
   if (projects === undefined || agents === undefined) return community('licença com limites inválidos')
+  if (payload.exp !== undefined && payload.exp !== null && typeof payload.exp !== 'string') return community('licença com validade inválida')
   const expMs = payload.exp ? Date.parse(payload.exp) : NaN
   if (payload.exp && Number.isNaN(expMs)) return community('licença com validade inválida')
   if (!Number.isNaN(expMs) && now > expMs + GRACE_DAYS * DAY) return community(`licença vencida em ${payload.exp.slice(0, 10)}`)

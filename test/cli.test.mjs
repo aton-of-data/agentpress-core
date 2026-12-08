@@ -338,6 +338,13 @@ test('plugin install from a .tgz', () => {
   assert.match(cli(['plugin', 'install', hollow], { cwd: d }).stderr, /no index\.js/)
   const junk = join(dir, 'junk.tgz'); writeFileSync(junk, 'not a gzip')
   assert.match(cli(['plugin', 'install', junk], { cwd: d }).stderr, /not a readable/)
+  // a link inside the archive is refused before anything is extracted
+  const linked = join(dir, 'linked.tgz'); mkdirSync(join(dir, 'l/package'), { recursive: true })
+  writeFileSync(join(dir, 'l/package/index.js'), readFileSync(join(src, 'index.js'))); symlinkSync(tmpdir(), join(dir, 'l/package/esc'))
+  spawnSync('tar', ['-czf', linked, '-C', join(dir, 'l'), 'package'])
+  const lr = cli(['plugin', 'install', linked, '--force'], { cwd: d })
+  assert.equal(lr.status, 1)
+  assert.match(lr.stderr, /link or special file/)
   assert.equal(readdirSync(tmpdir()).filter(f => f.startsWith('agentpress-plugin-')).length, 0, 'the extraction folder is removed')
 })
 

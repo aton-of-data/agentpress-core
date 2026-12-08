@@ -3698,6 +3698,7 @@ paths:
         "302":
           description: Redirect to Studio
   /press/channels/whatsapp/{slug}:
+    x-plugin: channel_whatsapp
     get:
       operationId: get_whatsapp_verify
       summary: WhatsApp webhook verification (hub.verify_token)
@@ -3735,6 +3736,7 @@ paths:
         "404":
           description: Client not published or channel off
   /press/channels/resend:
+    x-plugin: meetings
     post:
       operationId: post_resend_webhook
       summary: Resend webhook of the meetings plugin
@@ -3745,6 +3747,7 @@ paths:
         "200":
           description: Accepted
   /press/agendar/{slug}:
+    x-plugin: meetings
     get:
       operationId: get_booking_page
       summary: Public booking page of the meetings plugin (HTML)
@@ -3761,6 +3764,7 @@ paths:
         "200":
           description: HTML page
   /press/demo-api/orders/{id}:
+    x-plugin: demo_business_api
     get:
       operationId: get_demo_order
       summary: Fake business API; mounted only when PRESS_DEMO=1

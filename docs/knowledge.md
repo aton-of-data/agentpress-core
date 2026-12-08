@@ -167,5 +167,5 @@ the assistant's permission checks and the HTTP routes. The Postgres suite runs a
 database when `TEST_DATABASE_URL` is set:
 
 ```bash
-TEST_DATABASE_URL=postgresql://press:press@localhost:5432/press node --test test/pgvector.test.mjs
+TEST_DATABASE_URL=postgresql://press:press@localhost:5432/press_test node --test test/pgvector.test.mjs
 ```

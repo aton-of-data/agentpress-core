@@ -13,7 +13,9 @@ it. Only a maintainer ([MAINTAINERS.md](MAINTAINERS.md)) releases.
   publishing set up for this repository and workflow. With trusted publishing, delete the
   `NODE_AUTH_TOKEN` line from the workflow.
 - "Read and write" package permissions for Actions, so the image can be pushed to GHCR.
-- Branch protection on `main` with the `ci` and `commits` checks required.
+- Branch protection on `main` with these checks required: `test (22.19)`, `test (24)`, `audit`,
+  `package`, `docker` (all from `ci.yml`) and `commits` (from `commits.yml`). The `bun` job has
+  `continue-on-error`: do not require it.
 
 ## Before you tag
 

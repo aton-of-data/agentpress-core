@@ -86,8 +86,8 @@ only the database.
 docker compose ps
 ```
 
-You should see two services, `postgres` and `app`. The image health check starts after a 60 second
-start period, so `app` shows `starting` first and `healthy` later. Then:
+You should see two services, `postgres` and `app`. `app` shows `starting` until its first health check
+passes, then `healthy`. Failures only count after a 60 second start period. Then:
 
 ```bash
 curl -s http://127.0.0.1:8787/press/health
@@ -151,7 +151,8 @@ docker compose --profile app up --build -d
 ```
 
 A new release applies its schema migrations when it starts. Do not run an older release on an
-upgraded database: it refuses to start. To go back, restore the backup.
+upgraded database: it logs the error, `/press/health` reports `ready: false` and `bootFailed: true`, and
+nothing is served. To go back, restore the backup.
 
 ## 8. Stop
 
@@ -188,7 +189,7 @@ you pass it at run time.
 |---|---|
 | `port is already allocated` for `5432` or `8787` | Another process holds the port. Stop it, or change the left side of `ports:` in `docker-compose.yml`. |
 | `curl` gets no answer, but `docker compose ps` says `healthy` | `PRESS_HOST` in `.env` names an address other than the container's. Remove it and run `docker compose --profile app up -d` again. |
-| `app` stays `starting` | The health check begins after 60 seconds. Wait, then read `docker compose logs app`. |
+| `app` stays `starting` | The platform has not reported healthy yet. Read `docker compose logs app`. |
 | `app` restarts in a loop | Read `docker compose logs app`. A usual cause is a `DATABASE_URL` it cannot reach, or a database newer than the code. |
 | `DATABASE_URL (or POSTGRES_URL) is required` in the log | You ran the image alone and passed no URL. Add `--env-file .env` with a `DATABASE_URL`. |
 | Cannot connect to `localhost:5432` from the app | Inside a container, `localhost` is the container. Use the service name `postgres` in compose, or the host's address with `docker run`. |

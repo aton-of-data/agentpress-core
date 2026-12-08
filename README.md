@@ -48,7 +48,8 @@ Full documentation, with tutorials, reference and diagrams: **[docs/README.md](d
 
 ## Quick start
 
-You need Node 22.19 or later (or 24), pnpm, and Docker for the local Postgres.
+You need Node 24 (recommended) or 22.19 and later, pnpm, and Docker for the local Postgres. On Node 22,
+`pnpm install` warns that the harness wants Node 24.9 or later; the test suite runs on 22.19 and 24 in CI.
 
 ```bash
 npx agentpress-core new my-app

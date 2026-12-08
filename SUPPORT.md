@@ -23,7 +23,7 @@ whether you use the `agentpress` CLI or a clone of this repository. In a generat
 ## A bug
 
 Use the bug form. A good report has the smallest steps that reproduce it, the output with secrets
-removed, and the version (`1.0.0` or the commit). Never paste an API key, a token or customer data.
+removed, and the version (`1.1.0` or the commit). Never paste an API key, a token or customer data.
 
 ## A security problem
 

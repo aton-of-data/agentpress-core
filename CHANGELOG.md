@@ -25,12 +25,10 @@ All notable changes to AgentPress Core are documented here. The format follows
   what is left before a public launch.
 - **Versioned database migrations** (`packages/core/src/migrations.js`): each runs once, in order,
   under an advisory lock, recorded in `press_schema_migrations`. A database newer than the code
-  refuses to start (no silent downgrade). Existing databases record the baseline on their next start.
+  is not served: the process logs the error and `/press/health` reports `ready: false` and
+  `bootFailed: true` (no silent downgrade). Existing databases record the baseline on their next start.
 - **Studio "Licença e edição"**: edition, usage against caps, install or remove a key; a 402 points
   to it, and the client list warns when the project cap is reached.
-- **CLI**: `plugin install <folder|.tgz>` (id, `requires`, permissions and sha256 checked, plugin code
-  never run), `plugin list`, `license status|verify`, `db status`, `upgrade --check`,
-  `completion bash|zsh`, and `help <command>` for every command.
 - **Documentation**: a hub ([docs/README.md](docs/README.md)) organised as tutorials, how-to,
   reference and explanation; four verified tutorials; ten Mermaid diagrams in
   [docs/architecture.md](docs/architecture.md); the configuration reference and an OpenAPI 3.1
@@ -41,7 +39,6 @@ All notable changes to AgentPress Core are documented here. The format follows
   code, OpenSSF Scorecard, DCO sign-off on pull requests.
 - **Release**: the npm package is published from `cli/` (pre-releases under `next`), the Docker image
   goes to GHCR for amd64 and arm64, and the GitHub release carries `SHA256SUMS` and SPDX SBOMs.
-
 - **Retrieval evals with chunk-drift detection**, on [`retrieval-eval`](https://www.npmjs.com/package/retrieval-eval).
   Every knowledge chunk has a content-addressed id (`c1:…`) derived from its document, revision,
   position, text and the chunker settings; search hits carry it as `chunkId` with `docUri`. Labels
@@ -54,7 +51,10 @@ All notable changes to AgentPress Core are documented here. The format follows
   (`test/retrieval-files.test.mjs`). Guide: [docs/evals.md](docs/evals.md#retrieval-evals-and-chunk-drift).
 - **The `agentpress` CLI** (`cli/`, published as `agentpress-core`): `new` with the plugin presets
   `minimal`, `support`, `sales` and `all`, and `plugin`, `add`, `blueprint`, `eval`, `check`,
-  `doctor`, `dev`, `start`, `info`. See [docs/cli.md](docs/cli.md).
+  `doctor`, `dev`, `start`, `info`, `license status|verify`, `db status`, `upgrade --check`,
+  `completion bash|zsh`, and `help <command>` for every command. `plugin install <folder|.tgz>`
+  checks the id, `requires`, permissions and sha256, and never runs the plugin code. See
+  [docs/cli.md](docs/cli.md).
 - A neutral starter client (`blueprints/starter.yaml`) with its committed retrieval labels.
 - `registerChannel(id, { sendHuman, style })`: a channel plugin tells the agents how to write on it.
 

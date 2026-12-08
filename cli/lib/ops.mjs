@@ -76,7 +76,14 @@ function extractTgz(file, dest) {
   for (const name of list.stdout.split('\n').filter(Boolean)) {
     if (name.startsWith('/') || name.split('/').includes('..')) throw new CliError(`The archive holds an unsafe path (${name}): nothing was installed.`)
   }
-  const x = spawnSync('tar', ['-xzf', file, '-C', dest], { encoding: 'utf8' })
+  // Names alone do not show links: GNU tar follows a symlink an archive created earlier. Only
+  // regular files and folders are accepted, checked before anything is written.
+  const types = spawnSync('tar', ['-tvzf', file], { encoding: 'utf8' })
+  if (types.status !== 0) throw new CliError(`${basename(file)} is not a readable .tgz archive.`)
+  for (const line of types.stdout.split('\n').filter(Boolean)) {
+    if (line[0] !== '-' && line[0] !== 'd') throw new CliError(`The archive holds a link or special file (${line.trim().split(/\s+/).slice(-3).join(' ')}): nothing was installed.`)
+  }
+  const x = spawnSync('tar', ['-xzf', file, '-C', dest, '--no-same-owner', '--no-same-permissions'], { encoding: 'utf8' })
   if (x.status !== 0) throw new CliError(`Could not extract ${basename(file)}: ${(x.stderr || '').trim().split('\n')[0]}`)
 }
 

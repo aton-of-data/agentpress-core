@@ -102,3 +102,29 @@ test('HTTP: the edition caps new projects and agents with 402, and /meta reports
     await app.close()
   }
 })
+
+test('HTTP: a section branch cannot grow agents past the cap', async () => {
+  const app = await startApp()
+  try {
+    app.registry.edition = { ...readLicense('', { publicKey }), agents: 2 }
+    const base = { name: 'Acme', agents: [{ slug: 'a', name: 'A' }] }
+    const { data: imp } = await app.api('POST', '/tenants/import', { body: { yaml: JSON.stringify({ slug: 'cap-branch', spec: base }) } })
+    const opened = (await app.api('POST', `/tenants/${imp.id}/branches`, { body: { section: 'agents' } })).data
+    const draft = structuredClone(opened.draft)
+    draft.agents = [{ slug: 'a', name: 'A' }, { slug: 'b', name: 'B' }, { slug: 'c', name: 'C' }]
+    const r = await app.api('PUT', `/tenants/${imp.id}/branches/${opened.sections.agents.branch.id}`, { body: { spec: draft, baseRevision: opened.sections.agents.branch.revision } })
+    assert.equal(r.status, 402)
+    assert.equal(app.store.getTenant(imp.id).draft.agents.length, 1)
+    draft.agents = draft.agents.slice(0, 2)
+    const ok = await app.api('PUT', `/tenants/${imp.id}/branches/${opened.sections.agents.branch.id}`, { body: { spec: draft, baseRevision: opened.sections.agents.branch.revision } })
+    assert.equal(ok.status, 200)
+  } finally {
+    await app.close()
+  }
+})
+
+test('a signed key with a non-string expiry is refused, not thrown', () => {
+  const e = readLicense(signLicense({ edition: 'pro', exp: 1 }, privateKey), { publicKey })
+  assert.equal(e.edition, 'community')
+  assert.match(e.problem, /validade/)
+})

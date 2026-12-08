@@ -17,13 +17,13 @@ generate the vendor key pair for [editions](docs/editions.md).
 
 - **First run in the browser.** Create the admin, pick a provider and create the first project
   without editing environment variables.
-- **Plugin installation.** Install a plugin from an npm package or a URL, with a checksum and a
-  compatibility check (the `requires` field is the start).
+- **Plugin installation from npm or a URL.** Install from a folder or a `.tgz` already works
+  ([docs/cli.md](docs/cli.md)). An npm package name or a URL, with a checksum, is not built.
 - **Plugin directory.** A listing of reviewed plugins. It needs a review of every version, or
   process isolation, first ([ADR 0006](docs/decisions/0006-plugins-are-trusted-in-process-code.md)).
 - **Update awareness.** An opt-in notice in Studio when a newer version exists. No automatic code updates.
-- **Integration surface.** An OpenAPI description of the admin API, and outbound webhooks for events
-  such as a new lead or a handoff.
+- **Outbound webhooks** for events such as a new lead or a handoff. The OpenAPI description of the
+  admin API exists ([docs/reference/openapi.yaml](docs/reference/openapi.yaml)).
 - **Safer tokens.** API tokens that expire and can be limited to one project.
 - **Documentation site** generated from `docs/`.
 

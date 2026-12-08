@@ -18,8 +18,9 @@ database a newer one changed. Replicas that boot together must not apply the sam
   (`MIGRATION_LOCK`), so replicas apply each migration once.
 - Each applied migration is recorded in `press_schema_migrations` with the platform version.
 - Versions are unique integers from 1. A bad or duplicate version throws.
-- If the recorded version is higher than the highest this code knows, the platform throws and does
-  not start: "upgrade the platform, do not downgrade". This is the downgrade guard, and
+- If the recorded version is higher than the highest this code knows, the migration step throws. The
+  process stays up and logs the error, `/press/health` reports `ready: false` and `bootFailed: true`,
+  and nothing is served: "upgrade the platform, do not downgrade". This is the downgrade guard, and
   [stability.md](../stability.md#versions) states it as part of the contract.
 - Rules for a new migration: append it, never edit a released one, number it one above the last,
   write it so a second run does no harm, and test it.

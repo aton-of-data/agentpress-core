@@ -110,7 +110,7 @@ Still per process: the session roster, per-conversation locks, rate limits, and 
 
 The schema has a version. `press_schema_migrations` holds one row per applied migration (`version`, `name`, `applied_at`, `platform_version`). `packages/core/src/migrations.js` lists them in `MIGRATIONS`. Version 1 is the baseline: the schema as it was before versioning. `store.schemaVersion()` returns the recorded number.
 
-On start, the store runs every migration the database has not seen, in order, in one transaction under an advisory lock. Replicas that boot together apply each migration once. A failed migration rolls back and the platform does not start.
+On start, the store runs every migration the database has not seen, in order, in one transaction under an advisory lock. Replicas that boot together apply each migration once. A failed migration rolls back. The process stays up and logs the error, `/press/health` reports `ready: false` and `bootFailed: true`, and the platform does not serve.
 
 To add one:
 
@@ -119,7 +119,7 @@ To add one:
 - Write it so a repeat run does no harm (`IF NOT EXISTS`, a guarded backfill).
 - Test it in `test/migrations.test.mjs`: the store takes a `migrations` option for a custom list.
 
-If the database is at a higher version than the code knows, the platform refuses to start: `database schema is at version N, this platform knows up to M: upgrade the platform, do not downgrade`. Roll back by restoring a backup, not by running an older release. Take a backup before every upgrade (see [deployment](deployment.md#backups)).
+If the database is at a higher version than the code knows, the platform does not come up: the process stays up and logs `database schema is at version N, this platform knows up to M: upgrade the platform, do not downgrade`, and `/press/health` reports `ready: false` and `bootFailed: true`. Roll back by restoring a backup, not by running an older release. Take a backup before every upgrade (see [deployment](deployment.md#backups)).
 
 ## Deploy
 

@@ -1,6 +1,6 @@
 name: commits
-# Every commit title of a pull request is a Conventional Commit, and none carries a Co-authored-by
-# trailer, and carries a Signed-off-by line (DCO). The rules are in CONTRIBUTING.md#commits; the check is scripts/check-commits.mjs.
+# Every commit title of a pull request is a Conventional Commit. Every commit carries a Signed-off-by
+# line (DCO) and none carries a Co-authored-by trailer. The rules are in CONTRIBUTING.md#commits; the check is scripts/check-commits.mjs.
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0, persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: '24' }
       - name: Commit messages
         env:

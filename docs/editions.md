@@ -7,10 +7,13 @@ may hold, and which paid features it unlocks.
 |---|---|---|---|
 | Community (no key) | 3 | 10 | everything in this repository |
 | Pro (key) | set in the key | set in the key | set in the key |
-| Enterprise (key) | set in the key | set in the key | `sso`, `custom_roles`, `audit_export`, plus any in the key |
+| Enterprise (key) | set in the key | set in the key | `sso`, `custom_roles`, `audit_export` (reserved names), plus any in the key |
 
 The Community caps are `COMMUNITY` in [packages/core/src/edition.js](../packages/core/src/edition.js).
 They are a product decision, not a technical limit: change them there.
+
+Today a key unlocks only the caps. `hasFeature` exists in `edition.js`, but no code calls it, so the
+feature names do not switch anything on yet.
 
 ## What a cap does
 
@@ -74,4 +77,6 @@ Never commit the private key. Whoever holds it can issue keys for every installa
   the business does not depend on them.
 - Keys are not revoked before `exp`. Issue short-lived keys (one year) for that reason.
 - The caps count drafts. A project's published version is not counted separately.
-- Studio does not yet show the edition or a "limit reached" screen. It shows the 402 message.
+- Studio has a "Licença e edição" screen for the edition, the usage and the key. It warns when the
+  project cap is reached, and a 402 error there points to that screen. It has no screen for the
+  agent cap beyond the 402 message.

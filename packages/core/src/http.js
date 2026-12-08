@@ -820,6 +820,8 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       if (problems.length) throw new HttpError(422, problems.join('; '))
       const current = storedSpec(t.draft)
       const nextDraft = applySection(structuredClone(current), storedSpec(body.spec), branch.section)
+      const capacity = agentCapacityProblem(registry.edition, store, t.id, nextDraft)
+      if (capacity) throw new HttpError(402, capacity)
       const rev = sectionRevision(storedSpec(branch.spec), branch.section)
       if (body.baseRevision && body.baseRevision !== rev) throw new HttpError(409, 'este ramo mudou em outra aba. Recarregue antes de salvar.')
       const changed = CONSTRUCT[branch.section].keys.filter(k => JSON.stringify(current[k]) !== JSON.stringify(nextDraft[k]))
@@ -857,6 +859,8 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       }
       let draft = structuredClone(storedSpec(t.draft))
       for (const section of touched) draft = applySection(draft, from, section)
+      const capacity = agentCapacityProblem(registry.edition, store, t.id, draft)
+      if (capacity) throw new HttpError(402, capacity)
       for (const section of touched) {
         const spec = t.publishedVersion ? applySection(structuredClone(published), from, section) : draft
         const open = active.find(b => b.section === section && b.status === 'open')

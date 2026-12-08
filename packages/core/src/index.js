@@ -123,12 +123,14 @@ export function apply(ctx, config) {
   registry.knowledge = knowledge
   // The edition caps projects and agents. A key in the environment wins over one saved in Studio.
   // Read on each use, so a key saved on one replica reaches the others through the settings cache.
-  let licence = { key: undefined, edition: undefined }
+  // Re-read each minute too, so a key that expires ends without a restart.
+  let licence = { key: undefined, edition: undefined, at: 0 }
   Object.defineProperty(registry, 'edition', {
     configurable: true,
     get() {
       const key = process.env.PRESS_LICENSE_KEY || store.getSetting('license_key', null) || ''
-      if (licence.key !== key) licence = { key, edition: readLicense(key) }
+      const now = Date.now()
+      if (licence.key !== key || now - licence.at > 60_000) licence = { key, edition: readLicense(key), at: now }
       return licence.edition
     },
   })

@@ -13,7 +13,7 @@ services:
       POSTGRES_PASSWORD: press
       POSTGRES_DB: press
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -37,7 +37,7 @@ services:
       # Empty means the image binds the container's own address.
       PRESS_HOST: ""
     ports:
-      - "8787:8787"
+      - "127.0.0.1:8787:8787"
     volumes:
       - app_data:/app/data
       - app_storages:/app/storages

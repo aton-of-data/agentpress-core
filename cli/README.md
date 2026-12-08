@@ -4,8 +4,7 @@ Create and manage agentic admin panels (Studio, chat, plugins) on the AgentPress
 
 ```bash
 npx agentpress-core new my-app
-cd my-app
-pnpm install
+cd my-app                # `new` already ran pnpm install, unless you passed --no-install
 agentpress doctor        # or: npx agentpress-core doctor
 pnpm dev                 # Studio at /press/studio/, chat at /c/<slug>
 ```

@@ -37,7 +37,7 @@ Rules:
 ## 3. Name and trademark
 
 - The name decides more than the licence. Before the public launch, search trademark registers
-  (INPI in Brazil, USPTO, EUIPO) and GitHub/npm for "AgentPress". Other AI agent projects already use
+  (INPI in Brazil, USPTO, EUIPO) and GitHub/npm for "AgentPress". Check whether other projects already use
   that name. If it is taken, rename now; renaming after launch is far more costly.
 - Write `TRADEMARK.md`: forks may use the code, but not the name or logo for a different product or
   a hosted service. Most open-source products with a paid edition protect their name this way.
@@ -66,7 +66,7 @@ changelog, semver policy (`docs/stability.md`), multi-tenant isolation, roles an
 plugin system with per-tenant enable/disable and egress permissions, blueprints, evals, i18n (pt, en,
 es), offline mode.
 
-**Added in this change:** editions and licence keys with caps, plugin `requires` (platform version
+**Added in 1.1.0:** editions and licence keys with caps, plugin `requires` (platform version
 range), a production `Dockerfile`, an optional Bun path for the tooling (`docs/bun.md`), test fixtures
 without real company names.
 
@@ -89,37 +89,39 @@ Only a maintainer can do these, in this order:
 1. Pick the name: search trademark registers (INPI, USPTO, EUIPO), GitHub and npm. Have a lawyer
    read `TRADEMARK.md`.
 2. Create the GitHub organisation and repository, push `main`, and turn on: private vulnerability
-   reporting, branch protection on `main` with the `ci` and `commits` checks required, the `npm`
+   reporting, branch protection on `main` with the checks `test (22.19)`, `test (24)`, `audit`, `package`,
+   `docker` and `commits` required (not `bun`, which is non-blocking), the `npm`
    environment with required reviewers, and "Read and write" package permissions for Actions.
 3. Run a secret scanner over the history once (for example `gitleaks detect`).
 4. Add `NPM_TOKEN` to the `npm` environment, or set up npm trusted publishing for `release.yml`.
 5. Optional for launch: generate the vendor key pair and set `VENDOR_PUBLIC_KEY`
    ([editions.md](editions.md)). Without it every installation runs as Community, which is a valid
    first release.
-6. Bump the version in `package.json` and `cli/package.json`, move `[Unreleased]` in CHANGELOG.md to
-   that version, and push the tag (section 6).
+6. Tag `v1.1.0` and push the tag. The versions in `package.json` and `cli/package.json` and the
+   CHANGELOG.md section already say 1.1.0 (section 6).
 
 P1, for a complete self-hosted product:
 
-8. A first-run wizard in the browser (create the admin, pick a provider, create the first project).
+7. A first-run wizard in the browser (create the admin, pick a provider, create the first project).
    Today it is environment variables or a token file.
-9. `agentpress plugin install <npm package | URL>` with a checksum, and a compatibility check (the
-   new `requires` field is the start).
-10. The plugin directory: a site listing reviewed plugins, built from a Git repository of manifests.
+8. `agentpress plugin install` from an npm package name or a URL, with a checksum. Install from a
+   folder or a `.tgz` already exists ([cli.md](cli.md)), with a compatibility check on `requires`.
+9. The plugin directory: a site listing reviewed plugins, built from a Git repository of manifests.
     Third-party plugins run in the same process today (`docs/security.md`), so the directory needs
     either a review of every version or process isolation first.
-11. Opt-in update check: Studio shows when a newer version exists. No auto-update of code.
-12. OpenAPI description of the admin API, and outbound webhooks (project created, lead, handoff).
-13. API tokens that expire and can be limited to one project.
-14. A documentation site generated from `docs/`.
+10. Opt-in update check: Studio shows when a newer version exists. No auto-update of code.
+11. Outbound webhooks (project created, lead, handoff). The OpenAPI description of the admin API
+    exists ([reference/openapi.yaml](reference/openapi.yaml)).
+12. API tokens that expire and can be limited to one project.
+13. A documentation site generated from `docs/`.
 
 P2, paid and later:
 
-15. SSO (OIDC, then SAML), custom roles, audit export: the first `ee/` features.
-16. Themes as installable packages (today a theme is data in the blueprint).
-17. Custom domain per project.
-18. Opt-in anonymous usage counts, to know how many installations exist.
-19. Server on Bun, once the DeepSeek Harness runs on it (`docs/bun.md` lists the blockers).
+14. SSO (OIDC, then SAML), custom roles, audit export: the first `ee/` features.
+15. Themes as installable packages (today a theme is data in the blueprint).
+16. Custom domain per project.
+17. Opt-in anonymous usage counts, to know how many installations exist.
+18. Server on Bun, once the DeepSeek Harness runs on it (`docs/bun.md` lists the blockers).
 
 ## 6. Launch order
 

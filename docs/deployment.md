@@ -68,7 +68,7 @@ agents.example.com {
 
 ## Health and the kill switch
 
-`GET /press/health` → `200 { ok, db, store, knowledge, killSwitch, llmMode, liveSessions, turnsInFlight }`
+`GET /press/health` → `200 { ok, ready, bootFailed, db, store, cacheSync, knowledge, killSwitch, llmMode, liveSessions, turnsInFlight }`
 (`store` is `postgres`), `503` when the database is unreachable. `ok` is false while the kill switch is on.
 
 Telemetry does not stop when Postgres is down. Records wait in a bounded buffer and are written when
@@ -109,13 +109,17 @@ find data/sessions -mindepth 2 -maxdepth 2 -type d -mtime +30 -exec rm -rf {} +
 Until there is an endpoint, by conversation (find it in Studio → Conversas):
 
 ```sql
-DELETE FROM leads WHERE conversation_id = :cid;
-DELETE FROM conversations WHERE id = :cid;   -- cascades to messages
+DELETE FROM press_leads WHERE tenant_id = :tid AND conversation_id = :cid;
+DELETE FROM press_conversations WHERE tenant_id = :tid AND id = :cid;
 ```
+
+Deleting the conversation also deletes its messages and memory summaries (`ON DELETE CASCADE`).
+Leads have no foreign key, so the first statement is needed. `press_runs` and `press_agent_sessions`
+keep the conversation id but not the message text.
 
 ## Upgrading the platform
 
-Take a backup first. A new release applies its schema migrations when it starts. Do not run an older release on an upgraded database: it refuses to start. See [system](system.md#schema-and-migrations).
+Take a backup first. A new release applies its schema migrations when it starts. Do not run an older release on an upgraded database: the process stays up and logs the error, but `/press/health` answers `503` with `ready: false` and `bootFailed: true`, and nothing is served. See [system](system.md#schema-and-migrations).
 
 ## Upgrading the harness
 

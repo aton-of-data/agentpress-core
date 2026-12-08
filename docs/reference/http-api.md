@@ -288,8 +288,8 @@ A key that cannot be read is `422`, for example `{"error":"chave de licença em 
 
 ## Other routes
 
-- `GET /press/health`: `200` with `{ ok, ready, db, store, knowledge, killSwitch, llmMode, liveSessions,
-  turnsInFlight }`, or `503` when the database is unreachable. No token.
+- `GET /press/health`: `200` with `{ ok, ready, bootFailed, db, store, cacheSync, knowledge, killSwitch,
+  llmMode, liveSessions, turnsInFlight }`, or `503` when the database is unreachable. No token.
 - `GET /press/cron/tick`: runs the scheduled jobs once. It exists only when `CRON_SECRET` or
   `PRESS_CRON_SECRET` is set, and needs `Authorization: Bearer <that secret>`; otherwise `404`.
 - Channel webhooks (`/press/channels/whatsapp/{slug}`, `/press/channels/resend`) and the booking page

@@ -74,8 +74,10 @@ test('the other paths in openapi.yaml are mounted somewhere in the code', () => 
   // Routes registered with `webServer.register({ path })` outside the two tables.
   const sources = ['packages/core/src/http.js', ...pluginFiles()].map(read).join('\n')
   const mounted = new Set([...sources.matchAll(/path:\s*(?:'([^']+)'|CALLBACK_PATH)/g)].map(m => m[1] ?? '/press/oauth/callback'))
-  for (const path of Object.keys(doc.paths)) {
+  for (const [path, item] of Object.entries(doc.paths)) {
     if (/^\/press\/(api|v1)(\/|$)/.test(path)) continue
+    // A route a plugin mounts is documented here even in a product made without that plugin.
+    if (item['x-plugin'] && !existsSync(join(root, 'plugins', item['x-plugin']))) continue
     const mount = [...mounted].filter(p => path === p || path.startsWith(p + '/')).length
     assert.ok(mount, `${path} is not mounted by http.js or a plugin (webServer.register)`)
   }

@@ -22,7 +22,7 @@ One Node process hosts every client. It is a single `dsh` host row (`press-core`
                                              ▼
                                   plugin tools  ── ctx.fetch (egress-checked)
                                              │
-                  pgstore.js (Postgres, DATABASE_URL, required) — every row has tenant_id
+                  pgstore.js (Postgres, DATABASE_URL, required) — tenant data rows carry tenant_id
 ```
 
 ## System context
@@ -95,12 +95,23 @@ environment: [reference/configuration.md](reference/configuration.md). The provi
 | `pgvector.js` | Postgres + pgvector backend (hybrid search in one query). `db.js` owns the shared pool. |
 | `ingest.js`, `embeddings.js`, `connectors.js` | Chunking/extraction/crawler; OpenAI-compatible embeddings; Google SA tokens and AWS SigV4 for connectors. |
 | `assistant.js` | The Studio knowledge assistant: an agent on the same roster/guard whose tools build the RAG. |
+| `edition.js` | Editions and licence keys: the Community caps, offline Ed25519 key verification, and the cap checks ([editions.md](editions.md)). |
+| `evals.js` | Eval suites as data, and the engine that runs them over HTTP (CLI) or the turn runtime (Studio). |
+| `memory.js` | Fresh-session prompt planning: closes idle sections with extractive summaries instead of replaying the whole transcript. |
+| `migrations.js` | Versioned schema migrations, run once each under an advisory lock, with the downgrade guard ([system.md](system.md#schema-and-migrations)). |
+| `retrieval.js` | Retrieval evals with drift detection: content-addressed chunk ids and checks of relevance labels against the live corpus. |
+| `connections.js` | The OAuth 2.0 connection flow for plugins that declare `connection` (state signed, PKCE). |
+| `brand.js` | Brand import: reads a client's public site into a theme, a starting persona and a first knowledge document, with no model. |
+| `email.js` | The client's e-mails in its own theme, as table markup with a plain-text half. |
+| `leads.js` | Lead field cleaning, the same for chat, the Studio form and imported lists. |
+| `site.js` | Finds the landing page files (`apps/site`) for the host and the Vercel build. |
+| `providers.cjs` | The model catalog from `config/providers.yaml`: which models exist, which are usable (key present) and their prices. CommonJS so the profile patch can read it. |
 
 ### Component map
 
 Arrows are static `import` lines in `packages/core/src`, grouped by role. Small leaf modules
 (`time.js`, `tokens.js`, `html.js`, `product.js`, `i18n.js`, `i18n-text.js`, `password.js`,
-`site.js`, `semver.js`) are left out of the arrows to keep the picture readable. `sdk.js` also
+`semver.js`) are left out of the arrows to keep the picture readable. `sdk.js` also
 re-exports helpers from several modules, so a plugin reaches them without importing them.
 
 ```mermaid
@@ -231,10 +242,10 @@ sequenceDiagram
     P-->>R: rewritten text or a reply
   end
   R->>S: addMessage user
-  alt a hook replied
-    R-->>H: done, route hook:plugin, zero model calls
-  else conversation is with a human
+  alt conversation is with a human
     R-->>H: handoff-active, no answer
+  else a hook replied
+    R-->>H: done, route hook:plugin, zero model calls
   else budget spent
     R-->>H: done, refused
   else
@@ -315,7 +326,7 @@ flowchart TB
   roster["TurnRuntime.live<br/>session id to tenant id,<br/>agent slug, tool set"]
   ctxp["Plugin context<br/>ctx.tenant, ctx.kv, ctx.settings<br/>built from the roster"]
 
-  subgraph pg["Postgres: one database, every row carries tenant_id"]
+  subgraph pg["Postgres: one database, tenant data rows carry tenant_id"]
     t1[("press_tenants,<br/>press_tenant_versions")]
     t2[("press_conversations,<br/>press_messages, press_runs")]
     t3[("press_kb_collections,<br/>press_kb_docs, press_kb_chunks")]

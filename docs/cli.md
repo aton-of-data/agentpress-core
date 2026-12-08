@@ -5,7 +5,7 @@ works from `npx`, so nothing is installed globally.
 
 ```bash
 npx agentpress-core new my-app          # create (asks what it needs in a terminal)
-cd my-app && pnpm install
+cd my-app                               # `new` already ran pnpm install (unless --no-install)
 npx agentpress-core doctor              # what is missing, with the fix
 pnpm dev
 ```

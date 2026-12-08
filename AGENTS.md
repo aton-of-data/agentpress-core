@@ -65,7 +65,9 @@ Run `pnpm check && pnpm test` before you say a change is done. Report what you r
 - The source language of user-facing strings (Studio, chat) is Portuguese. Do not rewrite existing
   strings to English.
 - Commit titles: Conventional Commits in English (`feat(plugins): add order_status`), at most 72
-  characters, no final period, **no `Co-authored-by` trailer**. `node scripts/check-commits.mjs origin/main HEAD`.
+  characters, no final period, **no `Co-authored-by` trailer**. Sign off every commit (`git commit -s`):
+  each one carries a `Signed-off-by` line (DCO). Check with
+  `node scripts/check-commits.mjs --require-signoff origin/main HEAD`.
 
 ## Never
 

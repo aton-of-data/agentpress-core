@@ -57,7 +57,7 @@ Bun binary when the script itself runs on Node and `bun` is not on `PATH`. Witho
 The `bun` job in `.github/workflows/ci.yml` has `continue-on-error: true`. It installs with pnpm,
 runs `bun scripts/test.mjs`, then `bun node_modules/@deepseek-ai/dsh/lib/bin.js --profile press
 --dump-config` as a boot smoke test. A red `bun` job is shown on the pull request but does not
-block a merge. The `test`, `audit` and `package` jobs are not changed.
+block a merge. The `test`, `audit`, `package` and `docker` jobs are not changed.
 
 ## Performance
 

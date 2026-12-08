@@ -54,6 +54,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     console.log(publicKey)
   } else if (cmd === 'sign') {
     if (!a.key || !a.edition) { console.error('usage: license.mjs sign --key <private.pem> --edition pro|enterprise [--sub name] [--projects n|unlimited] [--agents n|unlimited] [--features a,b] [--exp YYYY-MM-DD]'); process.exit(2) }
+    if (a.projects === undefined || a.agents === undefined) { console.error('--projects and --agents are required (a number or "unlimited"): a key never lifts a cap by omission'); process.exit(2) }
     const claims = { edition: a.edition, sub: a.sub === true ? undefined : a.sub, projects: limit(a.projects), agents: limit(a.agents) }
     if (a.features && a.features !== true) claims.features = String(a.features).split(',').map(s => s.trim()).filter(Boolean)
     if (a.exp && a.exp !== true) claims.exp = new Date(`${a.exp}T23:59:59Z`).toISOString()
