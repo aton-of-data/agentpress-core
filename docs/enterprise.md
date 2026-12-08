@@ -1,8 +1,8 @@
 # AgentPress Enterprise
 
 Enterprise is the paid edition of AgentPress. It runs the same code as Community. A signed licence
-key lifts the project and agent caps and turns on three features: single sign-on, custom roles and
-audit export. A support agreement comes with the key.
+key lifts the project and agent caps and turns on four features: single sign-on, custom roles,
+audit export and chat without the platform's branding (`white_label`). A support agreement comes with the key.
 
 This page says what you get, how to set each feature up, and where the limits are. It sets no price
 and no service level: those are in the agreement you sign. Keys and caps are described in
@@ -10,6 +10,8 @@ and no service level: those are in the agreement you sign. Keys and caps are des
 [decisions/0008](decisions/0008-two-editions-community-and-enterprise.md).
 
 Em português: [pt-BR/enterprise.md](pt-BR/enterprise.md).
+
+A step-by-step walk-through, with pictures, is [Tutorial 5: turn on Enterprise features](tutorials/05-enterprise.md).
 
 ## Community and Enterprise
 
@@ -22,6 +24,7 @@ Em português: [pt-BR/enterprise.md](pt-BR/enterprise.md).
 | SSO with OpenID Connect (`sso`) | no | yes |
 | Custom roles (`custom_roles`) | no | yes |
 | Audit export (`audit_export`) | no | yes |
+| White label (`white_label`) | no | yes |
 | Support | GitHub issues, best effort | a support agreement |
 | Security fixes | latest minor of the current major | also older versions named in the agreement |
 | Help to set up and upgrade | docs | as the agreement says |
@@ -33,6 +36,7 @@ Em português: [pt-BR/enterprise.md](pt-BR/enterprise.md).
 | `sso` | the `sso_oidc` plugin: it is off everywhere without this feature | `ee/sso_oidc/` |
 | `custom_roles` | saving custom roles (`PUT /press/api/global/roles`) | core, gated by `hasFeature` |
 | `audit_export` | the two audit export routes | core, gated by `hasFeature` |
+| `white_label` | `theme.hide_branding` hides "Feito com AgentPress" in the public chat | core, gated by `hasFeature` |
 
 Why some features are plugins and some are core code: [decisions/0009](decisions/0009-enterprise-features-in-ee-and-core.md).
 
@@ -72,7 +76,7 @@ What it does and does not do:
 ### Steps
 
 1. At your provider, create an OpenID Connect application of the "web" or "confidential" kind that
-   uses the authorization code flow. Ask for the scopes `openid` and `email`.
+   uses the authorization code flow. The plugin asks for the scopes `openid email profile`; allow them in the app.
 2. Set the redirect URI to `<PRESS_PUBLIC_URL>/press/sso/callback`. It must match exactly. For the
    example above: `https://press.example.com/press/sso/callback`.
 3. Copy the client ID and the client secret. Copy the issuer URL too: it is the address whose
@@ -88,8 +92,9 @@ What it does and does not do:
    | `label` | the text of the sign-in button. The default is `SSO da empresa` |
    | `allowed_domains` | optional, separated by commas, for example `example.com, example.org`. Empty accepts any domain |
 
-5. Turn the plugin on. Open the sign-in page in a private window: the button appears when the
-   plugin is licensed and its settings are complete.
+5. Leave the plugin's state at *Available* (do not set it to *Blocked*). Open the sign-in page in a
+   private window: the button appears when the plugin is licensed, not blocked, and `issuer`,
+   `client_id` and `client_secret` are saved.
 6. Sign in with the button. The first time, the provider asks the person to consent.
 
 #### Provider notes
@@ -118,7 +123,7 @@ sign-in method: [plugins.md](plugins.md#sign-in-methods-signin).
 |---|---|
 | Is the key valid and does it list `sso`? | `GET /press/api/global/license` shows `features` |
 | Are the four settings saved? | `issuer`, `client_id` and `client_secret` are required |
-| Is `PRESS_PUBLIC_URL` set? | without it, starting a sign-in answers 409 |
+| Is `PRESS_PUBLIC_URL` the address people use? | unset, it is `http://127.0.0.1:<port>`, so the provider is sent there. Set to an empty value, starting a sign-in answers 409 |
 | Is the plugin blocked or denied by the network policy? | Configuração da rede → Plugins |
 
 ### When sign-in fails
@@ -231,6 +236,24 @@ The chain has no key. It shows a row that was edited or deleted by hand, but som
 the database tables can rebuild it. Keep the exported files where that person cannot write
 ([security.md](security.md)).
 
+## The screens
+
+The pictures were taken on an installation with no key, so they show the Community state: custom
+roles are read-only with a notice, the export answers that it needs the Enterprise edition, and the
+SSO plugin carries the *Enterprise* tag and the note *requires the Enterprise edition*. With a key,
+the same screens let you act. [Tutorial 5](tutorials/05-enterprise.md) walks through each one.
+
+| Screen | Where | Picture |
+|---|---|---|
+| Sign in | `/press/studio/`. With `sso` licensed and set up, a second button carries your label | ![Sign-in screen](images/studio/en/login.webp) |
+| Licence and edition | Network configuration → Licence and edition: edition, caps, features, the key box | ![Licence and edition](images/studio/en/global-license.webp) |
+| The SSO plugin | Network configuration → Plugins: the *Enterprise* tag and its settings | ![The SSO plugin card](images/studio/en/global-plugins-sso.webp) |
+| Roles | Network configuration → Roles: built-in roles, and custom roles when licensed | ![Roles](images/studio/en/global-roles.webp) |
+| Audit and export | Network configuration → Audit: **Export CSV** and **Export JSONL** | ![Audit export](images/studio/en/global-audit-export.webp) |
+| A client's audit | A client → Audit: the same, for one client | ![Client audit](images/studio/en/tenant-audit.webp) |
+
+Every screen of Studio is in [studio-guide.md](studio-guide.md).
+
 ## The support agreement
 
 A key is sold with a support agreement. The agreement, not this page, sets the terms. A draft
@@ -279,3 +302,18 @@ What it does not cover unless the agreement says so:
 - **Not set up yet in this repository:** the vendor key pair. Until a maintainer sets
   `VENDOR_PUBLIC_KEY`, every key is refused and installations run as Community
   ([open-source.md](open-source.md)).
+
+## Usage report
+
+Every installation sends a daily check-in unless it is turned off ([telemetry.md](telemetry.md)). The
+agreement may require a usage report as well. An installation that cannot reach the check-in server
+(air-gapped) makes the report as a file and sends it by e-mail, as the agreement says:
+
+```bash
+agentpress license report > usage.json
+```
+
+Studio has the same file under Configuração da rede → Licença e edição → "Baixar relatório de uso"
+(`GET /press/api/global/license/report`, needs `policy.global.edit`). It holds the check-in fields
+(version, edition, key id, licensee, features, counts of projects and agents, caps) and `generatedAt`.
+It holds no chats, names or e-mails. The licence itself is still checked offline.

@@ -44,6 +44,10 @@ What the importer checks, so a bad value fails before it reaches a page:
 Other keys (`title`, `tagline`, `welcome`, `starters`, `mode`, `font`, `radius`, `placeholder`) are
 free text or a short list of values. The importer refuses a retired key (`theme.show_trace`).
 
+`hide_branding: true` hides the "Feito com AgentPress" link at the bottom of the public chat. It works
+only when the installation's key has the `white_label` feature ([editions.md](../editions.md)); otherwise the
+link stays. The value must be `true` or `false`.
+
 An agent has its own small theme, for the chat of a client with several: `agents[].theme` with
 `color` (`#rrggbb`), `avatar` (up to four characters, or an `https` image) and `display_name`
 (up to 60 characters).

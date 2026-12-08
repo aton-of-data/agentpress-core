@@ -162,6 +162,10 @@ and every blueprint (format and spec), with the project's validators. Exit 1 on 
   (`readLicense`, offline). It prints the edition, the project and agent caps (`unlimited` for none),
   features, expiry (and whether it is in the grace period) and the problem when the key is not accepted.
 - `agentpress license verify <key> [--json]` does the same for a key you pass.
+- `agentpress license report` prints the Enterprise usage report as JSON (the same fields as the
+  check-in, plus `generatedAt`; see [telemetry.md](telemetry.md)). It reads `DATABASE_URL` directly, so
+  it needs no running server and no admin token. It stores the instance id in `press_settings` if
+  there is none yet. Studio gives the same file: Configuração da rede → Licença e edição.
 
 The key is never printed. With no key the edition is Community (exit 0). A key that is not accepted
 exits 1 and the installation stays on Community. Editions: [editions.md](editions.md).

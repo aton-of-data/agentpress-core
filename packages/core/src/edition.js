@@ -28,7 +28,7 @@ export const COMMUNITY = Object.freeze({ projects: 3, agents: 10 })
  */
 export const EDITIONS = Object.freeze({
   community: { label: 'Community', features: [] },
-  enterprise: { label: 'Enterprise', features: ['sso', 'custom_roles', 'audit_export'] },
+  enterprise: { label: 'Enterprise', features: ['sso', 'custom_roles', 'audit_export', 'white_label'] },
 })
 
 /** A key keeps working this long after `exp`, so a late renewal does not stop production. */

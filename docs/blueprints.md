@@ -44,6 +44,7 @@ spec:
     mode: light                  # light | dark
     welcome: Oi! Como posso ajudar?
     starters: [Prazo de entrega, Trocas e devoluções]
+    hide_branding: false         # true hides "Feito com AgentPress"; needs the Enterprise feature white_label
   channels:
     web: { enabled: true, error_message: "Tive um problema. Tente de novo." }
     whatsapp: { enabled: false }

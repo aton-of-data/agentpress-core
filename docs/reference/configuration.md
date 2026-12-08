@@ -54,7 +54,12 @@ blueprint or in git.
 | `PRESS_LOCKOUT_FAILS` | `20` | Failed logins for one e-mail in 15 minutes before that account answers 429. | `packages/core/src/http.js` |
 | `PRESS_INVITE_HOURS` | `72` | Lifetime of an invitation link, clamped to 1 to 336 hours. | `packages/core/src/http.js` |
 | `PRESS_SECRET` | random per process | Signs the state of plugin connections (OAuth) and of Studio sign-in through SSO. Set the same value on every instance, or a connection or an SSO sign-in started on one instance cannot finish on another. | `packages/core/src/connections.js`, `packages/core/src/signin.js` |
-| `PRESS_LICENSE_KEY` | none | Licence key for Enterprise. Wins over a key saved in Studio. Without a valid key the edition is Community (3 projects, 10 agents). The features `sso`, `custom_roles` and `audit_export` need a key that lists them. See [../editions.md](../editions.md). | `packages/core/src/index.js` |
+| `PRESS_LICENSE_KEY` | none | Licence key for Enterprise. Wins over a key saved in Studio. Without a valid key the edition is Community (3 projects, 10 agents). The features `sso`, `custom_roles`, `audit_export` and `white_label` need a key that lists them. See [../editions.md](../editions.md). | `packages/core/src/index.js` |
+| `PRESS_TELEMETRY` | on | `off` (also `0`, `false`) turns the daily check-in off. `print` logs the exact payload once and sends nothing. See [../telemetry.md](../telemetry.md). | `packages/core/src/checkin.js` |
+| `DO_NOT_TRACK` | unset | `1` turns the daily check-in off, like `PRESS_TELEMETRY=off`. | `packages/core/src/checkin.js` |
+| `VERCEL` | set by Vercel | Read only to name the runtime (`vercel`) in the check-in. | `packages/core/src/checkin.js` |
+| `NODE_TEST_CONTEXT` | set by `node --test` | The check-in is off when it is set. | `packages/core/src/checkin.js` |
+| `PRESS_CHECKIN_URL` | `https://agentpress.com.br/press/v1/checkin` | Where the check-in is sent. Set it to your own endpoint, or turn the check-in off. | `packages/core/src/checkin.js` |
 
 ## Local-only switches
 

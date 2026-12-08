@@ -103,6 +103,11 @@ the core does not provide today.
   link between the provider and the Studio user: if the provider lets a person change their e-mail
   to someone else's without verifying it, that person can sign in as them. Use a provider that
   verifies e-mails.
+- **Daily check-in.** The installation sends its version, edition and counts of projects and agents
+  to the maintainers (never chats, names, e-mails, hosts or keys). The answer is validated (a version
+  number, an `https` link, capped text) and failure is ignored. Turn it off with
+  `PRESS_TELEMETRY=off` or `DO_NOT_TRACK=1`; see [telemetry.md](telemetry.md). An operator who
+  restricts outbound traffic can block it with no loss of function.
 - **Audit export and roles.** Exporting the audit log needs the `audit_export` feature and
   `audit.read`, and is itself audited. CSV cells that start with `=`, `+`, `-` or `@` are changed so
   a spreadsheet does not run them. Custom roles cannot hold `*`, and a project-scope role cannot

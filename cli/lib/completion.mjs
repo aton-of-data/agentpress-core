@@ -3,7 +3,7 @@ import { usageError } from './ui.mjs'
 
 /** Words that follow a command word, besides flags. */
 export const SUBCOMMANDS = {
-  plugin: ['install', 'list'], eval: ['generate', 'run', 'retrieval'], license: ['status', 'verify'], db: ['status'], completion: ['bash', 'zsh'],
+  plugin: ['install', 'list'], eval: ['generate', 'run', 'retrieval'], license: ['status', 'verify', 'report'], db: ['status'], completion: ['bash', 'zsh'],
 }
 
 /**

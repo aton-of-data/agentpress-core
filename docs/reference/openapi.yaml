@@ -2955,6 +2955,26 @@ paths:
           $ref: "#/components/responses/403"
         "404":
           $ref: "#/components/responses/404"
+  /press/api/global/license/report:
+    get:
+      operationId: get_admin_global_license_report
+      summary: "Usage report: the check-in payload plus generatedAt, as a JSON download (for installations that cannot reach the check-in server)"
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: policy.global.edit
+      responses:
+        "200":
+          description: "JSON attachment `agentpress-usage-<date>.json`"
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
   /press/api/global/license:
     get:
       operationId: get_admin_global_license
@@ -4357,6 +4377,26 @@ components:
       properties:
         edition:
           type: string
+        checkin:
+          type: object
+          description: Only in GET /global/license. What the daily check-in learned (docs/telemetry.md).
+          properties:
+            enabled:
+              type: boolean
+            mode:
+              type: string
+              enum: [on, off, print]
+            last:
+              type: string
+              nullable: true
+            latest:
+              type: string
+              nullable: true
+            url:
+              type: string
+              nullable: true
+            updateAvailable:
+              type: boolean
         label:
           type: string
         licensee:

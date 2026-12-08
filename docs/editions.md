@@ -6,7 +6,7 @@ agents it may hold, and which paid features it unlocks.
 | Edition | Projects | Agents (all projects together) | Features |
 |---|---|---|---|
 | Community (free, no key) | 3 | 10 | everything in this repository |
-| Enterprise (key) | set in the key, usually no cap | set in the key, usually no cap | `sso`, `custom_roles`, `audit_export`, plus any in the key |
+| Enterprise (key) | set in the key, usually no cap | set in the key, usually no cap | `sso`, `custom_roles`, `audit_export`, `white_label`, plus any in the key |
 
 The page for buyers is [enterprise.md](enterprise.md). There is no edition between the two. A team that outgrows Community talks to the maintainers about
 Enterprise; the key's caps and the agreement are sized for that team. Why two and not three:
@@ -18,7 +18,7 @@ Enterprise; the key's caps and the agreement are sized for that team. Why two an
 |---|---|---|
 | Code, plugins, Studio, chat, blueprints, evals | all | all, the same code |
 | Projects and agents | 3 and 10 | set in the key |
-| SSO (OpenID Connect), custom roles, audit export | no | yes ([enterprise.md](enterprise.md)). SAML is not built |
+| SSO (OpenID Connect), custom roles, audit export, white label | no | yes ([enterprise.md](enterprise.md)). SAML is not built |
 | Support | GitHub issues, best effort | a support agreement: answer time, a private channel |
 | Security fixes | latest minor of the current major | also older versions named in the agreement |
 | Help to set up and upgrade | docs | included or paid by the hour, as the agreement says |
@@ -31,7 +31,7 @@ They are a product decision, not a technical limit: change them there.
 
 ## What each feature switches
 
-`hasFeature(edition, feature)` in `edition.js` answers whether the key lists a feature. Three
+`hasFeature(edition, feature)` in `edition.js` answers whether the key lists a feature. Four
 features are used today. Any other name in a key switches nothing.
 
 | Feature | What it switches | Without it |
@@ -39,11 +39,15 @@ features are used today. Any other name in a key switches nothing.
 | `sso` | The `sso_oidc` plugin in `ee/`. A plugin that names a `feature` is on only when the key has it (`licensed()` in `packages/core/src/plugins.js`) | The plugin is off everywhere, even if a client or the network turned it on, and the sign-in button is not offered |
 | `custom_roles` | Saving custom roles: `PUT /press/api/global/roles` | 402 `recurso da edição Enterprise (custom_roles)`. Reading and the roles already saved keep working |
 | `audit_export` | `GET /press/api/global/audit/export` and `GET /press/api/tenants/:id/audit/export` | 402 `recurso da edição Enterprise (audit_export)` |
+| `white_label` | Hiding the "Feito com AgentPress" link in the public chat with `theme.hide_branding: true` (see [blueprints.md](blueprints.md)) | The link shows, and the theme editor in Studio shows the option disabled |
 
 The plugin catalog (`GET /press/api/global/plugins`) shows `feature`, `licensed` and `signIn` for every
 plugin, so Studio can say why a plugin is off. Setup steps for each feature are in
 [enterprise.md](enterprise.md). Why some are plugins and some are core code:
 [decisions/0009](decisions/0009-enterprise-features-in-ee-and-core.md).
+
+Every installation also sends a daily check-in (version, edition, counts) unless it is turned off:
+[telemetry.md](telemetry.md). It grants nothing: the licence check stays offline.
 
 ## What a cap does
 

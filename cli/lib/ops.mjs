@@ -195,11 +195,46 @@ function printLicense(e, source) {
   if (e.problem) say(`  ${out.red('problem')}    ${e.problem}`)
 }
 
-/** `license status [--key k]` and `license verify <key>`. */
+/**
+ * `license report`: the usage report for an installation that cannot reach the check-in server.
+ * Reads the project's database (read-only, except that it keeps the instance id it needs) and prints the check-in payload as JSON.
+ */
+async function licenseReport(root) {
+  const env = effectiveEnv(root)
+  if (!env.DATABASE_URL) throw new CliError('DATABASE_URL is not set.', { hint: 'Add DATABASE_URL=postgresql://press:press@localhost:5432/press to .env' })
+  let pg, checkin, edition
+  try { pg = createRequire(join(root, 'packages/core/package.json'))('pg') } catch { throw new CliError('The project has no pg module: dependencies are not installed.', { hint: 'pnpm install' }) }
+  try { [checkin, edition] = await Promise.all([importProject(root, 'packages/core/src/checkin.js'), importProject(root, 'packages/core/src/edition.js')]) } catch { throw new CliError('This platform version has no usage report.', { hint: 'Update the platform: docs/product.md' }) }
+  const client = new pg.Client({ connectionString: env.DATABASE_URL, connectionTimeoutMillis: 4000 })
+  try { await client.connect() } catch (e) { throw new CliError(`Postgres is not reachable (${e.code ?? 'error'}).`, { hint: 'Start it or fix DATABASE_URL. agentpress doctor shows more.' }) }
+  try {
+    const setting = async k => { try { const r = await client.query('SELECT value FROM press_settings WHERE key = $1', [k]); return r.rows[0] ? JSON.parse(r.rows[0].value) : null } catch { return null } }
+    let rows = []
+    try { rows = (await client.query('SELECT draft FROM press_tenants')).rows } catch { /* tables are created on first start */ }
+    const agents = rows.reduce((n, r) => { try { const sp = JSON.parse(r.draft); return n + (Array.isArray(sp?.agents) ? sp.agents.length : 0) } catch { return n } }, 0)
+    const key = env.PRESS_LICENSE_KEY || await setting('license_key') || ''
+    let instance = await setting('checkin_instance')
+    if (typeof instance !== 'string' || instance.length < 16) {
+      instance = (await import('node:crypto')).randomUUID()
+      try { await client.query('INSERT INTO press_settings(key, value) VALUES($1, $2) ON CONFLICT(key) DO NOTHING', ['checkin_instance', JSON.stringify(instance)]) } catch { /* not created yet: the id is not kept */ }
+    }
+    let ee = []
+    try { ee = readdirSync(join(root, 'ee'), { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith('_') && existsSync(join(root, 'ee', d.name, 'index.js'))).map(d => d.name).sort() } catch { /* no ee folder */ }
+    const payload = checkin.buildPayload({ edition: edition.readLicense(key), usage: { projects: rows.length, agents }, instance, key, ee, env: process.env })
+    return { ...payload, generatedAt: new Date().toISOString() }
+  } finally { await client.end().catch(() => {}) }
+}
+
+/** `license status [--key k]`, `license verify <key>` and `license report`. */
 export async function licenseCmd({ values, positionals, root }) {
   const [action, arg, ...extra] = positionals
-  if (!['status', 'verify'].includes(action ?? '')) throw usageError(action ? `Unknown license action "${action}": use status or verify.` : 'Missing license action: status or verify.', 'Usage: agentpress license status [--key <key>] | agentpress license verify <key>')
+  if (!['status', 'verify', 'report'].includes(action ?? '')) throw usageError(action ? `Unknown license action "${action}": use status, verify or report.` : 'Missing license action: status, verify or report.', 'Usage: agentpress license status [--key <key>] | agentpress license verify <key> | agentpress license report')
   if (extra.length) throw usageError(`Too many arguments: ${extra.join(' ')}`)
+  if (action === 'report') {
+    if (arg) throw usageError(`Unexpected argument: ${arg}`, 'Usage: agentpress license report')
+    say(JSON.stringify(await licenseReport(root), null, 2))
+    return 0
+  }
   let key, source
   if (action === 'verify') {
     if (!arg) throw usageError('Missing key.', 'Usage: agentpress license verify <key>')

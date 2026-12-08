@@ -66,3 +66,4 @@ What else we considered and why we did not choose it.
 | [0007](0007-postgres-pgvector-only-store.md) | Postgres with pgvector as the only store | Accepted |
 | [0008](0008-two-editions-community-and-enterprise.md) | Two editions: Community and Enterprise | Accepted |
 | [0009](0009-enterprise-features-in-ee-and-core.md) | Enterprise features: plugins in `ee/`, or gated core code | Accepted |
+| [0010](0010-opt-out-checkin-and-enterprise-usage-report.md) | Opt-out check-in and an Enterprise usage report | Accepted |

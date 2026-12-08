@@ -74,7 +74,7 @@ What they share:
 
 | Source | What the customer gets | Status |
 |---|---|---|
-| Enterprise key | caps set by the key (usually none), SSO (OpenID Connect), custom roles, audit export | built: caps, keys and the three features ([editions.md](editions.md), [enterprise.md](enterprise.md)). No vendor key pair yet, so no key can be issued. SAML is not built |
+| Enterprise key | caps set by the key (usually none), SSO (OpenID Connect), custom roles, audit export | built: caps, keys and the four features (also `white_label`) ([editions.md](editions.md), [enterprise.md](enterprise.md)). No vendor key pair yet, so no key can be issued. SAML is not built |
 | Enterprise support agreement | answer time, private channel, fixes on older versions, upgrade help | a DRAFT template exists ([enterprise/support-agreement-template.md](enterprise/support-agreement-template.md)); a lawyer must review it. Nothing in the code |
 | Services | setup, custom plugins, blueprints and evals for a client, training | needs nothing in the code |
 | Cloud (hosted) | no servers to run, backups, upgrades | not built; reuses [deployment.md](deployment.md) (Vercel + Neon or Docker) |
