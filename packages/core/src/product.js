@@ -13,7 +13,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import yaml from 'js-yaml'
+import * as yaml from 'js-yaml'
 import { LOCALES } from './i18n.js'
 
 const SLUG = /^[a-z0-9][a-z0-9-]{1,40}$/

@@ -8,7 +8,7 @@
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
-import yaml from 'js-yaml'
+import * as yaml from 'js-yaml'
 import { effectivePolicy, validateLocalPolicy, REASONING_EFFORTS } from './policy.js'
 import { PRODUCT } from './product.js'
 import { emailThemeProblems } from './email.js'
