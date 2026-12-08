@@ -95,6 +95,8 @@ export let locale = SOURCE
 let catalog = {}
 /** Translate one text (a built message, a confirm). */
 export const t = text => translateText(String(text ?? ''), catalog)
+/** A stored text (a card report) translated only if it is a whole catalog text: anything else a person or model wrote stays. */
+export const known = text => (typeof text === 'string' && Object.hasOwn(catalog, text) && catalog[text] ? catalog[text] : text)
 
 /** The language picker, in native names. Choosing reloads the page, so every view is built again in it. */
 export const localeSelect = () => `<select data-locale aria-label="Idioma" class="locale">${Object.entries(LOCALES).map(([k, name]) => `<option value="${k}" translate="no"${k === locale ? ' selected' : ''}>${name}</option>`).join('')}</select>`
