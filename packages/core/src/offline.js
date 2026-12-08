@@ -14,6 +14,7 @@
 import { KNOWLEDGE_TOOL } from './policy.js'
 import { LlmAdapter } from '@deepseek-ai/dsh-llm'
 import { translator } from './i18n.js'
+import { fold, searchTerms } from './ingest.js'
 
 export const OFFLINE_PROVIDER = 'press-offline'
 
@@ -21,6 +22,48 @@ const textOf = m => (Array.isArray(m?.content) ? m.content : [])
   .filter(b => b?.type === 'text').map(b => b.text).join('\n')
 
 const approxTokens = s => Math.ceil(String(s).length / 4)
+
+const ANSWER_CHARS = 420
+// A line with no sentence end, short and number-free, is a heading the chunker carried along.
+const heading = u => u.length <= 60 && !/[.!?:;)]$/.test(u) && !/\d/.test(u)
+
+/**
+ * The client's own words that answer the question, as plain text the chat shows as written:
+ * the lines of the best passage that share words with the question (in their order), or its
+ * first lines when none does. Several short lines become a list; a long line ends at a sentence.
+ * Tables become "cell: cell" lines. A chunk starts and ends inside the overlap with its
+ * neighbours, so a line that starts mid-sentence (lowercase) is dropped.
+ * @param {string} text a knowledge_search hit, one sentence or list item per line
+ * @param {string} title the document's title
+ * @param {string} question the customer's message
+ */
+export function quotePassage(text, title, question) {
+  const lines = String(text ?? '').split('\n').map(l => l.trim()).filter(Boolean)
+    .filter(l => !/^\|?[\s:|-]+\|?$/.test(l))
+    .map(l => (l.includes('|') ? l.split('|').map(c => c.trim()).filter(Boolean).join(': ') : l))
+    .filter(l => !/^\p{Ll}/u.test(l) && fold(l) !== fold(title))
+    // "Endereço:" and the address it introduces read as one line.
+    .reduce((acc, l) => { const prev = acc.at(-1); if (prev && prev.length <= 40 && prev.endsWith(':')) acc[acc.length - 1] = `${prev} ${l}`; else acc.push(l); return acc }, [])
+  const terms = searchTerms(question)
+  const scored = lines.map((l, i) => ({ l, i, score: heading(l) ? 0 : terms.reduce((n, w) => n + (fold(l).includes(w) ? 1 : 0), 0) }))
+  let pick = scored.filter(x => x.score > 0)
+  if (!pick.length) pick = scored.filter(x => !heading(x.l))
+  const chosen = []
+  let used = 0
+  for (const x of pick) {
+    if (chosen.length && used + x.l.length > ANSWER_CHARS) break
+    chosen.push(x.l)
+    used += x.l.length
+  }
+  if (!chosen.length) return ''
+  if (chosen.length === 1 && chosen[0].length > ANSWER_CHARS) {
+    const cut = chosen[0].slice(0, ANSWER_CHARS)
+    const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '))
+    chosen[0] = end > ANSWER_CHARS * 0.4 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`
+  }
+  const list = chosen.length >= 3 && chosen.every(l => l.length <= 120)
+  return list ? chosen.map(l => `• ${l}`).join('\n') : chosen.join(' ')
+}
 
 export class OfflineAdapter extends LlmAdapter {
   providerInfo(provider) { return { id: provider, name: 'Offline (sem chave)' } }
@@ -67,8 +110,9 @@ export class OfflineAdapter extends LlmAdapter {
       const hits = JSON.parse(raw)?.hits ?? []
       if (hits.length) {
         const best = hits[0]
-        const passage = String(best.text).replace(/^#+ .*\n/gm, '').trim().slice(0, 600)
-        answer = `${t('Pelo que encontrei em "{title}":', { title: best.title })}\n\n${passage}${hits.length > 1 ? `\n\n${t('(Também há informações em: {titles}.)', { titles: hits.slice(1).map(h => h.title).join(', ') })}` : ''}`
+        const others = [...new Set(hits.slice(1).map(h => h.title).filter(x => x && x !== best.title))]
+        const passage = quotePassage(best.text, best.title, question) || String(best.text).slice(0, ANSWER_CHARS)
+        answer = `${passage}\n\n${t('Fonte: {title}', { title: best.title })}${others.length ? ` · ${t('veja também: {titles}', { titles: others.join(', ') })}` : ''}`
       } else if (raw) answer = t('Não encontrei isso nos documentos. Posso te passar para a equipe?')
     } catch { /* non-JSON tool output: keep the default */ }
 

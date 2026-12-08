@@ -134,11 +134,28 @@ test('offline answers quote the knowledge base in the client\'s language', async
     for await (const c of new OfflineAdapter().stream({ messages: msgs, tools: [] })) if (c.type === 'text-delta') out += c.text
     return out
   }
-  assert.match(await answer(undefined), /^Pelo que encontrei em "Preços":/)
+  const pt = await answer(undefined)
+  assert.ok(pt.startsWith('Custa 10'), 'the answer opens with the client\'s own words, not a fixed preface')
+  assert.match(pt, /Fonte: Preços · veja também: Prazos$/)
   const e = await answer('en')
-  assert.ok(e.startsWith(en('Pelo que encontrei em "{title}":', { title: 'Preços' })), e)
-  assert.match(e, /Custa 10/, 'the passage itself is the client\'s text')
-  assert.ok((await answer('es')).startsWith(es('Pelo que encontrei em "{title}":', { title: 'Preços' })))
+  assert.ok(e.startsWith('Custa 10'), e)
+  assert.ok(e.endsWith(`${en('Fonte: {title}', { title: 'Preços' })} · ${en('veja também: {titles}', { titles: 'Prazos' })}`), e)
+  assert.ok((await answer('es')).includes(es('Fonte: {title}', { title: 'Preços' })))
+})
+
+test('offline answers keep the passage\'s lines and pick the ones that answer', async () => {
+  const { quotePassage } = await import('../packages/core/src/offline.js')
+  const text = 'deixar de ser cobrado no mês seguinte.\nHorários\nSegunda a sexta das 8h às 19h.\nSábado das 8h às 13h.\nDomingo fechado.\nEndereço:\nRua Exemplo, 100.\n| Dia | Horário |\n|---|---|\n| Feriado | 9h às 12h |'
+  const hours = quotePassage(text, 'Horários', 'que horas abre no sábado?')
+  assert.equal(hours, 'Sábado das 8h às 13h.')
+  const all = quotePassage(text, 'Horários', 'xyz')
+  assert.ok(all.startsWith('• Segunda a sexta'), 'a fragment from the chunk overlap and the heading are dropped')
+  assert.match(all, /• Endereço: Rua Exemplo, 100\./, 'a label and its value read as one line')
+  assert.match(all, /• Feriado: 9h às 12h/, 'a table row reads as "cell: cell"')
+  assert.ok(!/Dia: Horário|---/.test(all) || all.includes('Dia: Horário'), 'separator rows are gone')
+  assert.doesNotMatch(all, /---/)
+  const long = quotePassage(`${'Uma frase longa sobre o plano. '.repeat(30)}`, 'Plano', 'plano')
+  assert.ok(long.length <= 420 && long.endsWith('.'), 'a long passage ends at a sentence')
 })
 
 test('Studio: the pure parts of the language module, and the templates that mark data', async () => {
