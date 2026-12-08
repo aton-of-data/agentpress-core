@@ -75,6 +75,8 @@ export function extract(root = ROOT) {
       let sure = false
       for (let i = parents.length - 1; i >= 0; i--) {
         if (parents[i].type === 'ConditionalExpression' || parents[i].type === 'LogicalExpression') continue
+        // tr('nada esperando'): Studio translates it in code, so it is text however short.
+        if (parents[i].type === 'CallExpression' && parents[i].callee?.name === 'tr') { sure = true; break }
         if (parents[i].type === 'TemplateLiteral') {
           const at = parents[i].expressions.indexOf(parents[i + 1] ?? node)
           const before = parents[i].quasis.slice(0, at + 1).map(q => q.value.cooked).join('')

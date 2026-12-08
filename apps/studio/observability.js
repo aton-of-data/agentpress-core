@@ -1,8 +1,8 @@
 // Studio — Observabilidade: painel, explorador de eventos/logs e trace de cada mensagem.
 // Same conventions as app.js: views return HTML; this module owns its own listeners (data-obs) inside its root.
-import { locale } from './i18n.js'
+import { locale, t as tr } from './i18n.js'
 
-const RANGES = [['1h', '1 hora'], ['6h', '6 horas'], ['24h', '24 horas'], ['7d', '7 dias'], ['30d', '30 dias']]
+const RANGES = [['1h', 'última hora'], ['6h', 'últimas 6 horas'], ['24h', 'últimas 24 horas'], ['7d', 'últimos 7 dias'], ['30d', 'últimos 30 dias']]
 const LEVEL_PILL = { debug: '', info: 'accent', warn: 'warn', error: 'bad' }
 const FACETS = [['name', 'Evento'], ['level', 'Nível'], ['status', 'Status'], ['agent', 'Agente'], ['tool', 'Ferramenta'], ['model', 'Modelo'], ['plugin', 'Plugin'], ['kind', 'Tipo']]
 const NAME_LABEL = {
@@ -51,7 +51,7 @@ export async function observabilityView(deps) {
 }
 
 function rangeSelect({ esc }) {
-  return `<select data-obs="range" style="width:auto">${RANGES.map(([v, l]) => `<option value="${v}" ${filters.range === v ? 'selected' : ''}>últimas ${esc(l)}</option>`).join('')}</select>`
+  return `<select data-obs="range" style="width:auto">${RANGES.map(([v, l]) => `<option value="${v}" ${filters.range === v ? 'selected' : ''}>${esc(tr(l))}</option>`).join('')}</select>`
 }
 
 function tenantSelect({ esc, scope }) {
@@ -77,8 +77,8 @@ async function dashboardView(deps) {
     <div class="obs-tiles">
       ${tile(num(t.turns), 'mensagens')}
       ${tile(`${(errRate * 100).toFixed(1)}%`, 'com erro', errRate > 0.1 ? 'bad' : errRate > 0.02 ? 'warn' : '')}
-      ${tile(ms(t.p50TurnMs), 'tempo p50')}
-      ${tile(ms(t.p95TurnMs), 'tempo p95', t.p95TurnMs > 20000 ? 'warn' : '')}
+      ${tile(ms(t.p50TurnMs), tr('tempo p50'))}
+      ${tile(ms(t.p95TurnMs), tr('tempo p95'), t.p95TurnMs > 20000 ? 'warn' : '')}
       ${tile(num(t.llmCalls), `chamadas ao modelo${t.llmErrors ? ` · ${num(t.llmErrors)} falhas` : ''}`, t.llmErrors ? 'warn' : '')}
       ${tile(num(t.toolCalls), `ferramentas${t.toolErrors ? ` · ${num(t.toolErrors)} falhas` : ''}`, t.toolErrors ? 'warn' : '')}
       ${tile(money(t.costUsd), 'custo de modelo')}

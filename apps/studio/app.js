@@ -4,7 +4,7 @@
 import { observabilityView } from './observability.js'
 import { track } from '/analytics.js'
 import { decodeCsv, leadsFromCsv } from './csv.js'
-import { locale, localeSelect } from './i18n.js'
+import { known, locale, localeSelect, t as tr } from './i18n.js'
 
 const $ = (sel, el = document) => el.querySelector(sel)
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -227,13 +227,13 @@ const SECTION_PAGE = { agents: 'agentes', rules: 'regras', theme: 'tema', channe
 const SECTION_PERM_UI = { agents: 'agents.edit', rules: 'agents.edit', theme: 'theme.edit', channels: 'channels.edit' }
 
 /** Who gets a publication, in words: "todos os clientes" or "10% dos clientes (alfa)". */
-const audienceText = (track, percent) => (!track || track === 'stable' ? 'todos os clientes' : `${percent}% dos clientes (${STAGE[track]})`)
+const audienceText = (track, percent) => (!track || track === 'stable' ? tr('todos os clientes') : tr(`${percent}% dos clientes (${tr(STAGE[track])})`))
 /** Where publishing lands for this client, in plain words. */
-const publishTarget = t => (!t.publishedVersion ? 'todos os clientes' : audienceText(t.release.track, t.release.percent))
+const publishTarget = t => (!t.publishedVersion ? tr('todos os clientes') : audienceText(t.release.track, t.release.percent))
 /** What "Publicar" does here: one sentence, shown next to every publish action. */
 const strategyText = t => (t.release.requireReview
-  ? `Ao publicar: um aprovador revisa, depois vai para ${publishTarget(t)}`
-  : `Ao publicar: vai na hora para ${publishTarget(t)}`)
+  ? tr(`Ao publicar: um aprovador revisa, depois vai para ${publishTarget(t)}`)
+  : tr(`Ao publicar: vai na hora para ${publishTarget(t)}`))
 
 const ICON = {
   live: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -826,7 +826,7 @@ const TENANT_VIEWS = {
       <h3>${nt(c.title)}</h3>
       ${c.thread?.score !== undefined ? `<div class="row" style="gap:6px;flex-wrap:wrap">${scorePill(c.thread)}${c.thread.profile?.company ? `<span class="sub">${nt(c.thread.profile.company)}${c.thread.profile.niche ? ` · ${esc(c.thread.profile.niche)}` : ''}</span>` : ''}</div>` : ''}
       <div class="sub">${esc(c.assignee_slug ?? 'sem agente')} · ${c.thread?.standing ? 'sempre ativo, mova para Feito para pausar' : `${esc(c.emails_sent ?? 0)}/${esc(c.max_attempts ?? 0)} e-mails sem resposta`}</div>
-      ${c.report ? `<p>${nt(c.report)}</p>` : ''}
+      ${c.report ? `<p>${nt(known(c.report))}</p>` : ''}
       <div class="sub">${c.next_run_at && (c.lane === 'backlog' || c.lane === 'waiting') ? `próxima tentativa ${due(c.next_run_at)}` : esc(c.source === 'lead' ? 'veio de um lead' : '')}${c.thread?.hold ? ` · aguardando ${{ resend: 'Resend', gmail: 'Gmail', approval: 'sua liberação' }[c.thread.hold] ?? 'Google'}` : ''}</div>
       <div class="sub">atualizado ${ago(c.updated_at)}</div>
     </article>`
@@ -980,8 +980,8 @@ const TENANT_VIEWS = {
       <div class="card stack"><h2>O que vale agora</h2><div class="sub">Rede + este cliente, o mais restrito de cada campo.</div>
         <dl class="kv"><dt>Orçamento</dt><dd>${money(e.monthlyBudgetUsd)} / mês</dd><dt>Passos</dt><dd>${e.maxStepsPerTurn} por mensagem</dd>
           <dt>Modelos</dt><dd>${esc(e.allowedModels.join(', '))}</dd><dt>Econômico → Avançado</dt><dd>${esc(e.tiers.small)} → ${esc(e.tiers.large)}</dd>
-          <dt>Raciocínio</dt><dd>${esc(e.reasoningEffort)}</dd><dt>Ferramentas bloqueadas</dt><dd>${esc(e.deniedTools.join(', ') || 'nenhuma')}</dd>
-          <dt>Plugins bloqueados</dt><dd>${esc(e.deniedPlugins.join(', ') || 'nenhum')}</dd><dt>URLs privadas</dt><dd>${e.allowPrivateUrls ? 'permitidas (demo)' : 'bloqueadas'}</dd>
+          <dt>Raciocínio</dt><dd>${esc(e.reasoningEffort)}</dd><dt>Ferramentas bloqueadas</dt><dd>${esc(e.deniedTools.join(', ') || tr('nenhuma'))}</dd>
+          <dt>Plugins bloqueados</dt><dd>${esc(e.deniedPlugins.join(', ') || tr('nenhum'))}</dd><dt>URLs privadas</dt><dd>${e.allowPrivateUrls ? 'permitidas (demo)' : 'bloqueadas'}</dd>
           <dt>Versões</dt><dd>${e.releaseMode === 'advanced' ? 'avançado (cortes)' : 'simples (tudo junto)'} · ${e.requireReleaseReview ? 'revisão' : 'direto'} · ${e.releaseTrack === 'stable' ? 'estável' : `${esc(e.releaseTrack)} ${esc(e.releasePercent)}%`}</dd></dl></div>
     </div>`
   },
@@ -1010,13 +1010,13 @@ const TENANT_VIEWS = {
     const pipe = (cls, n, k, sub, href) => `<a class="pipe ${cls} ${n && n !== '—' ? '' : 'zero'}" ${href === 'review' ? 'href="javascript:void 0" data-act="scroll-review"' : href === 'cut' ? 'href="javascript:void 0" data-act="cut-open"' : href ? `href="${esc(href)}"` : ''}><span class="k">${k}</span><span class="n">${esc(String(n))}</span><span class="sub">${esc(sub)}</span></a>`
     return `<div class="stack">
       <div class="pipeline">
-        ${pipe('draft', drafts.length, 'Não publicado', drafts.length ? drafts.map(k => SECTION_LABEL[k]).join(', ') : 'nada esperando', drafts.length ? (pub ? 'cut' : `#/t/${t.slug}/resumo`) : '')}
-        ${pipe('review', pending.length, 'Aguardando aprovação', pending.length ? pending.map(v => `v${v.version}`).join(', ') : 'nenhuma versão', pending.length ? 'review' : '')}
+        ${pipe('draft', drafts.length, 'Não publicado', drafts.length ? drafts.map(k => tr(SECTION_LABEL[k])).join(', ') : tr('nada esperando'), drafts.length ? (pub ? 'cut' : `#/t/${t.slug}/resumo`) : '')}
+        ${pipe('review', pending.length, 'Aguardando aprovação', pending.length ? pending.map(v => `v${v.version}`).join(', ') : tr('nenhuma versão'), pending.length ? 'review' : '')}
         ${pipe('live', t.publishedVersion ? `v${ro.stable.version}` : '—', 'No ar', t.publishedVersion ? [`estável para ${ro.stable.percent}% dos clientes`, ...canaries.map(k => `v${ro[k].version} em ${ro[k].percent}% (${STAGE[k]})`)].join(' · ') : 'nada ainda', '')}
       </div>
       <div class="release-bar ${policy.requireReview ? 'review' : 'live'}" style="background:var(--panel)"><span class="release-icon">${policy.requireReview ? ICON.review : ICON.live}</span>
         <div class="release-text-col"><span class="release-kicker">Como este cliente publica</span><b>${policy.requireReview ? 'Com aprovação' : 'Direto, sem aprovação'} · vai para ${esc(audienceText(policy.track, policy.percent))}</b>
-        <span class="release-hint">${policy.mode === 'advanced' ? 'Versionamento avançado: cada versão leva só as partes escolhidas; o resto fica guardado.' : 'Versionamento simples: tudo o que foi salvo vai junto.'} ${policy.requireReview ? `Cada versão espera um aprovador${policy.allowSelfApproval ? ' (quem envia pode aprovar a própria)' : ', que não pode ser quem enviou'}.` : 'Publicar já entrega aos clientes.'}</span></div>
+        <span class="release-hint">${tr(policy.mode === 'advanced' ? 'Versionamento avançado: cada versão leva só as partes escolhidas; o resto fica guardado.' : 'Versionamento simples: tudo o que foi salvo vai junto.')} ${tr(!policy.requireReview ? 'Publicar já entrega aos clientes.' : policy.allowSelfApproval ? 'Cada versão espera um aprovador (quem envia pode aprovar a própria).' : 'Cada versão espera um aprovador, que não pode ser quem enviou.')}</span></div>
         ${can('policy.local.edit') ? `<div class="release-actions"><a class="btn sm" href="#/t/${esc(t.slug)}/politica">Mudar</a></div>` : ''}</div>
       ${pending.length ? `<div class="card flush" id="review-queue"><div class="card-head"><h2>Aguardando aprovação</h2><span class="pill warn">${pending.length}</span></div>
         ${pending.map(v => `<div class="list-item" data-act="release-open" data-v="${v.version}"><span class="release-icon" style="--tone:var(--warn);--tone-soft:var(--warn-soft);width:26px;height:26px">${ICON.review}</span><b>v${v.version}</b>${partChips(sectionsOfVersion(v))}<span class="ellipsis" style="flex:1">${esc(v.note || (v.summary ?? '').split('\n')[0])}</span>
@@ -1100,9 +1100,10 @@ function importLeadsModal(t) {
   })
 }
 
+const GRANT_LABEL = { 'tenant.edit': 'editar', 'tenant.publish': 'publicar', 'tenant.release.approve': 'aprovar versões', 'agents.*': 'agentes', 'knowledge.*': 'conhecimento', 'theme.*': 'tema', 'plugins.toggle': 'ligar plugins', 'plugins.configure': 'configurar plugins', 'policy.local.edit': 'política', 'inbox.*': 'responder conversas', 'inbox.read': 'ler conversas', 'users.tenant.manage': 'gerenciar pessoas', 'runs.*': 'custos', 'runs.read': 'custos', 'leads.*': 'leads', 'leads.read': 'ler leads', 'kanban.read': 'ver o quadro', 'kanban.write': 'mover cards', 'playground.use': 'testar', 'channels.*': 'canais' }
+
 function describeGrants(grants) {
-  const map = { 'tenant.edit': 'editar', 'tenant.publish': 'publicar', 'tenant.release.approve': 'aprovar versões', 'agents.*': 'agentes', 'knowledge.*': 'conhecimento', 'theme.*': 'tema', 'plugins.toggle': 'ligar plugins', 'plugins.configure': 'configurar plugins', 'policy.local.edit': 'política', 'inbox.*': 'responder conversas', 'inbox.read': 'ler conversas', 'users.tenant.manage': 'gerenciar pessoas', 'runs.*': 'custos', 'runs.read': 'custos', 'leads.*': 'leads', 'leads.read': 'ler leads', 'kanban.read': 'ver o quadro', 'kanban.write': 'mover cards', 'playground.use': 'testar', 'channels.*': 'canais' }
-  return grants.map(g => map[g]).filter(Boolean).join(', ') || 'somente leitura'
+  return [...new Set(grants.map(g => GRANT_LABEL[g]).filter(Boolean))].map(tr).join(', ') || tr('somente leitura')
 }
 
 function availableTools(t) {
@@ -1877,7 +1878,7 @@ const GLOBAL_VIEWS = {
         <div class="sub">${esc(p.description)}</div>
         ${p.licensed === false ? '<div class="notice warn">requer a edição Enterprise</div>' : ''}
         ${p.networkOnly ? '' : `<div class="sub"><b>${esc(NETWORK_MODE_LABELS[p.mode][0])}:</b> ${esc(NETWORK_MODE_LABELS[p.mode][1])}.</div>`}
-        <div class="sub">Ferramentas: ${p.tools.map(n => `<code>${esc(n)}</code>`).join(', ') || '—'} · Permissões: ${esc(p.permissions.join(', ') || 'nenhuma')}</div>
+        <div class="sub"><span>Ferramentas: ${p.tools.map(n => `<code>${esc(n)}</code>`).join(', ') || '—'}</span> · <span>Permissões: ${p.permissions.map(n => `<code>${esc(n)}</code>`).join(', ') || tr('nenhuma')}</span></div>
         ${p.connection && edit ? `<div class="notice${p.connection.ready ? '' : ' warn'}">${p.connection.ready ? `Aplicativo OAuth cadastrado: cada cliente conecta ${esc(p.connection.label)} com um clique.` : `Para ligar o botão <b>Conectar ${esc(p.connection.label)}</b>, crie uma vez um aplicativo OAuth${p.connection.setupUrl ? ` <a href="${esc(p.connection.setupUrl)}" target="_blank" rel="noopener">nesta página</a>` : ''} e guarde o client ID e o secret abaixo. Vale para todos os plugins de <b>${esc(p.connection.provider)}</b>.`}<br>URL de redirecionamento: <code>${esc(p.connection.redirectUri)}</code></div>` : ''}
         ${p.settings.length && edit ? `<details><summary>Configuração da rede</summary><form class="stack" data-form="gplugin-settings" data-id="${esc(p.id)}" style="margin-top:10px">
           <div class="sub">O valor daqui é o padrão de todos os clientes. Marque <b>travar</b> para que nenhum cliente possa mudar.</div>
@@ -2155,7 +2156,7 @@ async function openCard(t, id) {
       <span class="spacer"></span>
       ${canRun ? `<button class="sm" data-act="card-run-now" data-id="${esc(c.id)}">Rodar agora</button>` : ''}
     </div>
-    ${c.report ? `<div class="notice">${md(c.report)}</div>` : ''}
+    ${c.report ? `<div class="notice">${md(known(c.report))}</div>` : ''}
     ${Object.keys(c.thread?.profile ?? {}).length ? `<div class="chips">${Object.entries(PROFILE_LABEL).map(([k, l]) => `<span class="pill${c.thread.profile[k] ? '' : ' warn'}">${l}: ${esc(c.thread.profile[k] ?? 'falta saber')}</span>`).join('')}</div>` : ''}
     ${c.thread?.route?.why?.length && !c.thread.booked ? `<div class="sub">Para a agenda: ${esc(c.thread.route.why.join('; '))}.</div>` : ''}
     ${c.thread?.email && !c.thread.booked && !c.thread.callApproved && !c.thread.blocked && can('kanban.write') ? `<button class="ghost sm" type="button" style="align-self:flex-start" data-act="card-allow-call" data-id="${esc(c.id)}">Liberar agenda para este lead</button>` : ''}
