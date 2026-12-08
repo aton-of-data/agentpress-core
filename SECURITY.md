@@ -5,7 +5,8 @@
 Do not open a public issue, pull request or discussion for a vulnerability.
 
 Use GitHub's **private vulnerability reporting**: open the repository's **Security** tab, choose
-**Report a vulnerability**, and fill in the form. Only the maintainers can read it.
+**Report a vulnerability**, and fill in the form. Only the maintainers can read it. The direct link is
+<https://github.com/aton-of-data/agentpress-core/security/advisories/new>.
 
 Include the steps to reproduce, the version (for example `1.1.0`, or a commit), what an attacker gains, and, if
 you have one, a proposed fix. Please do not include real customer data or live credentials.

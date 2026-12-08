@@ -26,6 +26,7 @@ import { readLicense } from './edition.js'
 import { createCheckin } from './checkin.js'
 import { setModelDefaults } from './policy.js'
 import providers from './providers.cjs'
+import { trimSlashes } from './site.js'
 import { KnowledgeService, deferredBackend } from './knowledge.js'
 import { KnowledgeAssistant } from './assistant.js'
 import { embedderFromEnv } from './embeddings.js'
@@ -163,7 +164,7 @@ export function apply(ctx, config) {
      * clock is /press/cron/tick, which calls every job with a deadline.
      */
     registerJob: (id, run) => { jobs.set(id, run); return () => jobs.delete(id) },
-    publicUrl: String(config.publicUrl ?? '').replace(/\/+$/, ''),
+    publicUrl: trimSlashes(config.publicUrl),
   }))
 
   /** Boot progress, reported by /press/health: `ready` once the admin, plugins and seed are done. */

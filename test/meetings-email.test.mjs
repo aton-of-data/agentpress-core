@@ -13,3 +13,13 @@ test('the attempt picks the template, and a Gmail message carries both halves', 
   assert.equal(part('html'), `<p>${'ç'.repeat(200)}</p>`)
   assert.equal(plainFromPayload({ mimeType: 'multipart/alternative', parts: [{ mimeType: 'text/plain', body: { data: Buffer.from('oi').toString('base64url') } }] }), 'oi')
 })
+
+test('the body of a received e-mail is read in one pass: no markup survives, a hostile body is not quadratic', async () => {
+  const { htmlToText } = await import('../plugins/meetings/resend.js')
+  assert.equal(htmlToText('<style>p{}</style><p>Oi<br>tudo&nbsp;bem</p><script>x()</script><<b>script>alert(1)</script>').includes('<'), false)
+  assert.equal(htmlToText('<div>a</div><script>x</script>b').replace(/\s+/g, ' ').trim(), 'a b')
+  const t0 = Date.now()
+  const out = htmlToText('<script>'.repeat(40_000) + 'fim')
+  assert.ok(Date.now() - t0 < 2000, `${Date.now() - t0} ms`)
+  assert.ok(!out.includes('<script'))
+})

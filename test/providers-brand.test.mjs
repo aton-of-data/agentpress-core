@@ -197,3 +197,14 @@ test('spec: agent and site themes are shape-checked', () => {
 test('brand: visible text drops scripts and styles', () => {
   assert.equal(visibleText('<p>Oi</p><script>x()</script><style>.a{}</style><p>tudo bem</p>'), 'Oi\ntudo bem')
 })
+
+test('brand: entities decode once, and only a Google Fonts address names the font', async () => {
+  assert.equal(visibleText('<p>&amp;lt;b&amp;gt; &lt;i&gt; &#x41;&#66; &#99999999999;</p>'), '&lt;b&gt; <i> AB &#99999999999;')
+  const html = `<!doctype html><html><head><title>Loja</title>
+    <link href="https://evil.example/x?fonts.googleapis.com/css2?family=Evil" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400" rel="stylesheet">
+    </head><body><main><h1>Loja</h1><p>${'Texto da loja. '.repeat(20)}</p></main></body></html>`
+  const deps = { resolve: async () => ['93.184.216.34'], fetch: async () => new Response(html, { status: 200, headers: { 'content-type': 'text/html' } }) }
+  const b = await extractBrand('loja.example', { policy: { allowPrivateUrls: false }, deps })
+  assert.equal(b.theme.font_family, 'Nunito')
+})

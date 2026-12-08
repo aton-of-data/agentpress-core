@@ -83,8 +83,8 @@ test('e-mail: fixed texts in the client language, the client\'s own words as wri
   assert.match(pt.text, /É só responder este e-mail\./)
   for (const [language, tr] of [['en', en], ['es', es]]) {
     const out = mail(language)
-    assert.match(out.text, new RegExp(tr('É só responder este e-mail.').replace(/[.]/g, '\\.')))
-    assert.match(out.text, new RegExp(tr('Você recebeu este e-mail porque deixou seu contato com {empresa}.', { empresa: 'Loja' }).slice(0, 20)))
+    assert.ok(out.text.includes(tr('É só responder este e-mail.')))
+    assert.ok(out.text.includes(tr('Você recebeu este e-mail porque deixou seu contato com {empresa}.', { empresa: 'Loja' }).slice(0, 20)))
     assert.doesNotMatch(out.text, /É só responder/)
     assert.match(out.html, new RegExp(`<html lang="${language}"`))
     assert.match(out.html, /Bem-vindo à nossa casa/, 'the client\'s heading is not translated')

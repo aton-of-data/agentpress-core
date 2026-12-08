@@ -57,10 +57,13 @@ async function get(url, { policy, cap, deps, accept }) {
 
 // ── HTML parsing (regex: we only need a handful of tags) ────────────────────
 
-const decode = s => String(s ?? '')
-  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-  .replace(/&nbsp;/g, ' ')
+const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+/** One pass: `&amp;lt;` is the text `&lt;`, never `<`. */
+const decode = s => String(s ?? '').replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos|nbsp));/gi, (whole, dec, hex, name) => {
+  if (name) return NAMED[name.toLowerCase()]
+  const code = dec !== undefined ? Number(dec) : parseInt(hex, 16)
+  return code <= 0x10ffff ? String.fromCodePoint(code) : whole
+})
 
 /** Attributes of every `<tag ...>` in the document. */
 function tags(html, name) {
@@ -187,8 +190,7 @@ function baseColors(css) {
 
 const GENERIC = /^(inherit|initial|unset|sans-serif|serif|monospace|system-ui|-apple-system|blinkmacsystemfont|ui-sans-serif|ui-serif|ui-rounded|ui-monospace|cursive|emoji|segoe ui|roboto|helvetica( neue)?|arial|.*emoji.*|.*symbol.*|.*icon.*|fontawesome.*|var\(.*)$/i
 function fontsFrom(html, css, base) {
-  const links = tags(html, 'link').filter(l => /fonts\.googleapis\.com\/css/.test(l.href ?? ''))
-  const googleUrl = links.map(l => abs(l.href, base)).find(Boolean)
+  const googleUrl = tags(html, 'link').map(l => abs(l.href, base)).find(u => /^https:\/\/fonts\.googleapis\.com\/css/.test(u))
   const imported = /@import\s+(?:url\()?['"]?(https:\/\/fonts\.googleapis\.com\/css[^'")\s]+)/i.exec(css)?.[1]
   const fontUrl = googleUrl || imported || ''
   let family = ''

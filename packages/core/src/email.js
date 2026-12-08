@@ -10,6 +10,7 @@
  */
 import { luminance } from './brand.js'
 import { translator } from './i18n.js'
+import { trimSlashes } from './site.js'
 
 /** `heading` and `closing` are the defaults a client may replace. `{empresa}` and `{horario}` are filled in. */
 export const EMAIL_TEMPLATES = Object.freeze({
@@ -141,7 +142,7 @@ export function renderEmail({ spec, slug, publicUrl, preview = false }, template
   ].filter(Boolean).join('\n\n')
   if (mail.enabled === false) return { text }
 
-  const site = isHttps(publicUrl) || (preview && publicUrl) ? String(publicUrl).replace(/\/+$/, '') : ''
+  const site = isHttps(publicUrl) || (preview && publicUrl) ? trimSlashes(publicUrl) : ''
   const c = emailPalette(theme)
   const [radius, small] = RADIUS[theme.radius] ?? [16, 10]
   const family = String(theme.font_family ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').trim()

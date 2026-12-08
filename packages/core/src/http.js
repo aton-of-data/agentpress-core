@@ -32,7 +32,7 @@ import { CONSTRUCT, TRACKS, applySection, applySections, assignRelease, describe
 import { utcStamp } from './time.js'
 import { cleanLead, REMOVED } from './leads.js'
 import { PLATFORM_VERSION, PRODUCT } from './product.js'
-import { ANALYTICS_STUB, discoverSite } from './site.js'
+import { ANALYTICS_STUB, discoverSite, trimSlashes } from './site.js'
 import { acceptLocale, catalogFor, LOCALES, matchLocale, SOURCE, translateMessage } from './i18n.js'
 import { createCheckin } from './checkin.js'
 import { agentCapacityProblem, editionSummary, readLicense, hasFeature } from './edition.js'
@@ -1446,12 +1446,12 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
     // One-click connections of plugins to external tools (connections.js).
     ['POST', '/tenants/:id/plugins/:pid/connect', async ({ user, params }) => {
       const { t, def } = connectable(user, params)
-      return connectionCall(() => startConnection(registry, { tenant: t, def, user, publicUrl: String(publicUrl ?? '').replace(/\/+$/, '') }))
+      return connectionCall(() => startConnection(registry, { tenant: t, def, user, publicUrl: trimSlashes(publicUrl) }))
     }],
     ['POST', '/connections/finish', async ({ user, body }) => {
       const { tenantId, pluginId } = await connectionCall(() => readConnectionState(body.state, user))
       const { t, def } = connectable(user, { id: tenantId, pid: pluginId })
-      const { account } = await connectionCall(() => finishConnection(registry, { tenant: t, def, code: body.code, state: body.state, publicUrl: String(publicUrl ?? '').replace(/\/+$/, '') }))
+      const { account } = await connectionCall(() => finishConnection(registry, { tenant: t, def, code: body.code, state: body.state, publicUrl: trimSlashes(publicUrl) }))
       runtime.invalidate(t.id)
       audit(user, 'plugin.connect', t.id, { plugin: def.id, account })
       return { slug: t.slug, plugin: def.id, label: def.connection.label, account }
@@ -1642,7 +1642,7 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       const tenants = store.listTenants()
       return registry.catalog().map(p => ({
         ...p, settings: p.settings.filter(f => !f.managed),
-        connection: p.connection && { ...p.connection, redirectUri: `${String(publicUrl ?? '').replace(/\/+$/, '')}${CALLBACK_PATH}`, ready: !!oauthClient(registry, registry.get(p.id)) },
+        connection: p.connection && { ...p.connection, redirectUri: `${trimSlashes(publicUrl)}${CALLBACK_PATH}`, ready: !!oauthClient(registry, registry.get(p.id)) },
         networkOnly: registry.get(p.id)?.scope === 'network',
         global: { allowed: p.global.allowed, settings: maskSecrets(registry.get(p.id), p.global.settings) },
         usage: { enabled: tenants.filter(t => registry.isEnabled(t, p.id)).length, total: tenants.length },
@@ -1813,13 +1813,13 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
     ['GET', '/auth/sso', async () => ({ methods: signInMethods(registry) })],
     ['POST', '/auth/sso/:pid/start', async ({ params, body, req }) => {
       limit(loginByIp, clientIp(req, L.trustProxy), 'tentativas demais; aguarde um minuto')
-      return await connectionCall(() => startSignIn(registry, { pluginId: params.pid, browser: body.browser, publicUrl: String(publicUrl ?? '').replace(/\/+$/, '') }))
+      return await connectionCall(() => startSignIn(registry, { pluginId: params.pid, browser: body.browser, publicUrl: trimSlashes(publicUrl) }))
     }],
     // Only people an administrator already added can sign in: SSO proves who they are, not that they belong here.
     ['POST', '/auth/sso/finish', async ({ body, req }) => {
       const ip = clientIp(req, L.trustProxy)
       limit(loginByIp, ip, 'tentativas demais; aguarde um minuto')
-      const who = await connectionCall(() => finishSignIn(registry, { code: body.code, state: body.state, browser: body.browser, publicUrl: String(publicUrl ?? '').replace(/\/+$/, '') }))
+      const who = await connectionCall(() => finishSignIn(registry, { code: body.code, state: body.state, browser: body.browser, publicUrl: trimSlashes(publicUrl) }))
       const user = await store.getUserByEmail(who.email)
       if (!user) {
         void store.audit('anonymous', 'auth.sso_refused', { detail: { email: who.email, plugin: who.pluginId, ip: ipHash(ip) } })
@@ -2066,7 +2066,7 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
     },
   }))
   // The landing page at the root (the same files Vercel serves from its CDN).
-  const siteUrl = String(publicUrl ?? '').replace(/\/+$/, '')
+  const siteUrl = trimSlashes(publicUrl)
   const site = discoverSite(join(root, 'site'))
   /** Generated pages (scripts/site/build.mjs): /<section>/ and /<section>/<slug>/. The names are slugs read from disk at boot. */
   const SITE_PAGE = site.sections.size ? new RegExp(`^/(${[...site.sections].join('|')})(?:/([a-z0-9]+(?:-[a-z0-9]+)*))?/?$`) : null

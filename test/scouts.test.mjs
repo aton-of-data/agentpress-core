@@ -116,7 +116,7 @@ test('tenders: found, judged once, mailed once', async () => {
     assert.equal((await tick()).alerted, 1)
     assert.equal(mails.length, 1)
     assert.deepEqual(mails[0].to, ['dono@acme.com'])
-    assert.match(mails[0].text, /pncp\.gov\.br\/app\/editais/)
+    assert.ok(mails[0].text.split(/\s+/).some(w => w.startsWith('https://pncp.gov.br/app/editais/')))
     assert.doesNotMatch(mails[0].text, /golpe/)
     // The next sweep sees the same notices again.
     await s.store.kvSet(s.tenant.id, 'tenders', 'sweep', {})

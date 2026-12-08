@@ -111,7 +111,8 @@ test('from first e-mail to a booked call, with a real calendar behind the page',
     assert.equal((await now()).thread.company, undefined, 'a CNPJ the lead never wrote')
     assert.equal((await now()).thread.intent, undefined)
     assert.equal((await run('meetings_send', { intro: 'Oi, Ana.', subject: 'Clínica', material: 'guia' })).sent, 1)
-    assert.ok(mails[0].html.includes('https://p.example/materiais/guia/') && !mails[0].html.includes('/press/agendar/'))
+    const links = mails[0].html.match(/https:\/\/[^"'\s<>]+/g) ?? []
+    assert.ok(links.some(u => u.startsWith('https://p.example/materiais/guia/')) && !links.some(u => u.includes('/press/agendar/')))
     assert.match((await run('meetings_send', { intro: 'De novo' })).error, /um e-mail por execução/)
 
     const route = ctx.routes.find(r => r.path === '/press/agendar')

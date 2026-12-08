@@ -147,7 +147,7 @@
   function render(hits, terms) {
     if (!hits.length) { list.innerHTML = '<li class="none">Nothing found</li>'; return }
     list.innerHTML = hits.map(function (h, i) {
-      return '<li role="presentation"><a role="option" id="r' + i + '" href="' + rootRel + encodeURI(h.p.u) + '"><span class="r-title">' + mark(h.p.t, terms) + '</span><span class="r-sec">' + escapeHtml(h.p.s) + '</span><span class="r-snip">' + snippet(h.p.x, terms) + '</span></a></li>'
+      return '<li role="presentation"><a role="option" id="r' + i + '" href="' + escapeHtml(rootRel + encodeURI(h.p.u)) + '"><span class="r-title">' + mark(h.p.t, terms) + '</span><span class="r-sec">' + escapeHtml(h.p.s) + '</span><span class="r-snip">' + snippet(h.p.x, terms) + '</span></a></li>'
     }).join('')
   }
   function show(open) { list.hidden = !open; input.setAttribute('aria-expanded', String(open)) }
