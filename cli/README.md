@@ -17,4 +17,7 @@ Inside a project: `plugin` (new, `install` from a folder or .tgz, `list`), `add`
 `license`, `db status`, `upgrade --check`, `doctor`, `dev`, `start`, `info`. `completion bash|zsh` prints a shell completion script.
 Run `agentpress help` or `agentpress help <command>`. Full reference: `docs/cli.md`.
 
+The project ships `AGENTS.md` and skills in `.claude/` for coding agents: open the folder in
+Claude Code, Cursor or Codex and ask it to set the assistant up for your business.
+
 Requires Node 22.19+ and Postgres with pgvector (Docker is the easy way). Apache-2.0.

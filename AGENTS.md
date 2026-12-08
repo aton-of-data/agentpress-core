@@ -50,6 +50,7 @@ Run `pnpm check && pnpm test` before you say a change is done. Report what you r
 | a client | [docs/extending/blueprint.md](docs/extending/blueprint.md) | `blueprints/` (seeded) or `blueprints/examples/` (tested, not seeded) |
 | behaviour proof | [docs/extending/evals.md](docs/extending/evals.md) | `evals/<slug>.evals.yaml` |
 | a language | [docs/i18n.md](docs/i18n.md) | `locales/`, `plugins/<id>/locales/`, `config/locales/` |
+| a skill or agent for product owners | [docs/ai-assisted-setup.md](docs/ai-assisted-setup.md) | `.claude/skills/<name>/SKILL.md`, `.claude/agents/` (copied into every product) |
 | a core change | [docs/architecture.md](docs/architecture.md) | `packages/core/src/`, with a test that fails without it |
 
 ## Style

@@ -9,6 +9,7 @@ The documentation follows the [Diátaxis](https://diataxis.fr/) model. Each page
 | look something up | [Reference](#reference) | facts, no story |
 | understand why it works this way | [Explanation](#explanation) | background and design |
 
+Not a developer? [ai-assisted-setup.md](ai-assisted-setup.md) has a coding agent install it and set it up for you.
 If you are new, do the four tutorials in order. If you are building a product on the platform, read
 [product.md](product.md) next.
 
@@ -35,6 +36,7 @@ when it fails.
 | Page | Task |
 |---|---|
 | [extending/README.md](extending/README.md) | choose the extension point that fits your need: plugin, blueprint, eval suite or theme |
+| [ai-assisted-setup.md](ai-assisted-setup.md) | have a coding agent install AgentPress locally and set it up for a business owner who does not write code |
 | [product.md](product.md) | create a product on the platform, from the generator to a first agent in production |
 | [extending/blueprint.md](extending/blueprint.md) | write a blueprint that holds up |
 | [extending/channel.md](extending/channel.md) | add a channel: a place where customers write |
@@ -108,4 +110,5 @@ How the project is run, licensed and released.
 - [../README.md](../README.md): the project overview and quick start.
 - [../AGENTS.md](../AGENTS.md): rules for AI coding agents working in this repository.
 - [../prompts/README.md](../prompts/README.md): ready-made task prompts for those agents.
+- [ai-assisted-setup.md](ai-assisted-setup.md): the skills and agent every generated project ships for coding agents.
 - [../examples/plugins/README.md](../examples/plugins/README.md): example plugins with tests.

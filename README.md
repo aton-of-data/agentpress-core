@@ -49,7 +49,7 @@ Full documentation, with tutorials, reference and diagrams: **[docs/README.md](d
 ## Quick start
 
 You need Node 24 (recommended) or 22.19 and later, pnpm, and Docker for the local Postgres. On Node 22,
-`pnpm install` warns that the harness wants Node 24.9 or later; the test suite runs on 22.19 and 24 in CI.
+`pnpm install` warns that the harness wants Node 24.9 or later; the test suite runs on 22.19, 24 and 26 in CI. The Docker image uses Node 26.
 
 ```bash
 npx agentpress-core new my-app
@@ -72,6 +72,10 @@ Inside a project, the `agentpress` command manages it:
 | `agentpress license status` | edition, caps and usage |
 | `agentpress upgrade --check` | compare the project's platform with the CLI |
 | `agentpress completion bash\|zsh` | shell completion |
+
+Not a developer? Open an empty folder in a coding agent (Claude Code, Cursor, Codex) and paste
+[prompts/install-locally.md](prompts/install-locally.md): the agent installs it, starts it and sets it up
+for your business, using the skills every project ships ([docs/ai-assisted-setup.md](docs/ai-assisted-setup.md)).
 
 Every command and its limits: [docs/cli.md](docs/cli.md). Step by step from zero:
 [docs/tutorials/01-first-run.md](docs/tutorials/01-first-run.md).

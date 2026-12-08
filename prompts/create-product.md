@@ -32,7 +32,7 @@ Constraints:
   pnpm create:product {{product_dir}} --name "{{product_name}}" --slug {{product_slug}} --language {{language}}
 - Platform paths are read-only in the product: packages/core, apps/studio, apps/web, profiles/press,
   scripts, test, config/providers.yaml, shipped plugins. Change a client through its blueprint and theme.
-- config/product.yaml has exactly the keys name, home, service, language. Do not add others.
+- config/product.yaml has the keys name, home, service, language and, optionally, timezone. Do not add others.
 - The first client is blueprints/{{product_slug}}.yaml, format: 1, written as in prompts/create-blueprint.md.
 - Plugins of the product go in plugins/<id>/ and follow prompts/create-plugin.md.
 - No secrets in any file. .env is created by `pnpm dev` from .env.example and is never committed.
