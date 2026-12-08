@@ -4,6 +4,10 @@
 [![npm](https://img.shields.io/npm/v/agentpress-core)](https://www.npmjs.com/package/agentpress-core)
 [![licence](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/aton-of-data/agentpress-core/badge)](https://securityscorecards.dev/viewer/?uri=github.com/aton-of-data/agentpress-core)
+[![docs](https://img.shields.io/badge/docs-aton--of--data.github.io-informational)](https://aton-of-data.github.io/agentpress-core/)
+
+**Documentation website:** https://aton-of-data.github.io/agentpress-core/ (tutorials, the Studio guide with pictures, the
+API reference; in English, Portuguese and Spanish).
 
 An open-source framework for building **agentic panels**: web apps where a team runs AI agents for
 many clients, from one installation, with an admin screen that non-developers use every day.
@@ -189,6 +193,8 @@ which checks the host a plugin declared and refuses private addresses. Details:
 [docs/architecture.md](docs/architecture.md), [docs/system.md](docs/system.md).
 
 ## Documentation
+
+Read it as a website at https://aton-of-data.github.io/agentpress-core/, built from `docs/` on every push to `main`.
 
 | Read | For |
 |---|---|
