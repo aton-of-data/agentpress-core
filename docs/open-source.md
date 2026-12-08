@@ -28,6 +28,12 @@ Rules:
 - Dependencies: `@deepseek-ai/dsh` and its packages are MIT, which is compatible. Before each release,
   run `pnpm licenses list --prod` and refuse GPL/AGPL runtime dependencies in the core.
 
+AgentPress uses the same edition split as [Strapi's scoped licence](https://github.com/strapi/strapi/blob/main/LICENSE).
+The production subscription and development permissions are comparable to
+[GitLab's Enterprise licence](https://gitlab.com/gitlab-org/gitlab/-/blob/master/ee/LICENSE).
+The AgentPress licence states which terms govern when the customer has a signed agreement,
+preserves third-party notices and leaves mandatory local rights in force.
+
 ## 2. Contributions
 
 - Keep inbound = outbound: contributions come in under Apache-2.0. Add the **DCO**
