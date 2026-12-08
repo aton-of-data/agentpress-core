@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { startApp, fakeCtx, testStore } from './helpers.mjs'
-import { catalogFor, translator } from '../packages/core/src/i18n.js'
+import { catalogFor, translateText, translator } from '../packages/core/src/i18n.js'
+import { extract } from '../scripts/i18n.mjs'
 import { renderEmail } from '../packages/core/src/email.js'
 import { TurnRuntime } from '../packages/core/src/runtime.js'
 import { OfflineAdapter } from '../packages/core/src/offline.js'
@@ -164,7 +165,7 @@ test('Studio: the pure parts of the language module, and the templates that mark
     ['message bubbles', /class="msg \$\{m\.role === 'user' \? 'user' : m\.role\}"\$\{m\.role === 'system' \? '' : ' translate="no"'\}/],
     ['the visitor bubble of the test chat', /class="msg user">\$\{nt\(text\)\}/],
     ['streamed model replies', /bubble\.translate = false/],
-    ['card titles', /nt\(c\.title\)/], ['card briefs', /nt\(c\.report\)/], ['lead names', /nt\(l\.name \|\| l\.email \|\| l\.phone\)/], ['lead company', /nt\(l\.company\)/],
+    ['card titles', /nt\(c\.title\)/], ['card briefs (a fixed plugin report is translated only whole)', /nt\(known\(c\.report\)\)/], ['lead names', /nt\(l\.name \|\| l\.email \|\| l\.phone\)/], ['lead company', /nt\(l\.company\)/],
     ['client names', /nt\(t\.name\)/], ['agent names', /nt\(a\.name\)/], ['agent instructions (in a pre: never translated)', /<pre class="read-text">\$\{esc\(a\.instructions\)\}/], ['agent descriptions', /nt\(a\.description\)/],
     ['conversation people', /nt\(c\.contact_name/], ['knowledge documents', /nt\(d\.title\)/], ['knowledge hits', /nt\(h\.text\)/],
     ['diffs', /class="diff-vals" translate="no"/], ['audit details', /class="mono sub" translate="no"/], ['members', /nt\(m\.email\)/],
@@ -177,6 +178,36 @@ test('Studio: the pure parts of the language module, and the templates that mark
   assert.doesNotMatch(app + obs, /toLocale\w*\('pt-BR'|DateTimeFormat\('pt-BR'|NumberFormat\('pt-BR'/, 'dates and numbers use the active language')
   assert.match(app, /localeSelect\(\)/)
   assert.ok((app.match(/\$\{localeSelect\(\)\}/g) ?? []).length >= 3, 'sidebar, sign-in and invitation')
+})
+
+test('Studio: texts built from pieces go through tr(), and the extractor sees them however short', () => {
+  const keys = new Set(extract())
+  // Short lower-case words look like ids to the extractor: tr() is what marks them as text.
+  for (const k of ['nada esperando', 'nenhum', 'tempo p50', 'tempo p95', 'editar', 'somente leitura', 'últimas 24 horas']) assert.ok(keys.has(k), k)
+  const app = text('apps/studio/app.js')
+  const obs = text('apps/studio/observability.js')
+  assert.match(app, /t as tr \} from '\.\/i18n\.js'/)
+  assert.match(obs, /t as tr \} from '\.\/i18n\.js'/)
+  // What a screen shows when a value is put into a sentence and the sentence is put next to another.
+  const PT = /\b(todos os|clientes|nenhuma?|nada|tempo|horas|editar|aprovar|Permissões|Quadro|Versionamento|Publicar já)\b/
+  for (const locale of ['en', 'es']) {
+    const c = catalogFor(locale)
+    const tr = s => translateText(s, c)
+    const screens = {
+      summary: `${tr(`Ao publicar: vai na hora para ${tr('todos os clientes')}`)}.`,
+      canary: tr(`Ao publicar: um aprovador revisa, depois vai para ${tr(`10% dos clientes (${tr('alfa')})`)}`),
+      agentDraft: tr(`Fica salvo como rascunho de Agentes; os clientes continuam na versão atual até alguém publicar. ${tr(`Ao publicar: vai na hora para ${tr('todos os clientes')}`)}.`),
+      versions: `${tr('nada esperando')} ${tr('Versionamento simples: tudo o que foi salvo vai junto.')} ${tr('Publicar já entrega aos clientes.')}`,
+      limits: tr('nenhum'),
+      observability: `${tr('tempo p50')} ${tr('tempo p95')} ${tr('últimas 24 horas')}`,
+      board: translateText('Quadro desligado ou cliente pausado.', c),
+      people: ['editar', 'publicar', 'aprovar versões', 'conhecimento', 'responder conversas'].map(tr).join(', '),
+      plugins: tr(`Permissões: ${tr('nenhuma')}`),
+    }
+    // Spanish shares words with Portuguese ("nada esperando", "últimas 24 horas"): only English is checked by words.
+    if (locale === 'en') for (const [screen, shown] of Object.entries(screens)) assert.doesNotMatch(shown, PT, `${screen}: ${shown}`)
+    else assert.match(screens.summary + screens.plugins + screens.board, /todos los clientes[\s\S]*Permisos: ninguna[\s\S]*Tablero/)
+  }
 })
 
 test('chat page: fixed texts go through the engine, the client\'s do not', () => {
