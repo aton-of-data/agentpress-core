@@ -13,7 +13,7 @@ import { translator } from '../packages/core/src/i18n.js'
 import { fakeCtx, testStore } from './helpers.mjs'
 
 const row = (n, patch = {}) => ({
-  numeroControlePNCP: `76276849000154-1-00000${n}/2026`, orgaoEntidade: { cnpj: '76276849000154', razaoSocial: 'PREFEITURA' }, anoCompra: 2026, sequencialCompra: n,
+  numeroControlePNCP: `11222333000181-1-00000${n}/2026`, orgaoEntidade: { cnpj: '11222333000181', razaoSocial: 'PREFEITURA' }, anoCompra: 2026, sequencialCompra: n,
   objetoCompra: 'Contratação de chatbot com inteligência artificial', unidadeOrgao: { municipioNome: 'Campinas', ufSigla: 'SP' }, modalidadeNome: 'Pregão',
   dataEncerramentoProposta: '2099-12-15T13:00:00', valorTotalEstimado: 100000, situacaoCompraId: 1, ...patch,
 })
@@ -30,7 +30,7 @@ test('tenders: terms ignore accents and plurals, not meaning', () => {
 })
 
 test('tenders: identity, filters and Brasília deadlines', () => {
-  assert.equal(parseTender(row(1)).data.url, 'https://pncp.gov.br/app/editais/76276849000154/2026/1')
+  assert.equal(parseTender(row(1)).data.url, 'https://pncp.gov.br/app/editais/11222333000181/2026/1')
   assert.equal(parseTender(row(1, { anoCompra: '../x' })), undefined)
   const now = Date.parse('2026-12-15T15:59:00Z')
   const ok = (patch, limits = {}) => wanted(parseTender(row(1, patch)).data, { terms: ['chatbot'], ...limits }, now)

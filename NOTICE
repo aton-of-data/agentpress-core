@@ -14,6 +14,6 @@ The name "AgentPress" and its logo are not licensed by Apache-2.0. See TRADEMARK
 Two installed packages are under licences with conditions beyond Apache-2.0. Neither is modified
 or vendored here:
 - @img/sharp-libvips-* (LGPL-3.0-or-later), a dynamically loaded library of the image package
-  that @huggingface/transformers uses. The Docker image ships it unmodified; its source is at
+  that @huggingface/transformers and @deepseek-ai/dsh-attachment-local use. The Docker image ships it unmodified; its source is at
   https://github.com/lovell/sharp-libvips.
 - @deepseek-ai/libreoffice-kit* (MPL-2.0), pulled in by the DeepSeek Harness.

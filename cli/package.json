@@ -2,7 +2,7 @@
   "name": "agentpress-core",
   "version": "1.2.0",
   "description": "Create and manage agentic admin panels (Studio, chat, plugins) on the AgentPress platform: npx agentpress-core new my-app",
-  "license": "Apache-2.0",
+  "license": "Apache-2.0 AND LicenseRef-AgentPress-Enterprise",
   "type": "module",
   "bin": {
     "agentpress-core": "bin/agentpress.mjs",
@@ -13,7 +13,8 @@
     "lib",
     "template",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE"
   ],
   "engines": {
     "node": "^22.19.0 || >=24.0.0"
