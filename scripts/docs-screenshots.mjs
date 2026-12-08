@@ -104,11 +104,15 @@ async function seed() {
   console.log('seeded conversations, leads and cards')
 }
 
-/** A page script that clicks the first element matching `selector` (an action before the capture). */
-const clickFirst = selector => `(() => { const el = document.querySelector(${JSON.stringify(selector)}); el?.click(); return !!el })()`
-
-/** A page script that clicks the first button whose text is one of `labels`. */
-const clickText = labels => `(() => { const want = ${JSON.stringify(labels)}; const el = [...document.querySelectorAll('button')].find(b => want.includes(b.textContent.trim())); el?.click(); return !!el })()`
+// Page functions are fixed source; their data travels as call arguments (Runtime.callFunctionOn), never as code.
+/** Clicks the first element matching the selector (an action before the capture). */
+const CLICK_SELECTOR = 'function (selector) { const el = document.querySelector(selector); el?.click(); return !!el }'
+/** Clicks the first button whose text is one of the labels. */
+const CLICK_TEXT = 'function (labels) { const el = [...document.querySelectorAll("button")].find(b => labels.includes(b.textContent.trim())); el?.click(); return !!el }'
+/** Stores the Studio language and the session token (null signs out). */
+const SIGN_IN = 'function (lang, token) { localStorage.setItem("press.locale", lang); if (token) localStorage.setItem("press.token", token); else localStorage.removeItem("press.token"); return true }'
+const clickFirst = selector => [CLICK_SELECTOR, selector]
+const clickText = labels => [CLICK_TEXT, labels]
 // Questions the example clients' knowledge answers. Booking needs a connected calendar, which a
 // docs instance has not, so its starters are not clicked.
 const ANSWERABLE = ['Reset my password', 'Convênios aceitos']
@@ -150,8 +154,9 @@ const cleanup = () => { if (cleaned) return; cleaned = true; chrome.kill(); try 
 process.on('exit', cleanup)
 
 let port
-for (let i = 0; i < 100 && !port; i++) { try { port = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0] } catch { await sleep(100) } }
-if (!port) { console.error('Chrome did not start'); process.exit(1) }
+for (let i = 0; i < 100 && !port; i++) { try { port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]) } catch { await sleep(100) } }
+// The Chrome this script started writes its debugging port to its own profile folder: a port number, nothing else.
+if (!Number.isInteger(port) || port < 1 || port > 65535) { console.error('Chrome did not start'); process.exit(1) }
 const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json()
 const ws = new WebSocket(target.webSocketDebuggerUrl)
 await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no })
@@ -160,6 +165,11 @@ const waiting = new Map()
 ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && waiting.has(m.id)) { const [ok, no] = waiting.get(m.id); waiting.delete(m.id); m.error ? no(new Error(m.error.message)) : ok(m.result) } }
 const cdp = (method, params = {}) => new Promise((ok, no) => { const id = ++seq; waiting.set(id, [ok, no]); ws.send(JSON.stringify({ id, method, params })) })
 const evaluate = async expression => (await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result?.value
+/** Runs a fixed page function with `args` as values, on the page's global object. */
+async function call(fn, ...args) {
+  const { result: global } = await cdp('Runtime.evaluate', { expression: 'globalThis' })
+  return (await cdp('Runtime.callFunctionOn', { objectId: global.objectId, functionDeclaration: fn, arguments: args.map(value => ({ value })), returnByValue: true })).result?.value
+}
 
 await cdp('Page.enable'); await cdp('Runtime.enable')
 await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
@@ -186,14 +196,14 @@ for (const lang of langs) {
   for (const [name, path, opts = {}] of SHOTS) {
     if (only && !only.has(name)) continue
     await go(`${base}/press/studio/`)
-    await evaluate(`localStorage.setItem('press.locale', ${JSON.stringify(lang)}); ${opts.signedOut ? "localStorage.removeItem('press.token')" : `localStorage.setItem('press.token', ${JSON.stringify(token)})`}; true`)
+    await call(SIGN_IN, lang, opts.signedOut ? null : token)
     // A query string makes every capture a full page load, so the stored token and language are read.
     const [page, hash = ''] = path.replaceAll('{c}', CLIENT[lang]).split('#')
     await go(`${base}${page}?shot=${name}-${lang}${hash ? `#${hash}` : ''}`)
     if (opts.act) {
       // The public chat allows 20 messages a minute: a page that has not drawn its buttons yet gets one more try.
-      if (!await evaluate(opts.act)) { await sleep(5000); await go(`${base}${page}?shot=${name}-${lang}-again${hash ? `#${hash}` : ''}`) }
-      if (!await evaluate(opts.act)) console.warn(`${lang}/${name}: nothing to click`)
+      if (!await call(...opts.act)) { await sleep(5000); await go(`${base}${page}?shot=${name}-${lang}-again${hash ? `#${hash}` : ''}`) }
+      if (!await call(...opts.act)) console.warn(`${lang}/${name}: nothing to click`)
       // A real model streams for a few seconds: wait until the text is quiet for 3 seconds.
       await sleep(1500); await settle(12, 240)
     }
