@@ -508,11 +508,11 @@ test('npm pack: the tarball has the template, none of AgentPress\'s own content,
   const names = info.files.map(f => f.path)
   console.log(`# tarball: ${info.filename}, ${info.size} bytes packed, ${info.unpackedSize} unpacked, ${info.entryCount} files`)
   assert.ok(info.size < 2_000_000, `tarball is ${info.size} bytes`)
-  for (const must of ['package.json', 'LICENSE', 'README.md', 'bin/agentpress.mjs', 'lib/cli.mjs', 'template/scripts/create.mjs', 'template/_dot_gitignore', 'template/_dot_npmrc', 'template/_dot_pnpm-lock.yaml', 'template/plugins/_template/index.js', 'template/.env.example', 'template/.github/workflows/ci.yml']) assert.ok(names.includes(must), `missing ${must}`)
+  for (const must of ['package.json', 'LICENSE', 'NOTICE', 'README.md', 'bin/agentpress.mjs', 'lib/cli.mjs', 'template/scripts/create.mjs', 'template/_dot_gitignore', 'template/_dot_npmrc', 'template/_dot_pnpm-lock.yaml', 'template/plugins/_template/index.js', 'template/.env.example', 'template/.github/workflows/ci.yml']) assert.ok(names.includes(must), `missing ${must}`)
   if (existsSync(join(REPO, 'ee/sso_oidc/index.js'))) assert.ok(names.includes('template/ee/sso_oidc/index.js'), 'the template ships ee/')
   for (const re of [/(^|\/)\.env$/, /(^|\/)\.env\.(?!example)/, /\/data(-|\/)/, /\/results\//, /\/brand\//, /apps\/site/, /scripts\/site/, /blueprints\/agentpress\.yaml/, /agentpress\.evals\.yaml/, /node_modules/, /test\/(site|cli)\.test\.mjs/, /\.tgz$/]) assert.deepEqual(names.filter(f => re.test(f)), [], String(re))
   const pj = JSON.parse(readFileSync(join(REPO, 'cli/package.json'), 'utf8'))
-  assert.equal(pj.private, undefined); assert.equal(pj.name, 'agentpress-core'); assert.equal(pj.license, 'Apache-2.0'); assert.deepEqual(pj.publishConfig, { access: 'public', provenance: true })
+  assert.equal(pj.private, undefined); assert.equal(pj.name, 'agentpress-core'); assert.equal(pj.license, 'Apache-2.0 AND LicenseRef-AgentPress-Enterprise'); assert.deepEqual(pj.publishConfig, { access: 'public', provenance: true })
   assert.ok(!pj.dependencies, 'no runtime dependencies: npx stays light')
 
   const ex = join(tmp, 'extracted'); mkdirSync(ex)

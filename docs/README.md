@@ -106,7 +106,7 @@ How the project is run, licensed and released.
 | [../TRADEMARK.md](../TRADEMARK.md) | what the name and logo may be used for |
 | [open-source.md](open-source.md) | how the project is published, governed and paid for, and the work left |
 | [editions.md](editions.md) | the Community (free) and Enterprise editions, licence keys and what a cap does |
-| [release-audit.md](release-audit.md) | the audit of version 1.0.0: licences, secrets, personal data, a fresh copy and links, with open items |
+| [release-audit.md](release-audit.md) | the audit of version 1.2.0: licences, secrets, personal data, a fresh copy and links, with open items |
 | [decisions/README.md](decisions/README.md) | the architecture decision records |
 | [../RELEASING.md](../RELEASING.md) | how a release is made |
 | [../ROADMAP.md](../ROADMAP.md) | what is planned |
