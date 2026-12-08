@@ -3,6 +3,10 @@
 You will clone the repository, start the platform with no model key, sign in to Studio and talk
 to the sample client. At the end you will know where the pieces are and how to add a real model.
 
+Other languages: [Português](https://github.com/aton-of-data/agentpress-core/blob/main/docs/pt-BR/tutorials/01-first-run.md) · [Español](https://github.com/aton-of-data/agentpress-core/blob/main/docs/es/tutorials/01-first-run.md)
+
+Would you rather have a coding agent do all of this? See [ai-assisted-setup.md](../ai-assisted-setup.md).
+
 This tutorial uses a clone of this repository and its sample client `starter`. In a project made with
 `npx agentpress-core new my-app`, the steps are the same, but the client is your project's slug
 (`/c/my-app`, `"site": "my-app"`), and its knowledge is one placeholder document until you add yours.
@@ -16,8 +20,8 @@ This is a tutorial: follow the steps in order. For the reasons behind them, see
 ## Prerequisites
 
 - Node 24 (recommended), or Node 22.19 or later. The repository pins `22.23.3` in `.nvmrc`. On Node 22,
-  `pnpm install` warns that the harness wants Node 24.9 or later: CI runs the suite on 22.19 and 24, so
-  the warning is expected.
+  `pnpm install` warns that the harness wants Node 24.9 or later: CI runs the suite on 22.19, 24 and 26,
+  so the warning is expected.
 - pnpm. If `pnpm --version` fails, run `corepack enable` (Node 24 and older) or `npm i -g pnpm`
   (Node 25 and later ship without corepack).
 - Docker, to start the local Postgres. Without Docker, any Postgres with the `vector` extension works:
@@ -104,12 +108,17 @@ not reachable: see Troubleshooting.
 
 Open `http://127.0.0.1:8787/press/studio/`. Sign in with the e-mail and password from step 2.
 
+![Studio sign-in screen](https://raw.githubusercontent.com/aton-of-data/agentpress-core/main/docs/images/studio/en/login.webp)
+
 Studio is written in Portuguese. The language selector in the sidebar and on the sign-in screen
 switches it to English or Spanish. The names below use the English labels where the catalog has one,
 with the Portuguese name in parentheses.
 
 You should see the overview (*Visão geral*) with one client, `starter`. It comes from
-`blueprints/starter.yaml`, which seeds an empty database on the first boot.
+`blueprints/starter.yaml`, which seeds an empty database on the first boot. (The picture also shows
+the example clients imported for the screenshots.)
+
+![The overview with the list of clients](https://raw.githubusercontent.com/aton-of-data/agentpress-core/main/docs/images/studio/en/clients.webp)
 
 ## 6. Talk to the client
 
@@ -120,9 +129,12 @@ button or type:
 What is a blueprint?
 ```
 
-With no model, the answer is built from the knowledge base. It starts with `What I found in`, then
-a passage from the document that matched, then a line that names other documents it also found.
-The exact words depend on the search, so yours can differ from this description.
+![The public chat page answering](https://raw.githubusercontent.com/aton-of-data/agentpress-core/main/docs/images/studio/en/chat.webp)
+
+With no model, the answer is built from the knowledge base: the lines of the best passage that share
+words with the question (a list when there are several short ones), then a `Source:` line with the
+document's title and the other documents it also found. The exact words depend on the search, so yours
+can differ from this description.
 
 Try the same from the command line. This calls the public chat API and streams the answer:
 
@@ -145,9 +157,14 @@ start a new conversation.
 
 ## 7. Look at what was recorded
 
-In Studio, open the client, then *Conversas* (Conversations) to read the thread. Open
-*Observabilidade* (Observability) to see the trace of the turn: the route, the tool call, the
+In Studio, open the client, then *Conversas* (Conversations) to read the thread.
+
+![The conversation in the inbox](https://raw.githubusercontent.com/aton-of-data/agentpress-core/main/docs/images/studio/en/conversations.webp)
+
+Open *Observabilidade* (Observability) to see the trace of the turn: the route, the tool call, the
 timings and the cost. The run id in the `done` event is the trace id.
+
+![The observability dashboard](https://raw.githubusercontent.com/aton-of-data/agentpress-core/main/docs/images/studio/en/observability.webp)
 
 ## 8. Add a real model (optional)
 
@@ -205,6 +222,7 @@ Your data stays in the `pg_data` volume. `docker compose down -v` deletes it.
 
 ## Next steps
 
+- [Studio, screen by screen](https://github.com/aton-of-data/agentpress-core/blob/main/docs/studio-guide.md): what each screen does, with pictures
 - [Tutorial 2: your first plugin](02-first-plugin.md)
 - [Tutorial 3: your first blueprint](03-first-blueprint.md)
 - [Studio: running clients day to day](../studio.md)

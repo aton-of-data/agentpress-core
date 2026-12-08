@@ -1,0 +1,238 @@
+# Studio, screen by screen
+
+A visual guide to Studio, the admin screen of AgentPress, for the people who run clients every day.
+Each section shows one screen, what it is for and what you do there. The rules behind versions,
+roles and delivery are in [studio.md](studio.md).
+
+Other languages: [Português](pt-BR/studio-guide.md) · [Español](es/studio-guide.md)
+
+The pictures show the example client *Northwind Cloud* (`blueprints/examples/northwind-saas.yaml`) on
+a local installation, answered by a real model (DeepSeek) from the client's knowledge base. The
+names, e-mails and phone numbers are made up. They are regenerated for each release with
+`scripts/docs-screenshots.mjs`, so a screen can differ a little from your version.
+
+Studio is at `http://127.0.0.1:8787/press/studio/` on your computer, or `https://<your-domain>/press/studio/`
+when deployed. The language selector on the sign-in screen and in the sidebar switches between
+Português, English and Español.
+
+## Contents
+
+- [Sign in](#sign-in) · [Clients](#clients)
+- A client: [Summary](#summary) · [Test](#test)
+- Build (versioned): [Agents](#agents) · [Rules](#rules) · [Appearance and channels](#appearance-and-channels)
+- Data (applies at once): [Knowledge](#knowledge) · [Plugins](#plugins)
+- Operate: [Conversations](#conversations) · [Leads](#leads) · [Board](#board)
+- Measure: [Runs](#runs) · [Observability](#observability)
+- Configure: [People](#people) · [Limits](#limits) · [Versions](#versions)
+- The network: [Global plugins](#global-plugins) · [Models and providers](#models-and-providers) · [Licence and edition](#licence-and-edition) · [Users](#users) · [Audit](#audit) · [Usage and cost](#usage-and-cost)
+- [The public chat](#the-public-chat)
+
+## Sign in
+
+![Studio sign-in screen](images/studio/en/login.webp)
+
+Sign in with your e-mail and password. The first administrator comes from `PRESS_ADMIN_EMAIL` and
+`PRESS_ADMIN_PASSWORD` in `.env`. An administrator creates the other people in **Users**. Everyone
+changes their own password in **My password**. A session lasts 14 days.
+
+## Clients
+
+![The list of clients](images/studio/en/clients.webp)
+
+**Overview** lists every client you can see, with this month's messages and cost against its budget.
+**New client** creates one; **Import blueprint** creates one from a YAML file. A notice appears when
+the edition's project cap is reached. A paused client shows a *paused* tag: its channels do not answer.
+
+## Summary
+
+![A client's summary](images/studio/en/summary.webp)
+
+The first tab of a client: whether each part (agents, rules, appearance, channels) is published,
+who gets which version now, this month's messages, cost against the budget, response time, the agent
+team and the latest replies. The header has **Open chat**, **Export YAML** (the client as a blueprint)
+and **Pause**.
+
+## Test
+
+![Testing the agents](images/studio/en/try.webp)
+
+Talk to the client as a customer would. Pick the draft or any version, the channel (*as website*)
+and the routing, or click a suggestion. Each answer shows the agent that answered, the tools it
+called, the model calls, tokens and cost. Messages sent to the draft count as test evidence when
+you send the version. **Compare versions** asks two versions the same question.
+
+## Agents
+
+![Agents of a client](images/studio/en/agents.webp)
+
+The client's persona (who the assistant is, its tone and fixed rules) and its agents. Each agent has
+a description, which the router reads to choose it, instructions, a model tier and the tools it may
+use.
+
+To change it: **Edit** opens a draft of this tab only. Change the text, then **Publish**. With review
+turned on, the change waits in **Versions** for an approver.
+
+## Rules
+
+![Rules of a client](images/studio/en/rules.webp)
+
+Short rules every agent of this client must follow, one per line (up to 40), such as "Never quote a
+price that is not in the knowledge base". They go into the agents' instructions after the network's
+rules, which are shown below them and apply to every client. Edited and published like **Agents**.
+
+## Appearance and channels
+
+![Appearance and channels](images/studio/en/theme.webp)
+
+Two parts, each with its own **Edit** and version. *Appearance*: the chat's title, subtitle, colours,
+light or dark mode and welcome text, and **Edit emails** for the look of the e-mails. *Channels*:
+which are on (website, WhatsApp) and the code to put the chat on a website, an `<iframe>` you copy
+from here.
+
+## Knowledge
+
+![The knowledge base](images/studio/en/knowledge.webp)
+
+The documents the agents answer from, grouped in collections. Add them three ways: **+ Text**, drag
+files onto the page or **Upload file** (`.pdf .docx .txt .md .csv .json .html`, 10 MB each; a scanned
+PDF needs OCR first), or **Import URL** (one page, or up to 25 pages of one site section).
+
+*External sources* connect an index you already have (Azure AI Search, Bedrock, Elasticsearch,
+Pinecone, Vertex AI Search and others), through their plugins. The *Knowledge assistant* on the
+right organises collections, imports pages and tests real questions with you. Saving applies at
+once: knowledge is not versioned. The top line says whether search is semantic or by keywords only.
+
+## Plugins
+
+![Plugins of a client](images/studio/en/plugins.webp)
+
+The capabilities this client uses: calculator, WhatsApp, content filter, lead capture, human handoff,
+meetings, calendars and others. Each card says what the plugin does and what it may reach. Turn it on
+or off, choose which agents may use its tools (*Used by*), and open *Settings*. Fields marked secret
+(API keys of other services) are never shown again. **Connect** links an account, such as Google
+Calendar. Saving applies at once, for this client only.
+
+## Conversations
+
+![The conversations inbox](images/studio/en/conversations.webp)
+
+Every conversation from every channel, newest first. Open one to read it, with the agent that wrote
+each answer. **Take over conversation** stops the bot; type in *Reply as attendant* and **Send**: the
+reply reaches the customer on the same channel. **Hand back to the bot** returns it. The tag next
+to the name says who is answering now (*bot* or a person).
+
+## Leads
+
+![Leads of a client](images/studio/en/leads.webp)
+
+The contacts the agents collected, with what they were interested in and where they came from. **Add
+contact** and **Import CSV** add your own. **remove** takes a person off every list: no agent writes to
+them again until someone restores them. A person who asks not to be contacted is removed the same way.
+
+## Board
+
+![The board](images/studio/en/board.webp)
+
+Work for agents, as cards: **To do**, **In progress**, **Waiting**, **Done** and **Failed**. **New card**
+names an agent and a brief. A card in **To do** is picked up on its own; the agent reports on the card
+and moves it. The board needs the kanban plugin on for this client. With the meetings plugin, each lead becomes a card the agent works by e-mail
+([studio.md](studio.md#the-sdr-agent)).
+
+## Runs
+
+![The list of runs](images/studio/en/runs.webp)
+
+One line per answer: when, channel, version (*rascunho* is the draft, from **Test**), agent, how it was
+routed, tools called, model calls, tokens (and how many came from cache), cost, time to the first
+token and in total, and status. **trace** opens the full trace of that answer.
+
+## Observability
+
+![Observability of a client](images/studio/en/observability.webp)
+
+A dashboard for a period (24 hours by default): messages, errors, response time (p50 and p95), model
+calls, tools and cost, with charts. *Events and logs* has the trace of each answer: how the message was
+routed, every model call and tool call, with timings. Open it when an answer is wrong and you need to
+know why.
+What is recorded, and for how long: [observability.md](observability.md).
+
+## People
+
+![People of a client](images/studio/en/people.webp)
+
+Who works on this client, and their role: *Owner*, *Editor*, *Attendant* or *Reader*. **Invite and
+generate link** creates the person and a link to send them; they set their password from it. *What
+each role can do* is listed on the right, and in [studio.md](studio.md#roles).
+
+## Limits
+
+![Limits of a client](images/studio/en/limits.webp)
+
+The client's limits, which can only be stricter than the network's: monthly budget (past it, the bot
+answers a fixed message without calling the model), model calls per reply (*Steps per message*),
+allowed models, reasoning effort, and blocked tools and plugins. *What applies now* on the right shows
+the result of the network's and the client's limits together, including how versions are published.
+
+## Versions
+
+![Versions of a client](images/studio/en/versions.webp)
+
+Three counters on top: changes not published, versions waiting for approval, and what is live. *How
+this client publishes* says whether a version needs approval and who gets it (**Change** sets review
+and **Automatic delivery**: alpha, beta or stable). *Who gets what now* shows each version's share of
+customers with its messages, error rate, response time and cost. *History* lists every version: an
+approver opens one with **Details**, tries it with **Test**, then approves or rejects it. Returning to
+an earlier stable version is one click.
+
+## Global plugins
+
+![Plugins for the whole network](images/studio/en/global-plugins.webp)
+
+**Network configuration**, at the bottom of the sidebar, holds what applies to every client. Here,
+each plugin has one state for the whole network (available, on by default, required or blocked),
+shows how many clients use it, and has its network-wide settings, such as an OAuth app. Changing the
+default does not change clients that already decided.
+
+## Models and providers
+
+![Models and providers](images/studio/en/global-models.webp)
+
+Which AI providers have a key, the models each one offers and their price. A provider is turned on
+by adding its key to `.env` and restarting: the screen shows the variable name. In offline mode none
+has a key and the answers quote the knowledge base.
+
+## Licence and edition
+
+![Licence and edition](images/studio/en/global-license.webp)
+
+The edition (Community without a key), the use of projects and agents against its caps, and the
+features it unlocks. An administrator pastes a key here. See [editions.md](editions.md).
+
+## Users
+
+![Users of the network](images/studio/en/global-users.webp)
+
+Everyone with access, and their network role (platform administrator, agency manager, auditor).
+Create a user, send an invitation link, or set a password.
+
+## Audit
+
+![The audit log](images/studio/en/global-audit.webp)
+
+Who did what and when: sign-ins, publishes, approvals, rollbacks, knowledge and plugin changes. The
+records are chained, and Studio checks the chain.
+
+## Usage and cost
+
+![Usage and cost of the network](images/studio/en/global-usage.webp)
+
+Messages, model calls, input tokens (and from cache), output tokens, cost and average time per client
+this month, with the prices used in the calculation below the table.
+
+## The public chat
+
+![The public chat page](images/studio/en/chat.webp)
+
+What customers see at `/c/<client>`. Its look comes from **Appearance and channels**. Once the
+platform is deployed, link to this page or embed it in a website with an `<iframe>`
+([ai-assisted-setup.md](ai-assisted-setup.md#limits)).
