@@ -1,0 +1,4126 @@
+# OpenAPI 3.1 reference of the admin (/press/api) and public (/press/v1) APIs.
+# Checked against packages/core/src/http.js by test/openapi.test.mjs.
+openapi: 3.1.0
+info:
+  title: AgentPress Core HTTP API
+  version: 1.0.0
+  description: >-
+    Two APIs on one server. The public API (`/press/v1`) is what a chat page or site calls: no token, CORS
+    open, rate limited. It is the stable surface (docs/stability.md). The admin API (`/press/api`) is what
+    Studio calls: bearer token, same origin, internal and free to change. Error messages are in Portuguese
+    unless the caller sends `x-press-locale`; on the public chat routes they follow the client's language.
+    Match on the status code, not on the text.
+
+
+    This file lists every route of the two tables in packages/core/src/http.js. test/openapi.test.mjs fails
+    when a route is missing here or listed here and not in the code. Routes marked with a generic response
+    have no detailed schema yet.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: http://127.0.0.1:8787
+    description: Local default (PRESS_HOST, PRESS_PORT)
+tags:
+  - name: Public
+  - name: Auth and account
+  - name: Clients
+  - name: Draft and releases
+  - name: Knowledge
+  - name: Operations
+  - name: Testing and assistant
+  - name: Global
+  - name: Server
+  - name: Channels
+paths:
+  /press/api/me:
+    get:
+      operationId: get_admin_me
+      summary: The signed-in user, their global permissions and whether a password is set
+      tags:
+        - Auth and account
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: The caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/401"
+  /press/api/auth/logout:
+    post:
+      operationId: post_admin_auth_logout
+      summary: Revoke the token used for this request
+      tags:
+        - Auth and account
+      security:
+        - bearer: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: "`{ ok: true }`"
+        "401":
+          $ref: "#/components/responses/401"
+  /press/api/me/password:
+    post:
+      operationId: post_admin_me_password
+      summary: Change your own password (the current one is required once a password exists)
+      tags:
+        - Auth and account
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - password
+              properties:
+                password:
+                  type: string
+                  minLength: 10
+                current:
+                  type: string
+      responses:
+        "200":
+          description: "`{ ok: true }`"
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+  /press/api/meta:
+    get:
+      operationId: get_admin_meta
+      summary: Platform version, permissions, roles, allowed models, pricing, providers and edition
+      tags:
+        - Auth and account
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Platform metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  product:
+                    type: object
+                  language:
+                    type: string
+                  version:
+                    type: string
+                  llmMode:
+                    type: string
+                  permissions:
+                    type: array
+                    items:
+                      type: string
+                  edition:
+                    type: object
+                    nullable: true
+        "401":
+          $ref: "#/components/responses/401"
+  /press/api/tenants:
+    get:
+      operationId: get_admin_tenants
+      summary: List the clients (tenants) the caller can see, with usage and rollout
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Clients visible to the caller
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TenantSummary"
+        "401":
+          $ref: "#/components/responses/401"
+    post:
+      operationId: post_admin_tenants
+      summary: Create a client from a name and slug, or from a full spec
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: tenant.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - slug
+                - name
+              properties:
+                slug:
+                  type: string
+                name:
+                  type: string
+                spec:
+                  $ref: "#/components/schemas/Spec"
+                ownerEmail:
+                  type: string
+                ownerName:
+                  type: string
+                knowledge:
+                  type: array
+                  maxItems: 3
+                  items:
+                    type: object
+                    properties:
+                      title:
+                        type: string
+                      text:
+                        type: string
+            example:
+              slug: acme
+              name: Acme
+      responses:
+        "200":
+          description: The new client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "402":
+          $ref: "#/components/responses/402"
+        "403":
+          $ref: "#/components/responses/403"
+        "409":
+          $ref: "#/components/responses/409"
+        "422":
+          $ref: "#/components/responses/422"
+  /press/api/brand/extract:
+    post:
+      operationId: post_admin_brand_extract
+      summary: Read a public site and propose theme, persona and a knowledge document. Saves nothing
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/email-preview:
+    post:
+      operationId: post_admin_tenants_by_id_email_preview
+      summary: Render an e-mail template with the client theme
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: theme.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/import:
+    post:
+      operationId: post_admin_tenants_import
+      summary: Create or replace a client from a blueprint (YAML)
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: tenant.create
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}:
+    get:
+      operationId: get_admin_tenants_by_id
+      summary: "One client: draft, release state, policy, plugins, usage, permissions of the caller"
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: The client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    delete:
+      operationId: delete_admin_tenants_by_id
+      summary: Delete a client and its data
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: tenant.delete
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/export:
+    get:
+      operationId: get_admin_tenants_by_id_export
+      summary: Export the client as blueprint YAML
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/draft:
+    put:
+      operationId: put_admin_tenants_by_id_draft
+      summary: Save the draft spec
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - spec
+              properties:
+                spec:
+                  $ref: "#/components/schemas/Spec"
+                baseRevision:
+                  type: string
+                  description: "`draftRevision` the editor started from. A different current revision answers 409."
+                note:
+                  type: string
+                  maxLength: 300
+      responses:
+        "200":
+          description: "The client, plus `changed`: the spec keys that changed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenant"
+        "401":
+          $ref: "#/components/responses/401"
+        "402":
+          $ref: "#/components/responses/402"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "422":
+          $ref: "#/components/responses/422"
+  /press/api/tenants/{id}/draft/restore:
+    post:
+      operationId: post_admin_tenants_by_id_draft_restore
+      summary: Bring a past version (or one agent of it) back into the draft
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      x-permission: tenant.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/agents:
+    get:
+      operationId: get_admin_tenants_by_id_agents
+      summary: Every agent of the draft next to what customers get today, with 30 days of numbers
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/agents/{slug}/history:
+    get:
+      operationId: get_admin_tenants_by_id_agents_by_slug_history
+      summary: History of one agent across versions
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/publish:
+    post:
+      operationId: post_admin_tenants_by_id_publish
+      summary: Submit the draft as a stable release (older form of POST /releases)
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                summary:
+                  type: string
+                testing:
+                  type: string
+      responses:
+        "200":
+          description: The release
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseResult"
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "422":
+          $ref: "#/components/responses/422"
+  /press/api/tenants/{id}/versions:
+    get:
+      operationId: get_admin_tenants_by_id_versions
+      summary: List the versions of a client
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/branches:
+    post:
+      operationId: post_admin_tenants_by_id_branches
+      summary: Open a branch for a part of the spec (agents, rules, theme, channels)
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/branches/{bid}:
+    put:
+      operationId: put_admin_tenants_by_id_branches_by_bid
+      summary: Update a branch
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: bid
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/branches/{bid}/discard:
+    post:
+      operationId: post_admin_tenants_by_id_branches_by_bid_discard
+      summary: Discard a branch
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: bid
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/branches/restore:
+    post:
+      operationId: post_admin_tenants_by_id_branches_restore
+      summary: Restore a discarded branch
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/sections/{section}/preview:
+    get:
+      operationId: get_admin_tenants_by_id_sections_by_section_preview
+      summary: Preview what publishing one part would ship
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: section
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/sections/{section}/publish:
+    post:
+      operationId: post_admin_tenants_by_id_sections_by_section_publish
+      summary: Publish one part of the spec
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: section
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/cut/preview:
+    get:
+      operationId: get_admin_tenants_by_id_cut_preview
+      summary: "Preview a cut: what publishing the chosen parts would ship"
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/cut:
+    post:
+      operationId: post_admin_tenants_by_id_cut
+      summary: Publish the chosen parts together
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/releases:
+    get:
+      operationId: get_admin_tenants_by_id_releases
+      summary: List releases with status, track and review state
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    post:
+      operationId: post_admin_tenants_by_id_releases
+      summary: Submit the draft as a release; it goes out at once unless the client requires review
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                track:
+                  type: string
+                  enum:
+                    - stable
+                    - beta
+                    - alpha
+                  default: stable
+                percent:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  description: Required for beta and alpha
+                note:
+                  type: string
+                  maxLength: 200
+                summary:
+                  type: string
+                  maxLength: 4000
+                  description: At least 10 characters when the client requires review
+                testing:
+                  type: string
+                  maxLength: 4000
+                  description: At least 10 characters when the client requires review
+      responses:
+        "200":
+          description: The release. `status` is `approved` (live) or `pending` (waiting for review).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseResult"
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "422":
+          $ref: "#/components/responses/422"
+  /press/api/tenants/{id}/releases/preview:
+    get:
+      operationId: get_admin_tenants_by_id_releases_preview
+      summary: Preview what submitting the draft would release
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/releases/{v}:
+    get:
+      operationId: get_admin_tenants_by_id_releases_by_v
+      summary: One release
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: v
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/releases/{v}/review:
+    post:
+      operationId: post_admin_tenants_by_id_releases_by_v_review
+      summary: Approve or reject a pending release
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      x-permission: tenant.release.approve
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: v
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - decision
+              properties:
+                decision:
+                  type: string
+                  enum:
+                    - approve
+                    - reject
+                note:
+                  type: string
+                  description: At least 5 characters to reject
+      responses:
+        "200":
+          description: The decision
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "422":
+          $ref: "#/components/responses/422"
+  /press/api/tenants/{id}/releases/{v}/withdraw:
+    post:
+      operationId: post_admin_tenants_by_id_releases_by_v_withdraw
+      summary: Withdraw a pending release
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      x-permission: tenant.publish
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: v
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/rollout:
+    put:
+      operationId: put_admin_tenants_by_id_rollout
+      summary: "Move the audience: stable version and the alpha and beta tracks"
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                stable:
+                  type: integer
+                beta:
+                  type: object
+                  nullable: true
+                  properties:
+                    version:
+                      type: integer
+                    percent:
+                      type: integer
+                alpha:
+                  type: object
+                  nullable: true
+                  properties:
+                    version:
+                      type: integer
+                    percent:
+                      type: integer
+      responses:
+        "200":
+          description: "`{ rollout }`"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+        "422":
+          $ref: "#/components/responses/422"
+  /press/api/tenants/{id}/rollback:
+    post:
+      operationId: post_admin_tenants_by_id_rollback
+      summary: Make an earlier approved version stable again
+      tags:
+        - Draft and releases
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - version
+              properties:
+                version:
+                  type: integer
+      responses:
+        "200":
+          description: "`{ version, rollout }`"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+        "422":
+          $ref: "#/components/responses/422"
+  /press/api/tenants/{id}/status:
+    post:
+      operationId: post_admin_tenants_by_id_status
+      summary: Pause or resume a client
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: tenant.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - active
+                    - paused
+      responses:
+        "200":
+          description: "`{ ok: true }`"
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/policy:
+    put:
+      operationId: put_admin_tenants_by_id_policy
+      summary: Set the client policy (within the global policy)
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: policy.local.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/plugins/{pid}:
+    put:
+      operationId: put_admin_tenants_by_id_plugins_by_pid
+      summary: Enable, disable or configure a plugin for a client
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: pid
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/knowledge/status:
+    get:
+      operationId: get_admin_tenants_by_id_knowledge_status
+      summary: "Knowledge base status: backend, counts, embedding state"
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/knowledge/collections:
+    get:
+      operationId: get_admin_tenants_by_id_knowledge_collections
+      summary: List knowledge collections
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    post:
+      operationId: post_admin_tenants_by_id_knowledge_collections
+      summary: Create a collection
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: knowledge.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/knowledge/collections/{cid}:
+    delete:
+      operationId: delete_admin_tenants_by_id_knowledge_collections_by_cid
+      summary: Delete a collection
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: knowledge.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: cid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/knowledge/search:
+    get:
+      operationId: get_admin_tenants_by_id_knowledge_search
+      summary: Search the knowledge base (query string)
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    post:
+      operationId: post_admin_tenants_by_id_knowledge_search
+      summary: Search the knowledge base (JSON body)
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/knowledge/import-url:
+    post:
+      operationId: post_admin_tenants_by_id_knowledge_import_url
+      summary: Import a page by URL as a document
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: knowledge.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/knowledge/upload:
+    post:
+      operationId: post_admin_tenants_by_id_knowledge_upload
+      summary: Upload a file as a document (body limit 15 MB)
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: knowledge.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/knowledge/reindex:
+    post:
+      operationId: post_admin_tenants_by_id_knowledge_reindex
+      summary: Embed the chunks that have no vector yet
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: knowledge.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/knowledge/corpus:
+    get:
+      operationId: get_admin_tenants_by_id_knowledge_corpus
+      summary: The indexed corpus, for retrieval evals
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/knowledge/retrieval/check:
+    post:
+      operationId: post_admin_tenants_by_id_knowledge_retrieval_check
+      summary: Run a retrieval check (body limit 15 MB)
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/knowledge/retrieval/candidates:
+    post:
+      operationId: post_admin_tenants_by_id_knowledge_retrieval_candidates
+      summary: Propose retrieval eval candidates
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/knowledge:
+    get:
+      operationId: get_admin_tenants_by_id_knowledge
+      summary: List documents, optionally of one collection (?collection=)
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    post:
+      operationId: post_admin_tenants_by_id_knowledge
+      summary: Create a document
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: knowledge.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/knowledge/{doc}:
+    get:
+      operationId: get_admin_tenants_by_id_knowledge_by_doc
+      summary: One document
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: doc
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    put:
+      operationId: put_admin_tenants_by_id_knowledge_by_doc
+      summary: Update a document
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: knowledge.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: doc
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    delete:
+      operationId: delete_admin_tenants_by_id_knowledge_by_doc
+      summary: Delete a document
+      tags:
+        - Knowledge
+      security:
+        - bearer: []
+      x-permission: knowledge.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: doc
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/assistant:
+    post:
+      operationId: post_admin_tenants_by_id_assistant
+      summary: Talk to the Studio assistant for this client (SSE stream)
+      tags:
+        - Testing and assistant
+      security:
+        - bearer: []
+      x-permission: knowledge.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/assistant/reset:
+    post:
+      operationId: post_admin_tenants_by_id_assistant_reset
+      summary: Start the assistant conversation over
+      tags:
+        - Testing and assistant
+      security:
+        - bearer: []
+      x-permission: knowledge.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/conversations:
+    get:
+      operationId: get_admin_tenants_by_id_conversations
+      summary: List conversations (inbox)
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: inbox.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/conversations/{cid}:
+    get:
+      operationId: get_admin_tenants_by_id_conversations_by_cid
+      summary: One conversation with its messages
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: inbox.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: cid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/conversations/{cid}/reply:
+    post:
+      operationId: post_admin_tenants_by_id_conversations_by_cid_reply
+      summary: Reply as a person (human takeover)
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: inbox.reply
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: cid
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/conversations/{cid}/status:
+    post:
+      operationId: post_admin_tenants_by_id_conversations_by_cid_status
+      summary: Hand a conversation back to the bot or mark it closed
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: inbox.reply
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: cid
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/runs:
+    get:
+      operationId: get_admin_tenants_by_id_runs
+      summary: List recent runs (one per turn) with usage and cost
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: runs.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/leads:
+    get:
+      operationId: get_admin_tenants_by_id_leads
+      summary: List leads
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: leads.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    post:
+      operationId: post_admin_tenants_by_id_leads
+      summary: Add a lead
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: leads.write
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/leads/removed:
+    get:
+      operationId: get_admin_tenants_by_id_leads_removed
+      summary: List removed leads
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: leads.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/leads/contact:
+    post:
+      operationId: post_admin_tenants_by_id_leads_contact
+      summary: Record a contact request for a lead
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: leads.write
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/leads/{leadId}/remove:
+    post:
+      operationId: post_admin_tenants_by_id_leads_by_leadId_remove
+      summary: Remove a lead (reversible)
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: leads.write
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/leads/{leadId}/restore:
+    post:
+      operationId: post_admin_tenants_by_id_leads_by_leadId_restore
+      summary: Restore a removed lead
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: leads.write
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/cards:
+    get:
+      operationId: get_admin_tenants_by_id_cards
+      summary: List board cards
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: kanban.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    post:
+      operationId: post_admin_tenants_by_id_cards
+      summary: Create a card
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: kanban.write
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/cards/{cardId}:
+    get:
+      operationId: get_admin_tenants_by_id_cards_by_cardId
+      summary: One card with its events
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: kanban.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    put:
+      operationId: put_admin_tenants_by_id_cards_by_cardId
+      summary: Update or move a card
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: kanban.write
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/plugins/{pid}/connect:
+    post:
+      operationId: post_admin_tenants_by_id_plugins_by_pid_connect
+      summary: Start an OAuth connection for a plugin; returns the provider URL
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: pid
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/connections/finish:
+    post:
+      operationId: post_admin_connections_finish
+      summary: Finish an OAuth connection with the code and state from the callback
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/plugins/{pid}/disconnect:
+    post:
+      operationId: post_admin_tenants_by_id_plugins_by_pid_disconnect
+      summary: Disconnect a plugin account
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: pid
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/audit:
+    get:
+      operationId: get_admin_tenants_by_id_audit
+      summary: Audit log of one client
+      tags:
+        - Operations
+      security:
+        - bearer: []
+      x-permission: audit.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/members:
+    get:
+      operationId: get_admin_tenants_by_id_members
+      summary: List members and roles
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    post:
+      operationId: post_admin_tenants_by_id_members
+      summary: Add a member with a role
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: users.tenant.manage
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/members/{uid}:
+    delete:
+      operationId: delete_admin_tenants_by_id_members_by_uid
+      summary: Remove a member
+      tags:
+        - Clients
+      security:
+        - bearer: []
+      x-permission: users.tenant.manage
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: uid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/playground:
+    post:
+      operationId: post_admin_tenants_by_id_playground
+      summary: Try the agent on the draft or a chosen version (SSE stream)
+      tags:
+        - Testing and assistant
+      security:
+        - bearer: []
+      x-permission: playground.use
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/playground/reset:
+    post:
+      operationId: post_admin_tenants_by_id_playground_reset
+      summary: Start a playground thread over
+      tags:
+        - Testing and assistant
+      security:
+        - bearer: []
+      x-permission: playground.use
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/evals:
+    get:
+      operationId: get_admin_tenants_by_id_evals
+      summary: Read the eval suite of the client
+      tags:
+        - Testing and assistant
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    put:
+      operationId: put_admin_tenants_by_id_evals
+      summary: Save the eval suite
+      tags:
+        - Testing and assistant
+      security:
+        - bearer: []
+      x-permission: agents.edit
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/evals/generate:
+    post:
+      operationId: post_admin_tenants_by_id_evals_generate
+      summary: Generate a starting eval suite
+      tags:
+        - Testing and assistant
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/evals/run:
+    post:
+      operationId: post_admin_tenants_by_id_evals_run
+      summary: Run the eval suite against the draft
+      tags:
+        - Testing and assistant
+      security:
+        - bearer: []
+      x-permission: playground.use
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/global/policy:
+    get:
+      operationId: get_admin_global_policy
+      summary: Read the global policy
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    put:
+      operationId: put_admin_global_policy
+      summary: Set the global policy
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: policy.global.edit
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/global/license:
+    get:
+      operationId: get_admin_global_license
+      summary: "Edition summary: licence, limits and usage"
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      responses:
+        "200":
+          description: Edition summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Edition"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+    put:
+      operationId: put_admin_global_license
+      summary: Save a licence key (an empty key returns to Community)
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: policy.global.edit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                key:
+                  type: string
+                  maxLength: 4096
+                  description: Empty string removes the saved key
+      responses:
+        "200":
+          description: Edition summary after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Edition"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "422":
+          $ref: "#/components/responses/422"
+  /press/api/global/plugins:
+    get:
+      operationId: get_admin_global_plugins
+      summary: List plugins with their global settings (secrets masked)
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/global/plugins/{pid}:
+    put:
+      operationId: put_admin_global_plugins_by_pid
+      summary: Set the global settings of a plugin
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: plugins.global.edit
+      parameters:
+        - name: pid
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/global/rules:
+    get:
+      operationId: get_admin_global_rules
+      summary: Read the network rules
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    put:
+      operationId: put_admin_global_rules
+      summary: Set the network rules
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: policy.global.edit
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/global/users:
+    get:
+      operationId: get_admin_global_users
+      summary: List users
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: users.global.manage
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+    post:
+      operationId: post_admin_global_users
+      summary: Create or update a user and their global role
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: users.global.manage
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/global/users/{uid}/invite:
+    post:
+      operationId: post_admin_global_users_by_uid_invite
+      summary: Create a one-time invitation link for a user
+      tags:
+        - Global
+      security:
+        - bearer: []
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/global/users/{uid}/token:
+    post:
+      operationId: post_admin_global_users_by_uid_token
+      summary: Issue an API token for a user
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: users.global.manage
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/global/users/{uid}/password:
+    post:
+      operationId: post_admin_global_users_by_uid_password
+      summary: Set a user password
+      tags:
+        - Global
+      security:
+        - bearer: []
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/global/users/{uid}:
+    delete:
+      operationId: delete_admin_global_users_by_uid
+      summary: Delete a user
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: users.global.manage
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/global/audit:
+    get:
+      operationId: get_admin_global_audit
+      summary: Global audit log and the result of the hash-chain check
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: audit.read
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/global/usage:
+    get:
+      operationId: get_admin_global_usage
+      summary: Usage and cost across clients
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: runs.read
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/api/global/pricing:
+    put:
+      operationId: put_admin_global_pricing
+      summary: Set the pricing table used for cost reports
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: policy.global.edit
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+  /press/v1/auth/login:
+    post:
+      operationId: post_public_auth_login
+      summary: Sign in with e-mail and password; returns a session token
+      tags:
+        - Public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+            example:
+              email: admin@example.com
+              password: ...
+      responses:
+        "200":
+          description: A session token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResult"
+        "401":
+          $ref: "#/components/responses/401"
+        "429":
+          $ref: "#/components/responses/429"
+  /press/v1/auth/invite:
+    post:
+      operationId: post_public_auth_invite
+      summary: Check an invitation token
+      tags:
+        - Public
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "429":
+          $ref: "#/components/responses/429"
+  /press/v1/auth/invite/accept:
+    post:
+      operationId: post_public_auth_invite_accept
+      summary: "Accept an invitation: choose a password and start a session"
+      tags:
+        - Public
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: See the handler in packages/core/src/http.js for the fields.
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "429":
+          $ref: "#/components/responses/429"
+  /press/v1/site/{slug}:
+    get:
+      operationId: get_public_site_by_slug
+      summary: "Public look of a client: name, language, theme, agents, skills"
+      tags:
+        - Public
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: visitor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Public look of a published client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+        "404":
+          $ref: "#/components/responses/404"
+        "429":
+          $ref: "#/components/responses/429"
+  /press/v1/meta:
+    get:
+      operationId: get_public_meta
+      summary: Product name and language, before anyone signs in
+      tags:
+        - Public
+      security: []
+      responses:
+        "200":
+          description: Product identity
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  product:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                  language:
+                    type: string
+  /press/v1/i18n/{locale}:
+    get:
+      operationId: get_public_i18n_by_locale
+      summary: Texts of one language, cached by ETag
+      tags:
+        - Public
+      security: []
+      parameters:
+        - name: locale
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON answer; the shape is defined by the handler in packages/core/src/http.js
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "429":
+          $ref: "#/components/responses/429"
+  /press/v1/history:
+    get:
+      operationId: get_public_history
+      summary: Messages of a visitor conversation
+      tags:
+        - Public
+      security: []
+      parameters:
+        - name: site
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: visitor
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{16,64}$
+      responses:
+        "200":
+          description: >-
+            Last 60 messages of the visitor conversation. A visitor with none gets `{status: "bot", messages:
+            []}`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/History"
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "429":
+          $ref: "#/components/responses/429"
+  /press/v1/chat:
+    post:
+      operationId: post_public_chat
+      summary: Send a visitor message; the answer is an SSE stream
+      tags:
+        - Public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - site
+                - visitor
+                - text
+              properties:
+                site:
+                  type: string
+                  description: Client slug or public key (pk_...)
+                visitor:
+                  type: string
+                  pattern: ^[A-Za-z0-9_-]{16,64}$
+                  description: Stable id the page keeps for one visitor
+                text:
+                  type: string
+                  maxLength: 4000
+                skill:
+                  type: string
+                  description: Optional skill name from /site/{slug}
+            example:
+              site: starter
+              visitor: visitor-0123456789ab
+              text: Hello
+      responses:
+        "200":
+          description: >-
+            Server-sent events: `agent`, `tool`, `delta`, `transfer`, `failover`, `handoff-active` and a final
+            `done` (see docs/stability.md; ignore types you do not know). `done` carries runId, status, reply,
+            agent, route and usage.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "429":
+          $ref: "#/components/responses/429"
+        "503":
+          $ref: "#/components/responses/503"
+  /press/health:
+    get:
+      operationId: get_health
+      summary: Liveness and readiness for a load balancer
+      tags:
+        - Server
+      security: []
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  ok:
+                    type: boolean
+                  ready:
+                    type: boolean
+                    description: The boot chain finished without an error.
+                  bootFailed:
+                    type: boolean
+                    description: The boot chain threw; the error is in the log.
+                  db:
+                    type: boolean
+                  store:
+                    type: string
+                  knowledge:
+                    type: string
+                  killSwitch:
+                    type: boolean
+                  llmMode:
+                    type: string
+        "503":
+          description: "Database unreachable (same body, `db: false`)"
+  /press/cron/tick:
+    get:
+      operationId: get_cron_tick
+      summary: Run the scheduled jobs once (Vercel Cron). Exists only when CRON_SECRET or PRESS_CRON_SECRET is set
+      tags:
+        - Server
+      security:
+        - cronSecret: []
+      responses:
+        "200":
+          description: "`{ ok, jobs }`"
+        "404":
+          description: No secret configured, or wrong secret
+        "503":
+          description: Database unavailable
+  /press/oauth/callback:
+    get:
+      operationId: get_oauth_callback
+      summary: Where a provider sends the person back after approving a plugin connection; redirects to Studio
+      tags:
+        - Server
+      security: []
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to Studio
+  /press/channels/whatsapp/{slug}:
+    get:
+      operationId: get_whatsapp_verify
+      summary: WhatsApp webhook verification (hub.verify_token)
+      tags:
+        - Channels
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Verified
+        "403":
+          description: Token mismatch
+        "404":
+          description: Client not published or channel off
+    post:
+      operationId: post_whatsapp_webhook
+      summary: "WhatsApp webhook: incoming messages (signature checked)"
+      tags:
+        - Channels
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Accepted
+        "404":
+          description: Client not published or channel off
+  /press/channels/resend:
+    post:
+      operationId: post_resend_webhook
+      summary: Resend webhook of the meetings plugin
+      tags:
+        - Channels
+      security: []
+      responses:
+        "200":
+          description: Accepted
+  /press/agendar/{slug}:
+    get:
+      operationId: get_booking_page
+      summary: Public booking page of the meetings plugin (HTML)
+      tags:
+        - Channels
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: HTML page
+  /press/demo-api/orders/{id}:
+    get:
+      operationId: get_demo_order
+      summary: Fake business API; mounted only when PRESS_DEMO=1
+      tags:
+        - Server
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: A fake order
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: >-
+        A session token from POST /press/v1/auth/login, an API token issued for a user, or the first admin
+        token in data/admin-token.txt. Sent as `Authorization: Bearer <token>`.
+    cronSecret:
+      type: http
+      scheme: bearer
+      description: The value of CRON_SECRET or PRESS_CRON_SECRET.
+  parameters:
+    TenantId:
+      name: id
+      in: path
+      required: true
+      description: Client id or slug
+      schema:
+        type: string
+  responses:
+    "400":
+      description: Invalid input (bad JSON, missing field, bad id). Body `{ error }`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "401":
+      description: Token missing, invalid or expired, or wrong credentials. Body `{ error }`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "402":
+      description: The edition does not allow this (project or agent limit). Body `{ error }`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "403":
+      description: The caller lacks the permission named in `x-permission`. Body `{ error }`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "404":
+      description: Route, client, version or other resource not found. Body `{ error }`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "409":
+      description: >-
+        Conflict: the draft changed since `baseRevision`, nothing to release, a part is in review. Body `{
+        error }`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "422":
+      description: >-
+        The request is well formed but not acceptable (invalid spec, invalid rollout, bad licence key, missing
+        review text). Body `{ error }`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "429":
+      description: Rate limit. Carries a `retry-after` header (seconds). Body `{ error }`.
+      headers:
+        retry-after:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    "503":
+      description: "Too many turns in flight (`retry-after: 5`), or the database is down. Body `{ error }`."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+        ref:
+          type: string
+          description: "Present on an internal error (500): quote it to the operator, who finds it in the log"
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        globalRole:
+          type: string
+          nullable: true
+        memberships:
+          type: object
+          additionalProperties:
+            type: string
+          description: Client id to role
+    LoginResult:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+        expiresInDays:
+          type: integer
+    Me:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        authDisabled:
+          type: boolean
+        hasPassword:
+          type: boolean
+        globalRoleLabel:
+          type: string
+          nullable: true
+        globalPermissions:
+          type: array
+          items:
+            type: string
+    Spec:
+      type: object
+      additionalProperties: true
+      description: >-
+        The client spec (blueprint `spec`): name, language, persona, agents, theme, channels and more. See
+        docs/blueprints.md.
+      properties:
+        name:
+          type: string
+        language:
+          type: string
+        persona:
+          type: string
+        agents:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              slug:
+                type: string
+              name:
+                type: string
+              description:
+                type: string
+              instructions:
+                type: string
+              tools:
+                type: array
+                items:
+                  type: string
+        theme:
+          type: object
+          additionalProperties: true
+    TenantSummary:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum:
+            - active
+            - paused
+        publishedVersion:
+          type: integer
+        rollout:
+          type: object
+          additionalProperties: true
+        pendingReviews:
+          type: integer
+        agents:
+          type: integer
+        usage:
+          type: object
+          additionalProperties: true
+        budget:
+          type: number
+        role:
+          type: string
+          nullable: true
+        theme:
+          type: object
+    Tenant:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+        draft:
+          $ref: "#/components/schemas/Spec"
+        publishedVersion:
+          type: integer
+          description: 0 before the first release
+        hasUnpublished:
+          type: boolean
+        publicKey:
+          type: string
+        draftRevision:
+          type: string
+          description: Send back as `baseRevision` when saving the draft
+        release:
+          type: object
+          additionalProperties: true
+        policy:
+          type: object
+        effectivePolicy:
+          type: object
+          additionalProperties: true
+        plugins:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        permissions:
+          type: array
+          items:
+            type: string
+    ReleaseResult:
+      type: object
+      properties:
+        version:
+          type: integer
+        status:
+          type: string
+          enum:
+            - approved
+            - pending
+        rollout:
+          type: object
+          additionalProperties: true
+    Edition:
+      type: object
+      properties:
+        edition:
+          type: string
+        label:
+          type: string
+        licensee:
+          type: string
+          nullable: true
+        expires:
+          type: string
+          nullable: true
+        grace:
+          type: boolean
+        problem:
+          type: string
+          nullable: true
+        features:
+          type: array
+          items:
+            type: string
+        limits:
+          type: object
+          properties:
+            projects:
+              type: integer
+            agents:
+              type: integer
+        usage:
+          type: object
+          properties:
+            projects:
+              type: integer
+            agents:
+              type: integer
+    Site:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        language:
+          type: string
+        theme:
+          type: object
+        agents:
+          type: array
+          items:
+            type: object
+            properties:
+              slug:
+                type: string
+              name:
+                type: string
+              avatar:
+                type: string
+                nullable: true
+              color:
+                type: string
+                nullable: true
+        skills:
+          type: array
+          items:
+            type: object
+        status:
+          type: string
+    History:
+      type: object
+      properties:
+        status:
+          type: string
+          description: Conversation status; `bot` when the visitor has none yet
+        messages:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              role:
+                type: string
+              text:
+                type: string
+              agent_slug:
+                type: string
+                nullable: true
+              created_at:
+                type: string

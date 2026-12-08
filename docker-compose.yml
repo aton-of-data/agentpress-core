@@ -33,6 +33,9 @@ services:
         required: false
     environment:
       DATABASE_URL: postgresql://press:press@postgres:5432/press
+      # .env.example sets 127.0.0.1, which inside a container is unreachable from the host.
+      # Empty means the image binds the container's own address.
+      PRESS_HOST: ""
     ports:
       - "8787:8787"
     volumes:

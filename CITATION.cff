@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata in this file."
+title: "AgentPress Core"
+type: software
+abstract: "A Node ES-module framework for multi-tenant AI agent panels: a platform core, plugins, an admin Studio, a public chat and client blueprints."
+version: 1.0.0
+license: Apache-2.0
+repository-code: "https://github.com/aton-of-data/agentpress-core"
+url: "https://github.com/aton-of-data/agentpress-core#readme"
+authors:
+  - name: "The AgentPress Authors"
+keywords:
+  - ai-agents
+  - multi-tenant
+  - plugins
+  - nodejs

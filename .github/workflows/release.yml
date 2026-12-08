@@ -2,6 +2,7 @@ name: release
 # Push a tag `vX.Y.Z` that matches package.json and cli/package.json and has a section in CHANGELOG.md.
 # The tests run first. The npm publish waits for approval in the protected `npm` environment.
 # The `docker` job pushes ghcr.io/<owner>/<repo>:X.Y.Z, and `latest` for a version without a prerelease suffix.
+# The release carries SHA256SUMS of the npm tarball and an SPDX SBOM of the repository and of the image.
 on:
   push:
     tags: ['v*']
@@ -66,13 +67,31 @@ jobs:
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
-      - name: Publish
+      - name: Pack
         # The root package is private. The published package is the CLI in cli/, whose prepack
-        # stages the template from this checkout.
+        # stages the template from this checkout. The tarball that is checksummed is the one published.
         working-directory: cli
-        run: npm publish --provenance --access public
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          npm pack --pack-destination "$GITHUB_WORKSPACE/dist"
+          cd "$GITHUB_WORKSPACE/dist"
+          sha256sum -- *.tgz > SHA256SUMS
+          cat SHA256SUMS
+      - name: Publish
+        working-directory: dist
+        # A pre-release (a `-` in the version) goes to the `next` dist-tag, never `latest`.
+        run: |
+          tag=latest
+          case "${TAG#v}" in *-*) tag=next ;; esac
+          npm publish ./*.tgz --provenance --access public --tag "$tag"
         env:
+          TAG: ${{ github.ref_name }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-tarball
+          path: dist/
+          if-no-files-found: error
 
   docker:
     needs: test
@@ -105,9 +124,32 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+      - name: SBOM of the image
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+          format: spdx-json
+          output-file: sbom-image.spdx.json
+          artifact-name: sbom-image
+          upload-release-assets: false
+
+  sbom:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: SBOM of the repository
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: sbom-repo.spdx.json
+          artifact-name: sbom-repo
+          upload-release-assets: false
 
   github-release:
-    needs: publish
+    needs: [publish, docker, sbom]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -124,6 +166,11 @@ jobs:
           fi
           VERSION="$version" awk 'BEGIN { v = ENVIRON["VERSION"] } index($0, "## [" v "]") == 1 { f = 1; next } /^## \[/ || /^\[[^]]+\]: / { f = 0 } f' CHANGELOG.md > notes.md
           test -s notes.md || { echo "No release notes for $version" >&2; exit 1; }
+      - name: Release assets
+        uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -131,4 +178,5 @@ jobs:
         run: |
           flags=""
           case "$TAG" in *-*) flags="--prerelease" ;; esac
-          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md $flags
+          ls -l assets
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md $flags assets/*

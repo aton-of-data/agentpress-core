@@ -1,5 +1,10 @@
 # AgentPress Core
 
+[![ci](https://github.com/aton-of-data/agentpress-core/actions/workflows/ci.yml/badge.svg)](https://github.com/aton-of-data/agentpress-core/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/agentpress-core)](https://www.npmjs.com/package/agentpress-core)
+[![licence](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/aton-of-data/agentpress-core/badge)](https://securityscorecards.dev/viewer/?uri=github.com/aton-of-data/agentpress-core)
+
 An open-source framework for building **agentic panels**: web apps where a team runs AI agents for
 many clients, from one installation, with an admin screen that non-developers use every day.
 
@@ -23,6 +28,24 @@ quote the knowledge base, which is enough to try everything else.
 
 It is a framework, not a hosted service and not a finished product. You build your product on it.
 
+```mermaid
+flowchart LR
+  visitor[Visitor] -->|/c/&lt;slug&gt;, widget| web[apps/web chat]
+  operator[Operator] --> studio[apps/studio Studio]
+  channel[WhatsApp, e-mail] --> plugins
+  web --> core
+  studio --> core
+  subgraph core[packages/core]
+    http[http.js] --> runtime[runtime.js turns]
+    runtime --> guard[guard.js policy and egress]
+  end
+  core <--> plugins[plugins/*]
+  runtime --> providers[Model providers]
+  core --> pg[(Postgres + pgvector)]
+```
+
+Full documentation, with tutorials, reference and diagrams: **[docs/README.md](docs/README.md)**.
+
 ## Quick start
 
 You need Node 22.19 or later (or 24), pnpm, and Docker for the local Postgres.
@@ -38,8 +61,19 @@ from `docker-compose.yml`, starts the platform and prints the Studio URL and the
 Open `http://127.0.0.1:8787/press/studio/`. Add a provider key to `.env` (for example
 `DEEPSEEK_API_KEY`) to use a real model, and restart.
 
-The `new` command and the project commands (`agentpress plugin`, `blueprint`, `eval`, `check`,
-`doctor`, `dev`, `start`, `info`) are in [docs/cli.md](docs/cli.md).
+Inside a project, the `agentpress` command manages it:
+
+| Command | What it does |
+|---|---|
+| `agentpress plugin <id>` / `plugin install <folder\|.tgz>` / `plugin list` | create, install (checks id, `requires`, permissions, sha256) and list plugins |
+| `agentpress blueprint …`, `agentpress eval …` | clients as files, behaviour tests |
+| `agentpress doctor`, `agentpress db status` | check the environment and the database schema |
+| `agentpress license status` | edition, caps and usage |
+| `agentpress upgrade --check` | compare the project's platform with the CLI |
+| `agentpress completion bash\|zsh` | shell completion |
+
+Every command and its limits: [docs/cli.md](docs/cli.md). Step by step from zero:
+[docs/tutorials/01-first-run.md](docs/tutorials/01-first-run.md).
 
 Working on this repository itself instead of a generated project:
 
@@ -178,7 +212,7 @@ which checks the host a plugin declared and refuses private addresses. Details:
 
 ## Status and limits
 
-Version **1.0.0**. The SDK, the plugin definition, blueprint format 1 and the public chat API are
+Version **1.1.0**. The SDK, the plugin definition, blueprint format 1 and the public chat API are
 stable and follow semver ([docs/stability.md](docs/stability.md)). Everything else is internal. Read
 these before you depend on it:
 
@@ -197,8 +231,10 @@ these before you depend on it:
 ## Contributing
 
 Bug reports, plugin ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md)
-first: it has the setup, the boundaries a test enforces, the commit convention and the pull request
-checklist. Other pages: [SUPPORT.md](SUPPORT.md), [SECURITY.md](SECURITY.md),
+first: it has the setup, the boundaries a test enforces, the commit convention, the DCO sign-off
+(`git commit -s`) and the pull request checklist. Larger changes start as an [RFC](rfcs/README.md);
+decisions already taken are in [docs/decisions/](docs/decisions/README.md). Plans:
+[ROADMAP.md](ROADMAP.md). Releases: [RELEASING.md](RELEASING.md). Other pages: [SUPPORT.md](SUPPORT.md), [SECURITY.md](SECURITY.md),
 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Licence

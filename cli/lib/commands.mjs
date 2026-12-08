@@ -8,6 +8,7 @@ import { PLATFORM, VERSION, loadCreate } from './platform.mjs'
 import { doctor, nodeBin, printDoctor } from './doctor.mjs'
 import { PROVIDERS, effectiveEnv, listBlueprints, listPlugins, providersSet, readProduct } from './project.mjs'
 import { toCliError } from './new.mjs'
+import { pluginInstall, pluginList } from './ops.mjs'
 import { CliError, out, say, usageError, warn } from './ui.mjs'
 
 const wrap = (fn, vars) => { try { return fn() } catch (e) { throw toCliError(e, vars) } }
@@ -25,7 +26,10 @@ async function validateBlueprint(root, file) {
 }
 
 export async function pluginCmd({ values, positionals, root }) {
-  if (!positionals[0]) throw usageError('Missing plugin id.', 'Usage: agentpress plugin <id> [--name "Display name"]')
+  // `install` and `list` are actions; any other word is the id of a new plugin.
+  if (positionals[0] === 'install') return pluginInstall({ values, positionals: positionals.slice(1), root })
+  if (positionals[0] === 'list') return positionals.length > 1 ? Promise.reject(usageError(`Too many arguments: ${positionals.slice(1).join(' ')}`)) : pluginList({ values, root })
+  if (!positionals[0]) throw usageError('Missing plugin id.', 'Usage: agentpress plugin <id> [--name "Display name"] | plugin install <folder|.tgz> [--force] | plugin list')
   if (positionals.length > 1) throw usageError(`Too many arguments: ${positionals.slice(1).join(' ')}`)
   const create = await loadCreate()
   const r = wrap(() => create.createPlugin({ id: positionals[0], name: values.name, root }), {})

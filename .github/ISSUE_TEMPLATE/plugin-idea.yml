@@ -1,7 +1,7 @@
 name: Plugin idea
 description: "A plugin that should exist: a tool, a channel, a connector or a scheduled agent."
 title: "plugin: "
-labels: [plugin]
+labels: [type/feature, area/plugins, needs-triage]
 body:
   - type: markdown
     attributes:

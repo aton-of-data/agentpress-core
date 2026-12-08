@@ -10,11 +10,14 @@ understand the layers below it.
 | share a client template | a blueprint in `blueprints/examples/` | [docs/extending/blueprint.md](docs/extending/blueprint.md) |
 | change routing, policy, storage, security | `packages/core/` | [docs/architecture.md](docs/architecture.md) |
 | let a coding agent help | [AGENTS.md](AGENTS.md), [prompts/](prompts/README.md) | |
+| propose a change to the contract, a boundary or the governance | an RFC in `rfcs/` | [rfcs/README.md](rfcs/README.md) |
 | start a product on the platform | nothing here: a new repository | [docs/product.md](docs/product.md) |
 
 By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems are not
 reported in public issues: see [SECURITY.md](SECURITY.md). How decisions are made:
-[GOVERNANCE.md](GOVERNANCE.md).
+[GOVERNANCE.md](GOVERNANCE.md). Why the project is built the way it is:
+[docs/decisions/](docs/decisions/README.md). Issues are labelled as `.github/labels.yml` lists;
+a new issue starts as `needs-triage`.
 
 ## Setup
 

@@ -7,6 +7,8 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-07
+
 ### Added
 
 - **Editions and licence keys** ([docs/editions.md](docs/editions.md)). Without a key an
@@ -21,6 +23,24 @@ All notable changes to AgentPress Core are documented here. The format follows
   Node until the DeepSeek Harness runs on Bun ([docs/bun.md](docs/bun.md)).
 - [docs/open-source.md](docs/open-source.md): licences, trademark, funding model and the list of
   what is left before a public launch.
+- **Versioned database migrations** (`packages/core/src/migrations.js`): each runs once, in order,
+  under an advisory lock, recorded in `press_schema_migrations`. A database newer than the code
+  refuses to start (no silent downgrade). Existing databases record the baseline on their next start.
+- **Studio "Licença e edição"**: edition, usage against caps, install or remove a key; a 402 points
+  to it, and the client list warns when the project cap is reached.
+- **CLI**: `plugin install <folder|.tgz>` (id, `requires`, permissions and sha256 checked, plugin code
+  never run), `plugin list`, `license status|verify`, `db status`, `upgrade --check`,
+  `completion bash|zsh`, and `help <command>` for every command.
+- **Documentation**: a hub ([docs/README.md](docs/README.md)) organised as tutorials, how-to,
+  reference and explanation; four verified tutorials; ten Mermaid diagrams in
+  [docs/architecture.md](docs/architecture.md); the configuration reference and an OpenAPI 3.1
+  description of every route, both checked against the code by `test/openapi.test.mjs`.
+- **Project process**: architecture decision records ([docs/decisions/](docs/decisions/README.md)),
+  RFCs ([rfcs/](rfcs/README.md)), [RELEASING.md](RELEASING.md), [ROADMAP.md](ROADMAP.md),
+  [MAINTAINERS.md](MAINTAINERS.md), [TRADEMARK.md](TRADEMARK.md) (draft), `CITATION.cff`, labels as
+  code, OpenSSF Scorecard, DCO sign-off on pull requests.
+- **Release**: the npm package is published from `cli/` (pre-releases under `next`), the Docker image
+  goes to GHCR for amd64 and arm64, and the GitHub release carries `SHA256SUMS` and SPDX SBOMs.
 
 - **Retrieval evals with chunk-drift detection**, on [`retrieval-eval`](https://www.npmjs.com/package/retrieval-eval).
   Every knowledge chunk has a content-addressed id (`c1:…`) derived from its document, revision,
@@ -54,6 +74,16 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ### Fixed
 
+- The first admin's token file was not written when its folder did not exist yet; the folder is now
+  created.
+- `/press/health` reported `ready: true` after a failed boot. It now reports `ready: false` and
+  `bootFailed: true`.
+- The Docker image ignores a loopback `PRESS_HOST` (as in `.env.example`), which made the container
+  unreachable from the host while it reported healthy.
+- `pnpm dev` no longer points to a token file that was not written.
+- `node scripts/check-commits.mjs origin/main HEAD` accepts refs, as documented, not only SHAs.
+- The release workflow published the private root package instead of `cli/`.
+- Docs no longer describe `evals/scouts.mjs` and `evals/scouts.evals.yaml`, which never shipped.
 - Exporting a client whose only collection is not `geral` dropped the collection from its
   documents, so importing the export again duplicated them in `geral`.
 
@@ -113,5 +143,6 @@ First release: an open-source framework for building agentic panels, with a docu
 - A suspended instance does not show or publish again a release that already went out.
 - A contact who asks not to be contacted is removed from every list, not only from one card.
 
-[Unreleased]: https://github.com/aton-of-data/agentpress-core/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/aton-of-data/agentpress-core/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/aton-of-data/agentpress-core/releases/tag/v1.0.0

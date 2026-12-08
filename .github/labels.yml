@@ -1,0 +1,25 @@
+# Labels as code. .github/workflows/labels.yml syncs this file to the repository.
+# Names with a slash group a family: type/, area/, status/.
+- { name: type/bug, color: d73a4a, description: Something does not work as the docs say }
+- { name: type/feature, color: 0e8a16, description: A new capability or an improvement }
+- { name: type/docs, color: 0075ca, description: Documentation only }
+- { name: type/question, color: d876e3, description: A question about how to do something }
+- { name: type/chore, color: cfd3d7, description: Tooling, CI, dependencies, refactors }
+- { name: area/core, color: 5319e7, description: packages/core, isolation, policy, storage }
+- { name: area/plugins, color: 5319e7, description: plugins/ and the plugin SDK }
+- { name: area/studio, color: 5319e7, description: The admin app, apps/studio }
+- { name: area/chat, color: 5319e7, description: The public chat, apps/web, and /press/v1 }
+- { name: area/cli, color: 5319e7, description: The agentpress command line }
+- { name: area/docs, color: 5319e7, description: docs/ and the guides }
+- { name: area/blueprints, color: 5319e7, description: Blueprints and evals }
+- { name: area/ci, color: 5319e7, description: Workflows and release }
+- { name: needs-triage, color: fbca04, description: A maintainer has not looked at this yet }
+- { name: needs-info, color: fef2c0, description: Waiting for more details from the reporter }
+- { name: good first issue, color: 7057ff, description: Small, clear and a good start }
+- { name: help wanted, color: 008672, description: A maintainer would welcome a pull request }
+- { name: security, color: b60205, description: Security hardening. Vulnerabilities go through SECURITY.md, not issues }
+- { name: breaking, color: b60205, description: Changes the stable contract and needs a MAJOR version }
+- { name: rfc, color: 1d76db, description: A proposal that follows rfcs/README.md }
+- { name: dependencies, color: 0366d6, description: A dependency update }
+- { name: duplicate, color: cfd3d7, description: Already reported }
+- { name: wontfix, color: ffffff, description: The maintainers decided not to do this }

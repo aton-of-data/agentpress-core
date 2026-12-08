@@ -1,7 +1,9 @@
 // Command table, help and dispatch. Exit codes: 0 ok, 1 refusal or failure, 2 usage mistake.
 import { parseArgs } from 'node:util'
 import { addCmd, blueprintCmd, checkCmd, devCmd, doctorCmd, evalCmd, infoCmd, pluginCmd, startCmd } from './commands.mjs'
+import { completionScript } from './completion.mjs'
 import { runNew } from './new.mjs'
+import { dbCmd, licenseCmd, upgradeCmd } from './ops.mjs'
 import { VERSION } from './platform.mjs'
 import { findProject } from './project.mjs'
 import { CliError, closest, errc, out, say, usageError } from './ui.mjs'
@@ -25,7 +27,11 @@ export const COMMANDS = {
     },
     examples: ['agentpress-core new my-app', 'agentpress-core new shop --name "Shop AI" --language en --provider anthropic --preset sales --yes', 'agentpress-core new bot --yes --no-install --no-git'],
   },
-  plugin: { summary: 'Add a new plugin from the template (plugins/<id>)', usage: 'plugin <id> [--name "Name"]', project: true, run: pluginCmd, options: { name: str('display name shown in Studio') }, examples: ['agentpress plugin loyalty --name "Loyalty points"'] },
+  plugin: {
+    summary: 'Create a plugin from the template, install one from a folder or .tgz, or list them', usage: 'plugin <id> [--name "Name"] | plugin install <folder | file.tgz> [--force] | plugin list [--json]', project: true, run: pluginCmd,
+    options: { name: str('create: display name shown in Studio'), force: bool('install: replace an existing plugin, or install one that needs another platform version'), json: bool('list: machine-readable output') },
+    examples: ['agentpress plugin loyalty --name "Loyalty points"', 'agentpress plugin install ../acme-plugins/order_status', 'agentpress plugin install ./order_status-1.0.0.tgz --force', 'agentpress plugin list'],
+  },
   add: { summary: 'Copy a shipped plugin (and its dependencies and tests) into the project', usage: 'add <plugin...> | add --list', project: true, run: addCmd, options: { list: bool('list shipped plugins and presets') }, examples: ['agentpress add meetings', 'agentpress add --list'] },
   blueprint: {
     summary: 'Write a starter client (blueprint format 1)', usage: 'blueprint <slug> [--name "Name"] [--language pt-BR|en|es] [--example]', project: true, run: blueprintCmd,
@@ -38,18 +44,35 @@ export const COMMANDS = {
       k: str('retrieval: cutoff for every metric (default 5)'), gate: { type: 'string', multiple: true, description: 'retrieval: gate such as recall@5:0.8 (repeat)' }, fix: bool('retrieval check: re-anchor moved labels in the file'), 'drift-only': bool('retrieval check: labels against the corpus, no scoring'), 'max-drift': str('retrieval check: share of drifted labels tolerated (default 0)'), sources: str('retrieval: collections or plugin:<id>, comma separated'), baseline: str('retrieval check: earlier report for delta gates'), 'save-baseline': str('retrieval check: write this report here'), token: str('retrieval: admin token (default PRESS_ADMIN_TOKEN or data/admin-token.txt)') },
     examples: ['agentpress eval generate --out evals/acme.evals.yaml', 'agentpress eval run evals/acme.evals.yaml --judge', 'agentpress eval retrieval label queries.txt --site acme > evals/acme.judgments.jsonl', 'agentpress eval retrieval check evals/acme.judgments.jsonl --gate recall@5:0.8 --fix'],
   },
-  check: { summary: 'Syntax of every source file, product.yaml and blueprints', usage: 'check', project: true, run: checkCmd, options: {} },
-  doctor: { summary: 'Check Node, pnpm, Docker, Postgres + pgvector, .env, ports and the platform rules', usage: 'doctor [--json]', project: false, run: doctorCmd, options: JSON_FLAG },
-  dev: { summary: 'Run the app locally (demo mode, starts Postgres with Docker if needed)', usage: 'dev [--offline] [--prod]', project: true, run: devCmd, options: { offline: bool('no model calls'), prod: bool('production mode') } },
-  start: { summary: 'Run the app in production mode', usage: 'start [--offline]', project: true, run: startCmd, options: { offline: bool('no model calls') } },
-  info: { summary: 'Show the project: identity, preset, plugins, blueprints, provider variables set', usage: 'info [--json]', project: true, run: infoCmd, options: JSON_FLAG },
+  check: { summary: 'Syntax of every source file, product.yaml and blueprints', usage: 'check', project: true, run: checkCmd, options: {}, examples: ['agentpress check'] },
+  license: {
+    summary: 'Show or verify the licence key (edition, caps, expiry); the key is never printed', usage: 'license status [--key <key>] [--json] | license verify <key> [--json]', project: true, run: licenseCmd,
+    options: { key: str('status: verify this key instead of PRESS_LICENSE_KEY'), ...JSON_FLAG },
+    examples: ['agentpress license status', 'agentpress license verify apl1.<payload>.<signature>'],
+  },
+  db: {
+    summary: 'Database status: schema version against this platform, tenants and agents (read-only)', usage: 'db status [--json]', project: true, run: dbCmd,
+    options: JSON_FLAG, examples: ['agentpress db status', 'DATABASE_URL=postgresql://press:press@localhost:5432/press agentpress db status --json'],
+  },
+  upgrade: {
+    summary: 'Compare the project platform version with this CLI and say how to upgrade (no network)', usage: 'upgrade --check [--json]', project: true, run: upgradeCmd,
+    options: { check: bool('compare and print what to do (the only mode)'), ...JSON_FLAG }, examples: ['agentpress upgrade --check'],
+  },
+  completion: {
+    summary: 'Print a shell completion script', usage: 'completion bash|zsh', project: false, run: ({ positionals }) => { if (positionals.length > 1) throw usageError(`Too many arguments: ${positionals.slice(1).join(' ')}`); process.stdout.write(completionScript(positionals[0], COMMANDS)); return 0 },
+    options: {}, examples: ['source <(agentpress completion bash)', 'agentpress completion zsh > ~/.zfunc/_agentpress'],
+  },
+  doctor: { summary: 'Check Node, pnpm, Docker, Postgres + pgvector, .env, ports and the platform rules', usage: 'doctor [--json]', project: false, run: doctorCmd, options: JSON_FLAG, examples: ['agentpress doctor', 'agentpress doctor --json'] },
+  dev: { summary: 'Run the app locally (demo mode, starts Postgres with Docker if needed)', usage: 'dev [--offline] [--prod]', project: true, run: devCmd, options: { offline: bool('no model calls'), prod: bool('production mode') }, examples: ['agentpress dev', 'agentpress dev --offline'] },
+  start: { summary: 'Run the app in production mode', usage: 'start [--offline]', project: true, run: startCmd, options: { offline: bool('no model calls') }, examples: ['agentpress start'] },
+  info: { summary: 'Show the project: identity, preset, plugins, blueprints, provider variables set', usage: 'info [--json]', project: true, run: infoCmd, options: JSON_FLAG, examples: ['agentpress info', 'agentpress info --json'] },
 }
 const NAMES = [...Object.keys(COMMANDS), 'help']
 
 const helpLine = (flag, o) => `  ${o.short ? `-${o.short}, ` : '    '}--${flag}${o.type === 'string' ? ' <v>' : ''}`.padEnd(28) + o.description
 export function helpFor(name) {
   const c = COMMANDS[name]
-  const lines = [`${out.bold(`agentpress ${c.usage}`)}`, '', c.summary + (c.project ? '' : ''), '']
+  const lines = [`${out.bold(`agentpress ${c.usage}`)}`, '', c.summary, '']
   const flags = Object.entries(c.options)
   if (flags.length) lines.push('Options:', ...flags.map(([f, o]) => helpLine(f, o)), '')
   if (c.examples) lines.push('Examples:', ...c.examples.map(e => `  ${e}`), '')
@@ -61,7 +84,7 @@ export function helpAll() {
     `${out.bold('agentpress')} ${out.dim(`v${VERSION}`)}: create and manage agentic admin panels (Studio, chat, plugins)`, '',
     'Usage:  npx agentpress-core new my-app     create a project',
     '        agentpress <command> [options]       inside a project', '',
-    'Commands:', ...Object.entries(COMMANDS).map(([n, c]) => `  ${n.padEnd(10)} ${c.summary}`), '  help       Show help: agentpress help [command]', '',
+    'Commands:', ...Object.entries(COMMANDS).map(([n, c]) => `  ${n.padEnd(11)} ${c.summary}`), '  help        Show help: agentpress help [command]', '',
     'Global:  -h, --help   -v, --version', 'Exit codes: 0 ok, 1 failure or refusal, 2 usage mistake. NO_COLOR is honoured.', 'Docs: docs/cli.md',
   ].join('\n')
 }

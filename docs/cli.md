@@ -75,6 +75,47 @@ platform source, an invalid slug, language, provider, preset, time zone or plugi
 `agentpress plugin <id> [--name "Name"]` copies `plugins/_template` to `plugins/<id>` with the id
 and the tool-name prefix filled in. The id is `[a-z][a-z0-9_]{1,39}`, must not already exist and
 must not be a word the core uses. Then edit it and run `agentpress check` (guide: [plugins.md](plugins.md)).
+`install` and `list` are actions, so a new plugin cannot be called by those words.
+
+### plugin install
+
+`agentpress plugin install <folder | file.tgz> [--force]` copies a plugin made elsewhere into
+`plugins/<id>`. It never runs the plugin's code. In order:
+
+1. The id comes from the literal `id:` in `index.js` (for a folder without one, from the folder name).
+   It must match `[a-z0-9_]{2,40}` and not start with `_`. The folder must have an `index.js`.
+2. A plugin that is already in the project is not overwritten; `--force` replaces it.
+3. `requires` is read from `index.js` and checked with the project's own `packages/core/src/semver.js`
+   against the project's platform version. A plugin that does not fit, or has a malformed range, is
+   refused with the reason; `--force` installs it anyway (the core skips it at boot).
+4. It prints the declared `permissions` (`network:<host>`, `storage`, ...) so you see what the plugin can
+   reach, and a `sha256`: for a folder, the hash of the sorted paths and file contents (`node_modules`
+   and `.git` left out); for a `.tgz`, the hash of the archive file. Compare it with the one the author
+   publishes.
+5. Symbolic links and special files are refused. An archive with an absolute path or `..` is refused
+   before anything is extracted. A `.tgz` is extracted in a temporary folder that is removed afterwards.
+
+```bash
+agentpress plugin install ../acme/order_status          # a folder
+npm pack @acme/press-order-status                        # npm's own download, then:
+agentpress plugin install ./acme-press-order-status-1.0.0.tgz
+```
+
+Limits:
+- Local sources only. There is no npm-registry install: run `npm pack <package>` and give the `.tgz`.
+- `.tgz` needs `tar` on the PATH (macOS and Linux have it; on Windows use WSL).
+- The archive may hold the plugin at its top or in one top folder (`package/`, as `npm pack` makes).
+- A plugin from the repository's `examples/plugins/` imports the SDK from one folder deeper; the install
+  rewrites that one import to the project's path and says so.
+- The check is a review aid, not a sandbox: read the code before you enable the plugin. Then run
+  `agentpress check` and `node --test test/architecture.test.mjs`, restart, and enable it per client in Studio.
+
+### plugin list
+
+`agentpress plugin list [--json]` shows each plugin of the project: id, version, `requires`, whether it
+is on by default (`defaultEnabled`) and its permissions; an incompatible one is marked. It reads
+`index.js` as text with a conservative regex and never imports it (importing would run its code), so it
+sees only plain literals. A value built by code shows as `?` (or is missing). Comment lines are ignored.
 
 ## add (project)
 
@@ -113,6 +154,53 @@ It refuses to overwrite. Format: [blueprints.md](blueprints.md).
 `node --check` on every source file (core, apps, scripts, evals, plugins), `config/product.yaml`,
 and every blueprint (format and spec), with the project's validators. Exit 1 on any failure.
 
+## license (project)
+
+- `agentpress license status [--key <key>] [--json]` reads the key from `--key`, else `PRESS_LICENSE_KEY`
+  in the environment or `.env`, and verifies it with the project's `packages/core/src/edition.js`
+  (`readLicense`, offline). It prints the edition, the project and agent caps (`unlimited` for none),
+  features, expiry (and whether it is in the grace period) and the problem when the key is not accepted.
+- `agentpress license verify <key> [--json]` does the same for a key you pass.
+
+The key is never printed. With no key the edition is Community (exit 0). A key that is not accepted
+exits 1 and the installation stays on Community. Editions: [editions.md](editions.md).
+
+```bash
+agentpress license status
+agentpress license verify apl1.<payload>.<signature>
+```
+
+## db (project)
+
+`agentpress db status [--json]` connects with `DATABASE_URL` (environment or `.env`) through the project's
+own `pg` and changes nothing. It prints the schema version recorded in `press_schema_migrations`, the
+latest version this platform knows (`latestVersion` in `packages/core/src/migrations.js`), and the number
+of tenants and of agents (counted in the tenants' drafts). Behind means the app applies the pending
+migrations on its next start; ahead (exit 1) means a newer platform migrated the database, so upgrade the
+platform and do not downgrade. A database with no tables yet reports version 0. When Postgres cannot be
+reached it exits 1 with the host, port and database name (never the password) and the likely fix. It needs
+`pnpm install` first, and does not run migrations: there is no `db migrate`.
+
+## upgrade (project)
+
+`agentpress upgrade --check [--json]` compares the platform version of the project
+(`packages/core/package.json`; it warns if `package.json` `agentpress.platform` disagrees) with the
+platform release this CLI carries, and prints what to do. It makes no network call and changes no file.
+Exit 0 when current or when the project is newer than the CLI; exit 1 when an upgrade is available, so a CI
+job can use it. The steps it prints are those of [product.md](product.md) ("Taking platform updates") and
+`prompts/upgrade-platform.md`. It cannot see releases newer than the installed CLI: use
+`npx agentpress-core@latest upgrade --check` to compare with the newest package.
+
+## completion
+
+`agentpress completion bash|zsh` prints a completion script for commands, actions and flags, generated from
+the command table. It works outside a project.
+
+```bash
+source <(agentpress completion bash)                 # bash: add it to ~/.bashrc
+agentpress completion zsh > ~/.zfunc/_agentpress     # zsh: ~/.zfunc must be in fpath, then compinit
+```
+
 ## doctor
 
 `agentpress doctor [--json]` checks, each with a fix when it fails: Node version (22.19+), pnpm
@@ -131,7 +219,8 @@ failure exits 1. It works outside a project too (it then reports the project as 
 
 ## help and version
 
-`agentpress help [command]`, `agentpress <command> --help`, `agentpress --version`. A mistyped
+`agentpress help [command]`, `agentpress <command> --help`, `agentpress --version`. Every command has a usage line,
+its options and examples. A mistyped
 command or flag exits 2 and suggests the closest one.
 
 ## How the package is built

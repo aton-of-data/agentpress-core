@@ -149,7 +149,8 @@ docker run -d --name agentpress --env-file .env -p 8787:8787 \
   container) and a provider key. `.dockerignore` keeps `.env*` out of the image: pass them at run time.
   `localhost` in `DATABASE_URL` is the container itself, not your machine.
 - The harness refuses to bind `0.0.0.0`. The start command binds the container's own IPv4
-  address. Set `PRESS_HOST` to bind another one. Publish the port with `-p`, and put a TLS proxy in front.
+  address. Set `PRESS_HOST` to bind another one; a loopback value (`127.0.0.1` from `.env.example`) is
+  ignored, because inside a container it cannot be reached from the host. Publish the port with `-p`, and put a TLS proxy in front.
 - `/app/data` holds the admin token file and the embeddings model cache. `/app/storages` holds the
   harness storage. Keep both on volumes, or a new container starts empty. Conversations are in Postgres.
 - The image health check calls `/press/health` and passes on `200` (see above).

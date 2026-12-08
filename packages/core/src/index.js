@@ -9,8 +9,8 @@
  * @module
  */
 
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import z from '@deepseek-ai/schemastery'
 import { hashToken } from './tokens.js'
@@ -202,7 +202,7 @@ export function apply(ctx, config) {
     let token = process.env.PRESS_ADMIN_TOKEN
     if (token) await store.addTokenHash(hashToken(token), uid, 'env')
     else token = await store.issueToken(uid, 'bootstrap')
-    try { writeFileSync(config.adminTokenFile, token + '\n', { mode: 0o600 }) } catch (e) { ctx.logger?.warn?.('press: could not write %s (%s)', config.adminTokenFile, e?.message ?? e) }
+    try { mkdirSync(dirname(resolve(config.adminTokenFile)), { recursive: true }); writeFileSync(config.adminTokenFile, token + '\n', { mode: 0o600 }) } catch (e) { ctx.logger?.warn?.('press: could not write %s (%s)', config.adminTokenFile, e?.message ?? e) }
     await store.audit('system', 'bootstrap.admin', { detail: { email: PRODUCT.adminEmail } })
     ctx.logger?.info?.('press: first admin created; token written to %s', config.adminTokenFile)
   }

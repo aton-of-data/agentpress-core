@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directories: ['/', '/packages/core']
+    directories: ['/', '/packages/core', '/cli']
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
     commit-message:
@@ -15,6 +15,13 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
         exclude-patterns: ['@deepseek-ai/*']
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

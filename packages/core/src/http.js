@@ -1922,7 +1922,7 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       let db = true
       try { await store.ready; await store.ping() } catch { db = false }
       const killed = runtime.killed()
-      send(res, db ? 200 : 503, { ok: db && !killed, ready: boot ? boot.ready : true, db, store: store.kind, cacheSync: store.syncStatus?.().connected ?? null, knowledge: knowledge.kind, killSwitch: killed, llmMode, liveSessions: runtime.live.size, turnsInFlight: turns.inFlight })
+      send(res, db ? 200 : 503, { ok: db && !killed, ready: boot ? boot.ready && !boot.error : true, bootFailed: boot ? !!boot.error : false, db, store: store.kind, cacheSync: store.syncStatus?.().connected ?? null, knowledge: knowledge.kind, killSwitch: killed, llmMode, liveSessions: runtime.live.size, turnsInFlight: turns.inFlight })
     },
   }))
   // The landing page at the root (the same files Vercel serves from its CDN).

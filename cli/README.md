@@ -14,7 +14,8 @@ pnpm dev                 # Studio at /press/studio/, chat at /c/<slug>
 are in a terminal, or takes flags (`--yes` never asks). It never asks for or prints an API key:
 it writes `.env` with the key variable's name left empty for you to fill.
 
-Inside a project: `plugin`, `add`, `blueprint`, `eval`, `check`, `doctor`, `dev`, `start`, `info`.
+Inside a project: `plugin` (new, `install` from a folder or .tgz, `list`), `add`, `blueprint`, `eval`, `check`,
+`license`, `db status`, `upgrade --check`, `doctor`, `dev`, `start`, `info`. `completion bash|zsh` prints a shell completion script.
 Run `agentpress help` or `agentpress help <command>`. Full reference: `docs/cli.md`.
 
 Requires Node 22.19+ and Postgres with pgvector (Docker is the easy way). Apache-2.0.

@@ -7,7 +7,7 @@ Do not open a public issue, pull request or discussion for a vulnerability.
 Use GitHub's **private vulnerability reporting**: open the repository's **Security** tab, choose
 **Report a vulnerability**, and fill in the form. Only the maintainers can read it.
 
-Include the steps to reproduce, the version (`1.0.0` or a commit), what an attacker gains, and, if
+Include the steps to reproduce, the version (for example `1.1.0`, or a commit), what an attacker gains, and, if
 you have one, a proposed fix. Please do not include real customer data or live credentials.
 
 This is a volunteer project. We read every report and will answer as soon as we can, but we do not
@@ -16,9 +16,16 @@ you in the advisory if you want it. Please give us time to release a fix before 
 
 ## Supported versions
 
+Security fixes are made for the latest minor version of the current major version. To get a fix,
+upgrade to that version. There is no promise to backport to older minors or to a previous major.
+What counts as a PATCH, MINOR or MAJOR change is in [docs/stability.md](docs/stability.md#versions),
+and how a release is made is in [RELEASING.md](RELEASING.md).
+
 | Version | Supported |
 |---|---|
-| 1.0.x | yes |
+| Latest 1.x minor | yes |
+| Older 1.x minors | no, upgrade |
+| Before 1.0 | no |
 
 ## In scope
 

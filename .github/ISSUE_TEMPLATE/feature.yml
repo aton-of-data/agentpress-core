@@ -1,7 +1,7 @@
 name: Feature request
 description: A change to the core, Studio, the SDK or the CLI.
 title: "feat: "
-labels: [enhancement]
+labels: [type/feature, needs-triage]
 body:
   - type: markdown
     attributes:

@@ -30,7 +30,27 @@ removed, and the version (`1.0.0` or the commit). Never paste an API key, a toke
 Do not open a public issue. Use GitHub's private vulnerability reporting, as
 [SECURITY.md](SECURITY.md) says.
 
-## What this project does not offer
+## What is free and what is paid
 
-This is a volunteer project. There is no support contract, no guaranteed answer time and no
-help desk. Maintainers answer when they can. If you need guaranteed help, pay someone who offers it.
+| | Community (no key) | Pro or Enterprise edition |
+|---|---|---|
+| Code | all of it, Apache-2.0 | the same code, with a licence key ([docs/editions.md](docs/editions.md)) |
+| Help | GitHub issues, answered by volunteers when they can | what the support agreement says |
+| Answer time | none promised | set in the support agreement |
+| Security fixes | latest minor of the current major ([SECURITY.md](SECURITY.md)) | set in the support agreement |
+
+A licence key lifts the project and agent caps and can unlock paid features. Whether a key comes
+with support is decided in the agreement for that key, not by this page. This page promises no
+price, no response time and no service level. To ask about a paid edition, open an issue titled
+"edition" with no private details, and a maintainer will tell you how to continue.
+
+## What this project does not offer without an agreement
+
+This is a volunteer project. Without a support agreement there is no support contract, no
+guaranteed answer time and no help desk. Maintainers answer when they can. If you need guaranteed
+help, get a support agreement or pay someone who offers it.
+
+## Issue labels
+
+Maintainers label issues as [.github/labels.yml](.github/labels.yml) lists. A new issue is
+`needs-triage` until a maintainer reads it. `needs-info` means we are waiting for you.
