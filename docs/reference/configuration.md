@@ -54,7 +54,7 @@ blueprint or in git.
 | `PRESS_LOCKOUT_FAILS` | `20` | Failed logins for one e-mail in 15 minutes before that account answers 429. | `packages/core/src/http.js` |
 | `PRESS_INVITE_HOURS` | `72` | Lifetime of an invitation link, clamped to 1 to 336 hours. | `packages/core/src/http.js` |
 | `PRESS_SECRET` | random per process | Signs the state of plugin connections (OAuth). Set the same value on every instance, or a connection started on one instance cannot finish on another. | `packages/core/src/connections.js` |
-| `PRESS_LICENSE_KEY` | none | Licence key for Pro or Enterprise. Wins over a key saved in Studio. Without a valid key the edition is Community (3 projects, 10 agents). See [../editions.md](../editions.md). | `packages/core/src/index.js` |
+| `PRESS_LICENSE_KEY` | none | Licence key for Enterprise. Wins over a key saved in Studio. Without a valid key the edition is Community (3 projects, 10 agents). See [../editions.md](../editions.md). | `packages/core/src/index.js` |
 
 ## Local-only switches
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readLicense, projectCapacityProblem, agentCapacityProblem, hasFeature, COMMUNITY, GRACE_DAYS } from '../packages/core/src/edition.js'
+import { readLicense, projectCapacityProblem, agentCapacityProblem, hasFeature, COMMUNITY, EDITIONS, GRACE_DAYS } from '../packages/core/src/edition.js'
 import { generateKeys, signLicense } from '../scripts/license.mjs'
 import { startApp } from './helpers.mjs'
 
@@ -28,25 +28,25 @@ test('a signed key lifts the caps and adds features', () => {
 })
 
 test('a tampered, foreign or unverifiable key falls back to Community', () => {
-  const key = signLicense({ edition: 'pro', projects: 50, agents: 50 }, privateKey)
+  const key = signLicense({ edition: 'enterprise', projects: 50, agents: 50 }, privateKey)
   const [p, body, sig] = key.split('.')
   const forged = Buffer.from(Buffer.from(body, 'base64url').toString().replace('50', '99')).toString('base64url')
   assert.equal(readLicense(`${p}.${forged}.${sig}`, { publicKey }).edition, 'community')
   assert.match(readLicense(`${p}.${forged}.${sig}`, { publicKey }).problem, /assinatura/)
   const other = generateKeys()
-  assert.equal(readLicense(signLicense({ edition: 'pro' }, other.privateKey), { publicKey }).edition, 'community')
+  assert.equal(readLicense(signLicense({ edition: 'enterprise' }, other.privateKey), { publicKey }).edition, 'community')
   assert.match(readLicense(key, { publicKey: null }).problem, /chave pública/)
   assert.match(readLicense('not-a-key', { publicKey }).problem, /formato/)
   assert.match(readLicense(signLicense({ edition: 'platinum' }, privateKey), { publicKey }).problem, /edição/)
-  assert.match(readLicense(signLicense({ edition: 'pro', projects: -1 }, privateKey), { publicKey }).problem, /limites/)
+  assert.match(readLicense(signLicense({ edition: 'enterprise', projects: -1 }, privateKey), { publicKey }).problem, /limites/)
 })
 
 test('an expired key works through the grace period, then stops', () => {
   const exp = new Date('2027-01-31T23:59:59Z')
-  const key = signLicense({ edition: 'pro', projects: 10, agents: 10, exp: exp.toISOString() }, privateKey)
+  const key = signLicense({ edition: 'enterprise', projects: 10, agents: 10, exp: exp.toISOString() }, privateKey)
   assert.equal(readLicense(key, { publicKey, now: exp.getTime() - DAY }).grace, false)
   const late = readLicense(key, { publicKey, now: exp.getTime() + DAY })
-  assert.equal(late.edition, 'pro')
+  assert.equal(late.edition, 'enterprise')
   assert.equal(late.grace, true)
   const gone = readLicense(key, { publicKey, now: exp.getTime() + (GRACE_DAYS + 1) * DAY })
   assert.equal(gone.edition, 'community')
@@ -96,7 +96,7 @@ test('HTTP: the edition caps new projects and agents with 402, and /meta reports
     assert.equal(lic.data.limits.projects, COMMUNITY.projects)
     assert.equal(lic.data.usage.projects, COMMUNITY.projects)
     // This build ships without a vendor public key, so a key is refused, not stored.
-    const put = await app.api('PUT', '/global/license', { body: { key: signLicense({ edition: 'pro' }, privateKey) } })
+    const put = await app.api('PUT', '/global/license', { body: { key: signLicense({ edition: 'enterprise' }, privateKey) } })
     assert.equal(put.status, 422)
   } finally {
     await app.close()
@@ -123,8 +123,15 @@ test('HTTP: a section branch cannot grow agents past the cap', async () => {
   }
 })
 
+test('there are two editions: Community and Enterprise', () => {
+  assert.deepEqual(Object.keys(EDITIONS), ['community', 'enterprise'])
+  const e = readLicense(signLicense({ edition: 'pro', projects: 10, agents: 10 }, privateKey), { publicKey })
+  assert.equal(e.edition, 'community')
+  assert.match(e.problem, /edição/)
+})
+
 test('a signed key with a non-string expiry is refused, not thrown', () => {
-  const e = readLicense(signLicense({ edition: 'pro', exp: 1 }, privateKey), { publicKey })
+  const e = readLicense(signLicense({ edition: 'enterprise', exp: 1 }, privateKey), { publicKey })
   assert.equal(e.edition, 'community')
   assert.match(e.problem, /validade/)
 })

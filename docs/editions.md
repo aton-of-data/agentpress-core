@@ -1,13 +1,30 @@
 # Editions and licence keys
 
-An installation runs as one edition. The edition decides how many projects (clients) and agents it
-may hold, and which paid features it unlocks.
+An installation runs as one of two editions. The edition decides how many projects (clients) and
+agents it may hold, and which paid features it unlocks.
 
 | Edition | Projects | Agents (all projects together) | Features |
 |---|---|---|---|
-| Community (no key) | 3 | 10 | everything in this repository |
-| Pro (key) | set in the key | set in the key | set in the key |
-| Enterprise (key) | set in the key | set in the key | `sso`, `custom_roles`, `audit_export` (reserved names), plus any in the key |
+| Community (free, no key) | 3 | 10 | everything in this repository |
+| Enterprise (key) | set in the key, usually no cap | set in the key, usually no cap | `sso`, `custom_roles`, `audit_export` (reserved names), plus any in the key |
+
+There is no edition between the two. A team that outgrows Community talks to the maintainers about
+Enterprise; the key's caps and the agreement are sized for that team. Why two and not three:
+[decisions/0008](decisions/0008-two-editions-community-and-enterprise.md).
+
+## What Enterprise includes
+
+| | Community | Enterprise |
+|---|---|---|
+| Code, plugins, Studio, chat, blueprints, evals | all | all, the same code |
+| Projects and agents | 3 and 10 | set in the key |
+| SSO (OIDC, then SAML), custom roles, audit export | no | yes, once built (`ee/`, [open-source.md](open-source.md)) |
+| Support | GitHub issues, best effort | a support agreement: answer time, a private channel |
+| Security fixes | latest minor of the current major | also older versions named in the agreement |
+| Help to set up and upgrade | docs | included or paid by the hour, as the agreement says |
+
+Items in the Enterprise column that are not code (support, answer times, older versions) exist only
+in the signed agreement for a key. This page sets no price and no service level.
 
 The Community caps are `COMMUNITY` in [packages/core/src/edition.js](../packages/core/src/edition.js).
 They are a product decision, not a technical limit: change them there.
@@ -31,7 +48,7 @@ feature names do not switch anything on yet.
 A key is `apl1.<payload>.<signature>`. The payload is JSON:
 
 ```json
-{ "v": 1, "edition": "pro", "sub": "Example Ltd", "projects": 25, "agents": 200,
+{ "v": 1, "edition": "enterprise", "sub": "Example Ltd", "projects": 25, "agents": 200,
   "features": [], "exp": "2027-12-31T23:59:59.000Z", "iat": "..." }
 ```
 
@@ -65,7 +82,7 @@ build refuses every key and runs as Community.
 
 ```bash
 node scripts/license.mjs sign --key ~/.agentpress/license-private.pem \
-  --edition pro --sub "Example Ltd" --projects 25 --agents 200 --exp 2027-12-31
+  --edition enterprise --sub "Example Ltd" --projects 25 --agents 200 --exp 2027-12-31
 ```
 
 Never commit the private key. Whoever holds it can issue keys for every installation.

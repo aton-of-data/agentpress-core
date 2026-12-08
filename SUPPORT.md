@@ -32,7 +32,7 @@ Do not open a public issue. Use GitHub's private vulnerability reporting, as
 
 ## What is free and what is paid
 
-| | Community (no key) | Pro or Enterprise edition |
+| | Community (free, no key) | Enterprise edition |
 |---|---|---|
 | Code | all of it, Apache-2.0 | the same code, with a licence key ([docs/editions.md](docs/editions.md)) |
 | Help | GitHub issues, answered by volunteers when they can | what the support agreement says |
@@ -41,8 +41,8 @@ Do not open a public issue. Use GitHub's private vulnerability reporting, as
 
 A licence key lifts the project and agent caps and can unlock paid features. Whether a key comes
 with support is decided in the agreement for that key, not by this page. This page promises no
-price, no response time and no service level. To ask about a paid edition, open an issue titled
-"edition" with no private details, and a maintainer will tell you how to continue.
+price, no response time and no service level. To ask about Enterprise, open an issue titled
+"enterprise" with no private details, and a maintainer will tell you how to continue.
 
 ## What this project does not offer without an agreement
 
