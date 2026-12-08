@@ -40,7 +40,8 @@ await db.end()
 
 const files = readdirSync(join(root, 'test')).filter(f => f.endsWith('.test.mjs')).map(f => join('test', f))
 // Bun maps node:test onto `bun test`; Node keeps its own runner.
-const r = spawnSync(process.execPath, [isBun ? 'test' : '--test', ...process.argv.slice(2), ...files], {
+// bun test stops a test after 5 s by default; the CLI tests generate whole projects.
+const r = spawnSync(process.execPath, [...(isBun ? ['test', '--timeout', '120000'] : ['--test']), ...process.argv.slice(2), ...files], {
   cwd: root, stdio: 'inherit',
   // The built-in embedding model is not downloaded by the suite (lexical unless a test injects an embedder).
   env: { EMBED_PROVIDER: 'off', ...process.env, TEST_DATABASE_URL: url, PRESS_TEST_DATABASE_URL: process.env.PRESS_TEST_DATABASE_URL || url },

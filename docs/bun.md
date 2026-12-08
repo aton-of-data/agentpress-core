@@ -59,6 +59,11 @@ runs `bun scripts/test.mjs`, then `bun node_modules/@deepseek-ai/dsh/lib/bin.js 
 --dump-config` as a boot smoke test. A red `bun` job is shown on the pull request but does not
 block a merge. The `test`, `audit`, `package` and `docker` jobs are not changed.
 
+First result on GitHub Actions (2026-12-08, Bun from `oven-sh/setup-bun`): 310 of 313 tests passed
+under `bun test`. Two CLI tests hit Bun's default 5 second test timeout; `scripts/test.mjs` now passes
+`--timeout 120000` to Bun. The third, `plugin install from a folder`, fails because the architecture
+test of the generated project exits 1 when run from the Bun job. The cause is not confirmed yet.
+
 ## Performance
 
 The time of a chat turn is model latency and Postgres. Bun does not change either. Any gain would
