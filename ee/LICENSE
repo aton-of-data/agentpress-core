@@ -5,7 +5,8 @@ The licensor is the holder or holders of the copyright in the Enterprise Code.
 
 This licence covers every file inside the ee/ folder of the AgentPress Core repository
 ("Enterprise Code"). It does not cover anything outside ee/. All of that stays under the Apache
-License 2.0 (see LICENSE and NOTICE at the root of the repository).
+License 2.0 (see LICENSE and NOTICE at the root of the repository). Third-party components
+remain subject to their own licence terms and notices.
 
 1. What you may do without a key
 
@@ -18,7 +19,10 @@ License 2.0 (see LICENSE and NOTICE at the root of the repository).
    key or a written agreement with the licensor. "Production" means any use that serves real users
    or real data of a business, whether or not you charge for it.
 
-   The key is issued for the licensee named in it, with the limits and the end date it carries.
+   The key is issued for the named licensee. The licensee may allow its personnel and contractors
+   to operate the Enterprise Code on its behalf within the scope, limits and validity period
+   of the key or agreement. If a signed agreement covers the same use, its terms govern that
+   use in case of conflict with this licence.
 
 3. What you may not do
 
@@ -45,9 +49,13 @@ License 2.0 (see LICENSE and NOTICE at the root of the repository).
 
    The Enterprise Code is provided "as is", without warranty of any kind. The licensor is not liable
    for damage arising from its use, to the extent the law allows. A support agreement may add
-   duties for the licensor; this licence adds none.
+   duties for the licensor. The exclusions and limits in this section apply only to the extent
+   permitted by applicable law. Any rights or remedies that applicable law makes mandatory
+   remain available.
 
 7. Ending
 
    This licence ends for you if you break it. When it ends, stop using the Enterprise Code in
-   production. Nothing here ends your rights to the Apache-2.0 code.
+   production. When a key or agreement expires, the production permission granted by it ends.
+   The development and evaluation permissions in section 1 remain available after expiry.
+   Nothing here ends your rights to the Apache-2.0 code.
