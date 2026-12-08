@@ -7,6 +7,50 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-08
+
+### Added
+
+- **Coding-agent kit in every product.** `agentpress-core new` now writes `AGENTS.md` and
+  `CLAUDE.md` (`@AGENTS.md`) and copies two Agent Skills, `agentpress-setup` (install, start, add
+  the AI key, repair) and `agentpress-integrate` (interview the owner, blueprint, documents,
+  plugins, evals, website), and a read-only `agentpress-checker` agent. Guide:
+  [docs/ai-assisted-setup.md](docs/ai-assisted-setup.md).
+- [prompts/install-locally.md](prompts/install-locally.md): a prompt a non-technical owner pastes
+  into a coding agent in an empty folder to install, run and set up AgentPress.
+- **Studio, screen by screen** ([docs/studio-guide.md](docs/studio-guide.md)): every Studio screen
+  with a picture and what you do there, in English, Portuguese and Spanish, the pictures taken in each
+  Studio language. `scripts/docs-screenshots.mjs` regenerates them from a local instance.
+- **Portuguese and Spanish documentation** for people who run AgentPress
+  ([docs/pt-BR/](docs/pt-BR/README.md), [docs/es/](docs/es/README.md)): the Studio guide, the first
+  tutorial (now with pictures in all three languages) and the AI-assisted setup.
+- CI runs the test suite on Node 26 too.
+
+### Changed
+
+- **Two editions: Community (free) and Enterprise.** The `pro` edition is gone; a key with
+  `"edition": "pro"` is refused and the installation runs as Community. No Pro key was ever
+  issued. [docs/editions.md](docs/editions.md) lists what Enterprise includes, and
+  [docs/open-source.md](docs/open-source.md) compares how other open-source frameworks earn money
+  ([ADR 0008](docs/decisions/0008-two-editions-community-and-enterprise.md)).
+- **Offline answers read like answers.** With no model key, the reply is the lines of the best passage
+  that share words with the question, as a list when there are several short ones, ending at a full
+  sentence, then a `Fonte:` line (`Source:`, `Fuente:`) with the document and the others it found. It
+  no longer opens with a fixed "What I found in" preface or cuts a word in half.
+- `knowledge_search` keeps one sentence or list item per line instead of joining a passage into one
+  line, so models see the document's structure (headings, lists, table rows).
+- The Docker image runs on Node 26 and installs the pnpm that `package.json` pins (Node 25 and later
+  ship without corepack).
+- Dependencies: `js-yaml` 5 (the core imports its namespace; no blueprint, config or suite uses YAML
+  merge keys or timestamps, whose meaning changed), and the GitHub Actions group update.
+
+### Fixed
+
+- `prompts/create-product.md` and `docs/product.md` now list the optional `timezone` key of
+  `config/product.yaml`.
+- The release job no longer fails downloading the Docker build record (it is no longer uploaded), which
+  left v1.1.0 without its GitHub release until it was created by hand.
+
 ## [1.1.0] - 2026-12-07
 
 ### Added
@@ -143,6 +187,7 @@ First release: an open-source framework for building agentic panels, with a docu
 - A suspended instance does not show or publish again a release that already went out.
 - A contact who asks not to be contacted is removed from every list, not only from one card.
 
-[Unreleased]: https://github.com/aton-of-data/agentpress-core/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/aton-of-data/agentpress-core/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/aton-of-data/agentpress-core/releases/tag/v1.0.0
