@@ -1,0 +1,58 @@
+AgentPress Enterprise Licence (DRAFT)
+
+DRAFT. Not legal advice. A lawyer must review this text before the first release that contains
+the ee/ folder. Until then, do not rely on it.
+
+Copyright (c) [LICENSOR NAME]. All rights reserved, except as this licence grants.
+
+This licence covers every file inside the ee/ folder of the AgentPress Core repository
+("Enterprise Code"). It does not cover anything outside ee/. All of that stays under the Apache
+License 2.0 (see LICENSE and NOTICE at the root of the repository).
+
+1. What you may do without a key
+
+   You may read the Enterprise Code, copy it to study it, modify it, and run it to test your own
+   changes in development, in tests, or for evaluation that is not production.
+
+2. What needs a licence
+
+   You may use the Enterprise Code in production only with a valid AgentPress Enterprise licence
+   key or a written agreement with the licensor. "Production" means any use that serves real users
+   or real data of a business, whether or not you charge for it.
+
+   The key is issued for the licensee named in it, with the limits and the end date it carries.
+
+3. What you may not do
+
+   a. Redistribute, sell, sublicense or publish the Enterprise Code, modified or not, apart from
+      the AgentPress product it came with.
+   b. Remove or change the licence key checks, the feature checks, or this licence, to use the
+      Enterprise Code in production without a key.
+   c. Remove or hide the licensor's notices.
+   d. Offer the Enterprise Code to others as a hosted or managed service without a written
+      agreement.
+
+4. Your changes
+
+   You keep the rights to changes you write. A change to the Enterprise Code is still subject to
+   this licence for the parts that come from it. A contribution you send to the project follows
+   CONTRIBUTING.md and the DCO.
+
+5. Trademark
+
+   This licence gives no right to the names or logos of the project. See TRADEMARK.md.
+
+6. No warranty
+
+   The Enterprise Code is provided "as is", without warranty of any kind. The licensor is not liable
+   for damage arising from its use, to the extent the law allows. A support agreement may add
+   duties for the licensor; this licence adds none.
+
+7. Ending
+
+   This licence ends for you if you break it. When it ends, stop using the Enterprise Code in
+   production. Nothing here ends your rights to the Apache-2.0 code.
+
+8. Law
+
+   [GOVERNING LAW AND FORUM]

@@ -29,6 +29,11 @@ test('production exclusion drops docs and agent files and keeps runtime input', 
   assert.equal(isExcludedFromProd('./plugins/knowledge/index.js'.slice(2)), false)
   assert.equal(isExcludedFromProd('node_modules/pg/lib/query.js'), false)
   assert.equal(isExcludedFromProd('config/providers.yaml'), false)
+  // ee/ (the Enterprise plugins) is code and ships; its Markdown still does not.
+  assert.equal(isExcludedFromProd('ee/sso_oidc/index.js'), false)
+  assert.equal(isExcludedFromProd('ee/sso_oidc/oidc.js'), false)
+  assert.equal(isExcludedFromProd('ee/LICENSE'), false)
+  assert.equal(isExcludedFromProd('ee/sso_oidc/README.md'), true)
 
   const dir = mkdtempSync(join(tmpdir(), 'press-exclude-'))
   try {

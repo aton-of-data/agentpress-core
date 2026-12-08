@@ -65,3 +65,4 @@ What else we considered and why we did not choose it.
 | [0006](0006-plugins-are-trusted-in-process-code.md) | Plugins are trusted code in the same process | Accepted |
 | [0007](0007-postgres-pgvector-only-store.md) | Postgres with pgvector as the only store | Accepted |
 | [0008](0008-two-editions-community-and-enterprise.md) | Two editions: Community and Enterprise | Accepted |
+| [0009](0009-enterprise-features-in-ee-and-core.md) | Enterprise features: plugins in `ee/`, or gated core code | Accepted |

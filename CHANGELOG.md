@@ -7,6 +7,31 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Enterprise edition features** ([docs/enterprise.md](docs/enterprise.md)), each switched on by a
+  licence key that lists it:
+  - **SSO with OpenID Connect** (`sso`): the `ee/sso_oidc` plugin signs people in to Studio with
+    the company account (Microsoft Entra ID, Google Workspace, Okta, Keycloak and other OIDC
+    providers). Only people an administrator already added can sign in.
+  - **Custom roles** (`custom_roles`): `GET`/`PUT /press/api/global/roles` and the Studio screen
+    "Papéis". Existing custom roles keep working after a key ends; only editing needs the key.
+  - **Audit export** (`audit_export`): `GET /press/api/global/audit/export` and
+    `GET /press/api/tenants/:id/audit/export`, CSV or JSONL, with a date range.
+- Plugin fields `feature` (a licence feature the plugin needs) and `signIn` (a Studio sign-in
+  method). The core owns the signed state, PKCE, nonce and the session (`signin.js`).
+- `ee/`: paid plugins under a draft source-available licence (`ee/LICENSE`), loaded like
+  `plugins/` and shipped in the Docker image, the Vercel build and generated products
+  ([ADR 0009](docs/decisions/0009-enterprise-features-in-ee-and-core.md)).
+- A Studio "Auditoria" tab per client, and a draft support agreement template
+  ([docs/enterprise/support-agreement-template.md](docs/enterprise/support-agreement-template.md)).
+
+### Security
+
+- Nobody can assign a role that grants a permission they do not hold. Before, a user with
+  `users.global.manage` could make anyone a platform administrator; only administrators held that
+  permission, but custom roles make it assignable.
+
 ## [1.2.0] - 2026-12-08
 
 ### Added

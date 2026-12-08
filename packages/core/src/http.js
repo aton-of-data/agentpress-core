@@ -12,7 +12,8 @@
 import { timingSafeEqual } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
-import { can, GLOBAL_ROLES, PERMISSIONS, TENANT_ROLES, validateLocalPolicy, validateGlobalPolicy, visibleTenantIds, DEFAULT_GLOBAL_POLICY, effectivePolicy, KNOWLEDGE_TOOL } from './policy.js'
+import { can, GLOBAL_ROLES, PERMISSIONS, TENANT_ROLES, setRoleSource, customRoles, customRolesProblems, findRole, validateLocalPolicy, validateGlobalPolicy, visibleTenantIds, DEFAULT_GLOBAL_POLICY, effectivePolicy, KNOWLEDGE_TOOL } from './policy.js'
+import { SIGNIN_CALLBACK_PATH, finishSignIn, signInMethods, startSignIn } from './signin.js'
 import { CALLBACK_PATH, connectionView, disconnect, finishConnection, oauthClient, readConnectionState, startConnection } from './connections.js'
 import { exportBlueprint, importBlueprint, rulesProblems, sectionsInReview, storedSpec, syncOpenBranches, validateSpec } from './blueprints.js'
 import { NETWORK_MODES } from './plugins.js'
@@ -33,7 +34,7 @@ import { cleanLead, REMOVED } from './leads.js'
 import { PLATFORM_VERSION, PRODUCT } from './product.js'
 import { ANALYTICS_STUB, discoverSite } from './site.js'
 import { acceptLocale, catalogFor, LOCALES, matchLocale, SOURCE, translateMessage } from './i18n.js'
-import { agentCapacityProblem, editionSummary, readLicense } from './edition.js'
+import { agentCapacityProblem, editionSummary, readLicense, hasFeature } from './edition.js'
 
 const { publicCatalog } = providers
 
@@ -530,6 +531,64 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
     if (!registry.isEnabled(t, def.id)) throw new HttpError(409, `ligue o plugin ${def.name} antes de conectar`)
     return { t, def }
   }
+  // Nobody hands out a role that can do more than they can: a custom role with
+  // users.*.manage must not mint a platform administrator or a client owner.
+  const canGrantRole = (user, scope, roleId, tenantId) => {
+    const r = findRole(scope, roleId)
+    if (!r) return false
+    const covered = PERMISSIONS.filter(p => r.grants.some(g => g === '*' || g === p || (g.endsWith('.*') && p.startsWith(g.slice(0, -1)))))
+    return covered.every(p => (scope === 'global' ? can(user, p) : can(user, p, tenantId)))
+  }
+  // A paid feature (docs/editions.md). 402 like the caps. No edition (tests, embedding) allows all.
+  const needFeature = feature => {
+    if (registry.edition && !hasFeature(registry.edition, feature)) {
+      throw new HttpError(402, `recurso da edição Enterprise (${feature}); instale uma chave em Configuração da rede → Licença e edição`)
+    }
+  }
+  // Custom roles live in the setting `custom_roles`; `can` reads them through this source.
+  setRoleSource(() => store.getSetting('custom_roles', []))
+  const rolesView = () => {
+    const pick = table => Object.entries(table).map(([id, v]) => ({ id, label: v.label, grants: v.grants }))
+    let editable = true
+    try { needFeature('custom_roles') } catch { editable = false }
+    return { builtin: { global: pick(GLOBAL_ROLES), tenant: pick(TENANT_ROLES) }, custom: customRoles(), permissions: PERMISSIONS, editable }
+  }
+  // Audit export (Enterprise `audit_export`): a download, oldest row first, at most AUDIT_EXPORT_MAX rows.
+  const AUDIT_EXPORT_MAX = 100_000
+  const csvCell = v => {
+    let s = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v)
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
+    return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s
+  }
+  const auditExport = async ({ user, query, res, tenantId, name, chain }) => {
+    needFeature('audit_export')
+    const format = query.get('format') || 'jsonl'
+    if (!['csv', 'jsonl'].includes(format)) throw new HttpError(400, 'format deve ser csv ou jsonl')
+    const bound = (key, end) => {
+      const raw = query.get(key)
+      if (!raw) return undefined
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+      const d = new Date(day ? `${raw}T${end ? '23:59:59.999' : '00:00:00.000'}Z` : raw)
+      if (!/^\d{4}-\d{2}-\d{2}/.test(raw) || Number.isNaN(d.getTime())) throw new HttpError(400, `${key} deve ser uma data ISO`)
+      return d.toISOString()
+    }
+    const from = bound('from', false)
+    const to = bound('to', true)
+    const rows = await store.exportAudit(tenantId, { from, to, limit: AUDIT_EXPORT_MAX })
+    const headers = {}
+    if (chain) { const broken = await store.verifyAudit(); headers['x-audit-chain'] = broken === null ? 'ok' : `broken:seq ${broken}` }
+    await audit(user, 'audit.export', tenantId, { format, rows: rows.length, ...(from ? { from } : {}), ...(to ? { to } : {}) })
+    const cols = ['seq', 'at', 'actor', 'tenant_id', 'action', 'detail', 'prev_hash', 'hash']
+    const body = format === 'csv'
+      ? [cols.join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\r\n') + '\r\n'
+      : rows.map(r => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : '')
+    send(res, 200, body, {
+      ...headers,
+      'content-type': format === 'csv' ? 'text/csv; charset=utf-8' : 'application/x-ndjson',
+      'content-disposition': `attachment; filename="audit-${name}-${new Date().toISOString().slice(0, 10)}.${format}"`,
+    })
+    return undefined
+  }
   const connectionCall = async fn => { try { return await fn() } catch (e) { throw e.status ? new HttpError(e.status, e.message) : e } }
 
   async function tenantView(t, user) {
@@ -600,7 +659,7 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
   }
 
   const api = router([
-    ['GET', '/me', async ({ user }) => ({ user, authDisabled, hasPassword: await store.hasPassword(user.id), globalRoleLabel: user.globalRole ? GLOBAL_ROLES[user.globalRole]?.label : null, globalPermissions: permsFor(user) })],
+    ['GET', '/me', async ({ user }) => ({ user, authDisabled, hasPassword: await store.hasPassword(user.id), globalRoleLabel: user.globalRole ? findRole('global', user.globalRole)?.label ?? null : null, globalPermissions: permsFor(user) })],
     // Sign out: this session's token stops working now.
     ['POST', '/auth/logout', async ({ user, token }) => {
       if (token) await store.revokeToken(token)
@@ -619,8 +678,8 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
     }],    ['GET', '/meta', () => ({
       product: { name: PRODUCT.name, home: PRODUCT.home }, language: PRODUCT.language, version: PLATFORM_VERSION,
       llmMode, permissions: PERMISSIONS,
-      globalRoles: Object.fromEntries(Object.entries(GLOBAL_ROLES).map(([k, v]) => [k, v.label])),
-      tenantRoles: Object.fromEntries(Object.entries(TENANT_ROLES).map(([k, v]) => [k, { label: v.label, grants: v.grants }])),
+      globalRoles: Object.fromEntries([...Object.entries(GLOBAL_ROLES).map(([k, v]) => [k, v.label]), ...customRoles().filter(r => r.scope === 'global').map(r => [r.id, r.label])]),
+      tenantRoles: Object.fromEntries([...Object.entries(TENANT_ROLES).map(([k, v]) => [k, { label: v.label, grants: v.grants }]), ...customRoles().filter(r => r.scope === 'tenant').map(r => [r.id, { label: r.label, grants: r.grants, custom: true }])]),
       models: effectivePolicy(store.getSetting('global_policy', {}), {}).allowedModels,
       pricing: runtime.pricing(),
       providers: catalog ? publicCatalog(catalog) : { tiers: {}, providers: [] },
@@ -1400,6 +1459,7 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       audit(user, 'plugin.disconnect', t.id, { plugin: def.id })
       return await tenantView(store.getTenant(t.id), user)
     }],
+    ['GET', '/tenants/:id/audit/export', async ({ user, params, query, res }) => { const t = tenantOr404(params.id); need(user, 'audit.read', t.id); return auditExport({ user, query, res, tenantId: t.id, name: t.slug }) }],
     ['GET', '/tenants/:id/audit', async ({ user, params }) => { const t = tenantOr404(params.id); need(user, 'audit.read', t.id); return await store.listAudit(t.id) }],
 
     // members (LOCAL users)
@@ -1409,7 +1469,8 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       need(user, 'users.tenant.manage', t.id)
       const email = String(body.email ?? '').trim().toLowerCase()
       if (!EMAIL.test(email)) throw new HttpError(400, 'e-mail inválido')
-      if (!TENANT_ROLES[body.role]) throw new HttpError(400, 'papel inválido')
+      if (!findRole('tenant', body.role)) throw new HttpError(400, 'papel inválido')
+      if (!canGrantRole(user, 'tenant', body.role, t.id)) throw new HttpError(403, 'você não pode dar um papel com permissões que você não tem')
       // Only an owner (or a global role) may create another owner.
       if (body.role === 'owner' && user.memberships[t.id] !== 'owner' && !user.globalRole) throw new HttpError(403, 'só o dono pode nomear outro dono')
       // A client manager adds a membership; they never rename, re-role or
@@ -1605,12 +1666,38 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       audit(user, 'rules.network.update', null, { count: rules.length })
       return { rules }
     }],
+    ['GET', '/global/roles', async ({ user }) => {
+      if (!can(user, 'users.global.manage') && !Object.keys(user.memberships ?? {}).some(tid => can(user, 'users.tenant.manage', tid))) throw new HttpError(403, 'sem permissão: users.global.manage')
+      return rolesView()
+    }],
+    ['PUT', '/global/roles', async ({ user, body }) => {
+      need(user, 'users.global.manage')
+      needFeature('custom_roles')
+      const problems = customRolesProblems(body?.custom)
+      if (problems.length) throw new HttpError(400, problems.join('; '))
+      const next = body.custom.map(r => ({ id: r.id, label: r.label.trim(), scope: r.scope, grants: [...new Set(r.grants)] }))
+      const kept = (scope, id) => next.some(r => r.id === id && r.scope === scope)
+      const isCustom = id => customRoles().some(r => r.id === id)
+      const orphans = new Set()
+      for (const u of await store.listUsers()) {
+        if (u.globalRole && isCustom(u.globalRole) && !kept('global', u.globalRole)) orphans.add(u.email)
+        for (const role of Object.values(u.memberships)) if (isCustom(role) && !kept('tenant', role)) orphans.add(u.email)
+      }
+      if (orphans.size) {
+        const emails = [...orphans]
+        throw new HttpError(409, `há usuários com papéis que seriam removidos ou mudariam de escopo: ${emails.slice(0, 10).join(', ')}${emails.length > 10 ? ` e mais ${emails.length - 10}` : ''}`)
+      }
+      await store.setSetting('custom_roles', next)
+      audit(user, 'roles.update', null, { count: next.length, ids: next.map(r => r.id) })
+      return rolesView()
+    }],
     ['GET', '/global/users', async ({ user }) => { need(user, 'users.global.manage'); return await store.listUsers() }],
     ['POST', '/global/users', async ({ user, body }) => {
       need(user, 'users.global.manage')
       const email = String(body.email ?? '').trim().toLowerCase()
       if (!EMAIL.test(email)) throw new HttpError(400, 'e-mail inválido')
-      if (body.globalRole && !GLOBAL_ROLES[body.globalRole]) throw new HttpError(400, 'papel global inválido')
+      if (body.globalRole && !findRole('global', body.globalRole)) throw new HttpError(400, 'papel global inválido')
+      if (body.globalRole && !canGrantRole(user, 'global', body.globalRole)) throw new HttpError(403, 'você não pode dar um papel com permissões que você não tem')
       const role = body.globalRole || null
       const existing = await store.getUserByEmail(email)
       if (existing?.globalRole === 'platform_admin' && role !== 'platform_admin' && await store.countGlobalRole('platform_admin') <= 1) {
@@ -1660,6 +1747,7 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       audit(user, 'user.delete', null, { userId: params.uid, email: target.email })
       return { ok: true }
     }],
+    ['GET', '/global/audit/export', async ({ user, query, res }) => { need(user, 'audit.read', '__any__'); return auditExport({ user, query, res, tenantId: null, name: 'global', chain: true }) }],
     ['GET', '/global/audit', async ({ user }) => { need(user, 'audit.read', '__any__'); return { brokenAt: await store.verifyAudit(), entries: await store.listAudit(null) } }],
     ['GET', '/global/usage', async ({ user }) => {
       need(user, 'runs.read', '__any__')
@@ -1702,6 +1790,26 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       const token = await store.issueToken(row.id, 'login', { ttlDays: SESSION_DAYS })
       const user = await store.getUser(row.id)
       audit(user, 'auth.login', null, { ip: ipHash(ip) })
+      return { token, user, expiresInDays: SESSION_DAYS }
+    }],
+    // Sign-in methods besides the password (SSO plugins, signin.js). Empty when none is licensed and set up.
+    ['GET', '/auth/sso', async () => ({ methods: signInMethods(registry) })],
+    ['POST', '/auth/sso/:pid/start', async ({ params, body, req }) => {
+      limit(loginByIp, clientIp(req, L.trustProxy), 'tentativas demais; aguarde um minuto')
+      return await connectionCall(() => startSignIn(registry, { pluginId: params.pid, browser: body.browser, publicUrl: String(publicUrl ?? '').replace(/\/+$/, '') }))
+    }],
+    // Only people an administrator already added can sign in: SSO proves who they are, not that they belong here.
+    ['POST', '/auth/sso/finish', async ({ body, req }) => {
+      const ip = clientIp(req, L.trustProxy)
+      limit(loginByIp, ip, 'tentativas demais; aguarde um minuto')
+      const who = await connectionCall(() => finishSignIn(registry, { code: body.code, state: body.state, browser: body.browser, publicUrl: String(publicUrl ?? '').replace(/\/+$/, '') }))
+      const user = await store.getUserByEmail(who.email)
+      if (!user) {
+        void store.audit('anonymous', 'auth.sso_refused', { detail: { email: who.email, plugin: who.pluginId, ip: ipHash(ip) } })
+        throw new HttpError(403, 'este e-mail não tem acesso ao Studio; peça a um administrador para adicionar você')
+      }
+      const token = await store.issueToken(user.id, 'login', { ttlDays: SESSION_DAYS })
+      audit(user, 'auth.login', null, { ip: ipHash(ip), method: 'sso', plugin: who.pluginId })
       return { token, user, expiresInDays: SESSION_DAYS }
     }],
     // Invitation link: who is it for? (POST, so the token never lands in access logs.)
@@ -1895,6 +2003,15 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       const q = new URL(req.url, 'http://x').searchParams
       const back = new URLSearchParams(q.get('code') && q.get('state') ? { code: q.get('code'), state: q.get('state') } : { error: String(q.get('error') ?? 'sem código').slice(0, 100) })
       res.writeHead(302, { location: `/press/studio/#/conectar?${back}`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' })
+      res.end()
+    },
+  }))
+  // Where an SSO provider sends the person back (signin.js). Studio finishes it from the fragment.
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact', path: SIGNIN_CALLBACK_PATH, handler: (req, res) => {
+      const q = new URL(req.url, 'http://x').searchParams
+      const back = new URLSearchParams(q.get('code') && q.get('state') ? { code: String(q.get('code')).slice(0, 4096), state: String(q.get('state')).slice(0, 2048) } : { error: String(q.get('error_description') ?? q.get('error') ?? 'sem código').slice(0, 200) })
+      res.writeHead(302, { location: `/press/studio/#/sso?${back}`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' })
       res.end()
     },
   }))

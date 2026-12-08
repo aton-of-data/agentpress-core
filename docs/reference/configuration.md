@@ -22,7 +22,7 @@ blueprint or in git.
 |---|---|---|---|
 | `PRESS_HOST` | `127.0.0.1` | Address the web server binds. Use `0.0.0.0` only inside a container. `PRESS_AUTH_DISABLED` is ignored unless this is a loopback address. | `profiles/press/cordis.patch.yml`, `packages/core/src/http.js`, `scripts/dev.mjs` |
 | `PRESS_PORT` | `8787` | Port of the web server. | `profiles/press/cordis.patch.yml`, `scripts/dev.mjs` |
-| `PRESS_PUBLIC_URL` | `http://127.0.0.1:<PRESS_PORT>` | Public origin: chat links shown in Studio and the OAuth callback. Set it to the HTTPS origin in production. | `profiles/press/cordis.patch.yml` (becomes `publicUrl`) |
+| `PRESS_PUBLIC_URL` | `http://127.0.0.1:<PRESS_PORT>` | Public origin: chat links shown in Studio, the OAuth callback and the SSO callback (`/press/sso/callback`). SSO needs it. Set it to the HTTPS origin in production. | `profiles/press/cordis.patch.yml` (becomes `publicUrl`) |
 | `PRESS_TRUST_PROXY` | `0` | `1` makes the first `X-Forwarded-For` address the client address for rate limits. Set it only behind a reverse proxy you control. | `packages/core/src/index.js` (same as `trustProxy`) |
 | `PRESS_DATA_DIR` | `./data` | Folder for session logs, `admin-token.txt` and the local embedding model cache (`models/`). Created on first use. | `profiles/press/cordis.patch.yml`, `packages/core/src/embeddings.js`, `scripts/dev.mjs` |
 | `PRESS_LLM_MODE` | `auto` | `auto` (online when a provider has a key), `online` or `offline` (no model calls, answers quote the knowledge base). Applies when the host row has `llmMode: auto`. `pnpm offline` sets `offline`. | `packages/core/src/index.js`, `scripts/dev.mjs` |
@@ -53,8 +53,8 @@ blueprint or in git.
 | `PRESS_SESSION_DAYS` | `14` | Lifetime of a session token from `POST /press/v1/auth/login` and from accepting an invitation. | `packages/core/src/http.js` |
 | `PRESS_LOCKOUT_FAILS` | `20` | Failed logins for one e-mail in 15 minutes before that account answers 429. | `packages/core/src/http.js` |
 | `PRESS_INVITE_HOURS` | `72` | Lifetime of an invitation link, clamped to 1 to 336 hours. | `packages/core/src/http.js` |
-| `PRESS_SECRET` | random per process | Signs the state of plugin connections (OAuth). Set the same value on every instance, or a connection started on one instance cannot finish on another. | `packages/core/src/connections.js` |
-| `PRESS_LICENSE_KEY` | none | Licence key for Enterprise. Wins over a key saved in Studio. Without a valid key the edition is Community (3 projects, 10 agents). See [../editions.md](../editions.md). | `packages/core/src/index.js` |
+| `PRESS_SECRET` | random per process | Signs the state of plugin connections (OAuth) and of Studio sign-in through SSO. Set the same value on every instance, or a connection or an SSO sign-in started on one instance cannot finish on another. | `packages/core/src/connections.js`, `packages/core/src/signin.js` |
+| `PRESS_LICENSE_KEY` | none | Licence key for Enterprise. Wins over a key saved in Studio. Without a valid key the edition is Community (3 projects, 10 agents). The features `sso`, `custom_roles` and `audit_export` need a key that lists them. See [../editions.md](../editions.md). | `packages/core/src/index.js` |
 
 ## Local-only switches
 

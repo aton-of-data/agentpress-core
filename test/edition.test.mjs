@@ -135,3 +135,13 @@ test('a signed key with a non-string expiry is refused, not thrown', () => {
   assert.equal(e.edition, 'community')
   assert.match(e.problem, /validade/)
 })
+
+test('a plugin may name a licence feature and a sign-in method; bad ones fail at load', async () => {
+  const { definePressPlugin } = await import('../packages/core/src/sdk.js')
+  const base = { id: 'x_test', name: 'X', description: 'x', version: '1.0.0' }
+  const signIn = { label: 'SSO', ready: () => true, authorizeUrl: async () => 'https://idp.example.com', identify: async () => ({ email: 'a@example.com' }) }
+  assert.equal(definePressPlugin({ ...base, feature: 'sso', signIn }).pressPlugin.feature, 'sso')
+  assert.throws(() => definePressPlugin({ ...base, feature: 'SSO!' }), /feature/)
+  assert.throws(() => definePressPlugin({ ...base, signIn: { ...signIn, label: '' } }), /signIn.label/)
+  assert.throws(() => definePressPlugin({ ...base, signIn: { ...signIn, identify: 'no' } }), /signIn.identify/)
+})

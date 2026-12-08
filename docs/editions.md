@@ -6,9 +6,9 @@ agents it may hold, and which paid features it unlocks.
 | Edition | Projects | Agents (all projects together) | Features |
 |---|---|---|---|
 | Community (free, no key) | 3 | 10 | everything in this repository |
-| Enterprise (key) | set in the key, usually no cap | set in the key, usually no cap | `sso`, `custom_roles`, `audit_export` (reserved names), plus any in the key |
+| Enterprise (key) | set in the key, usually no cap | set in the key, usually no cap | `sso`, `custom_roles`, `audit_export`, plus any in the key |
 
-There is no edition between the two. A team that outgrows Community talks to the maintainers about
+The page for buyers is [enterprise.md](enterprise.md). There is no edition between the two. A team that outgrows Community talks to the maintainers about
 Enterprise; the key's caps and the agreement are sized for that team. Why two and not three:
 [decisions/0008](decisions/0008-two-editions-community-and-enterprise.md).
 
@@ -18,7 +18,7 @@ Enterprise; the key's caps and the agreement are sized for that team. Why two an
 |---|---|---|
 | Code, plugins, Studio, chat, blueprints, evals | all | all, the same code |
 | Projects and agents | 3 and 10 | set in the key |
-| SSO (OIDC, then SAML), custom roles, audit export | no | yes, once built (`ee/`, [open-source.md](open-source.md)) |
+| SSO (OpenID Connect), custom roles, audit export | no | yes ([enterprise.md](enterprise.md)). SAML is not built |
 | Support | GitHub issues, best effort | a support agreement: answer time, a private channel |
 | Security fixes | latest minor of the current major | also older versions named in the agreement |
 | Help to set up and upgrade | docs | included or paid by the hour, as the agreement says |
@@ -29,8 +29,21 @@ in the signed agreement for a key. This page sets no price and no service level.
 The Community caps are `COMMUNITY` in [packages/core/src/edition.js](../packages/core/src/edition.js).
 They are a product decision, not a technical limit: change them there.
 
-Today a key unlocks only the caps. `hasFeature` exists in `edition.js`, but no code calls it, so the
-feature names do not switch anything on yet.
+## What each feature switches
+
+`hasFeature(edition, feature)` in `edition.js` answers whether the key lists a feature. Three
+features are used today. Any other name in a key switches nothing.
+
+| Feature | What it switches | Without it |
+|---|---|---|
+| `sso` | The `sso_oidc` plugin in `ee/`. A plugin that names a `feature` is on only when the key has it (`licensed()` in `packages/core/src/plugins.js`) | The plugin is off everywhere, even if a client or the network turned it on, and the sign-in button is not offered |
+| `custom_roles` | Saving custom roles: `PUT /press/api/global/roles` | 402 `recurso da edição Enterprise (custom_roles)`. Reading and the roles already saved keep working |
+| `audit_export` | `GET /press/api/global/audit/export` and `GET /press/api/tenants/:id/audit/export` | 402 `recurso da edição Enterprise (audit_export)` |
+
+The plugin catalog (`GET /press/api/global/plugins`) shows `feature`, `licensed` and `signIn` for every
+plugin, so Studio can say why a plugin is off. Setup steps for each feature are in
+[enterprise.md](enterprise.md). Why some are plugins and some are core code:
+[decisions/0009](decisions/0009-enterprise-features-in-ee-and-core.md).
 
 ## What a cap does
 
@@ -89,8 +102,9 @@ Never commit the private key. Whoever holds it can issue keys for every installa
 
 ## Limits of this design
 
-- The code is Apache-2.0. Anyone may change `COMMUNITY` or remove the check in a fork. The caps are
-  a clear line for honest users, not copy protection. See [open-source.md](open-source.md) for how
+- The code outside `ee/` is Apache-2.0. Anyone may change `COMMUNITY` or remove a cap or a feature
+  gate in a fork. They are a clear line for honest users, not copy protection. The code in `ee/` is
+  under a commercial licence ([../ee/LICENSE](../ee/LICENSE), a draft). See [open-source.md](open-source.md) for how
   the business does not depend on them.
 - Keys are not revoked before `exp`. Issue short-lived keys (one year) for that reason.
 - The caps count drafts. A project's published version is not counted separately.

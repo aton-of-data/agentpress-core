@@ -12,7 +12,7 @@ and trademark sections before the public launch.
 | Part | Licence | Why |
 |---|---|---|
 | `packages/core`, `plugins/`, `apps/`, `cli/`, `docs/`, everything here today | Apache-2.0 (already) | Permits commercial use, includes a patent grant, and is accepted by companies' legal teams. |
-| Future paid-only features (SSO, custom roles, audit export) | A source-available commercial licence, in an `ee/` folder | Same model as Strapi and GitLab: the code is readable, using it needs a key. |
+| `ee/` (paid plugins, today `sso_oidc`) | A source-available commercial licence, [ee/LICENSE](../ee/LICENSE), a DRAFT until a lawyer has read it | Same model as Strapi and GitLab: the code is readable, using it in production needs a key. |
 | Third-party plugins | Their author's choice | The directory requires an OSI licence for free listings. |
 
 Rules:
@@ -21,9 +21,10 @@ Rules:
   trying would split the community.
 - The Community caps are in Apache code. A fork may remove them. That is accepted: the business
   rests on what a fork does not get (section 4).
-- `ee/` is created with its first paid feature, not before. The core must not import `ee/`: a plugin
-  in `ee/` registers through the SDK like any other plugin. `test/architecture.test.mjs` should
-  enforce that when the folder exists.
+- `ee/` exists since 1.2.0, with its first paid plugin. The core must not import `ee/`: a plugin in
+  `ee/` registers through the SDK like any other plugin, and `test/architecture.test.mjs` checks
+  `ee/` with the same rules as `plugins/`. Custom roles and audit export need core data, so they are
+  Apache code gated by the licence ([decisions/0009](decisions/0009-enterprise-features-in-ee-and-core.md)).
 - Dependencies: `@deepseek-ai/dsh` and its packages are MIT, which is compatible. Before each release,
   run `pnpm licenses list --prod` and refuse GPL/AGPL runtime dependencies in the core.
 
@@ -73,18 +74,19 @@ What they share:
 
 | Source | What the customer gets | Status |
 |---|---|---|
-| Enterprise key | caps set by the key (usually none), SSO, custom roles, audit export | caps and keys implemented ([editions.md](editions.md)); features not built (`ee/`, P2 below) |
-| Enterprise support agreement | answer time, private channel, fixes on older versions, upgrade help | needs a contract template, nothing in the code |
+| Enterprise key | caps set by the key (usually none), SSO (OpenID Connect), custom roles, audit export | built: caps, keys and the three features ([editions.md](editions.md), [enterprise.md](enterprise.md)). No vendor key pair yet, so no key can be issued. SAML is not built |
+| Enterprise support agreement | answer time, private channel, fixes on older versions, upgrade help | a DRAFT template exists ([enterprise/support-agreement-template.md](enterprise/support-agreement-template.md)); a lawyer must review it. Nothing in the code |
 | Services | setup, custom plugins, blueprints and evals for a client, training | needs nothing in the code |
 | Cloud (hosted) | no servers to run, backups, upgrades | not built; reuses [deployment.md](deployment.md) (Vercel + Neon or Docker) |
 | Plugin directory | premium plugins sold by third parties, with a commission | not built |
 | Sponsorship | the sponsor's name in the README | needs a sponsor page on GitHub |
 
-Order: support agreements and services first, sold with an Enterprise key signed by hand. Then the
-`ee/` features (SSO first), because they are the reason a company buys a key instead of a contract.
-Hosting and the plugin directory come later.
+Order: support agreements and services first, sold with an Enterprise key signed by hand. The `ee/`
+features (SSO first) are built, because they are the reason a company buys a key instead of a
+contract. Hosting and the plugin directory come later.
 
-Prices are not set here. Decide them with the first paying customers.
+Prices are negotiated with each customer: there is no public price list. The agreement for a key
+says the price, the caps and the support terms.
 
 ## 5. Is the core complete and reproducible?
 
@@ -96,6 +98,11 @@ approval step, governance, contributing guide, code of conduct, security policy,
 changelog, semver policy (`docs/stability.md`), multi-tenant isolation, roles and permissions,
 plugin system with per-tenant enable/disable and egress permissions, blueprints, evals, i18n (pt, en,
 es), offline mode.
+
+**Added in 1.2.0:** two editions (Community and Enterprise), plugin fields `feature` and `signIn`,
+Studio sign-in through a plugin (`packages/core/src/signin.js`), the `ee/` folder with the
+`sso_oidc` plugin, custom roles and audit export, all gated by the licence key
+([enterprise.md](enterprise.md)).
 
 **Added in 1.1.0:** editions and licence keys with caps, plugin `requires` (platform version
 range), a production `Dockerfile`, an optional Bun path for the tooling (`docs/bun.md`), test fixtures
@@ -125,39 +132,45 @@ Only a maintainer can do these, in this order:
    environment with required reviewers, and "Read and write" package permissions for Actions.
 3. Run a secret scanner over the history once (for example `gitleaks detect`).
 4. Add `NPM_TOKEN` to the `npm` environment, or set up npm trusted publishing for `release.yml`.
-5. Optional for launch: generate the vendor key pair and set `VENDOR_PUBLIC_KEY`
-   ([editions.md](editions.md)). Without it every installation runs as Community, which is a valid
-   first release.
-6. Tag `v1.1.0` and push the tag. The versions in `package.json` and `cli/package.json` and the
-   CHANGELOG.md section already say 1.1.0 (section 6).
+5. Generate the vendor key pair and set `VENDOR_PUBLIC_KEY` ([editions.md](editions.md)). Without
+   it every installation runs as Community, which is a valid first release, but no Enterprise key
+   can be sold or used.
+6. Have a lawyer read `ee/LICENSE`, `TRADEMARK.md` and
+   [enterprise/support-agreement-template.md](enterprise/support-agreement-template.md). All three
+   are drafts.
+7. Tag the release and push the tag. Check that the versions in `package.json` and
+   `cli/package.json` and the CHANGELOG.md section agree with the tag (section 6).
+
+Prices of Enterprise and of services are negotiated with each customer. This repository sets none.
 
 P1, for a complete self-hosted product:
 
-7. A first-run wizard in the browser (create the admin, pick a provider, create the first project).
+8. A first-run wizard in the browser (create the admin, pick a provider, create the first project).
    Today it is environment variables or a token file.
-8. `agentpress plugin install` from an npm package name or a URL, with a checksum. Install from a
+9. `agentpress plugin install` from an npm package name or a URL, with a checksum. Install from a
    folder or a `.tgz` already exists ([cli.md](cli.md)), with a compatibility check on `requires`.
-9. The plugin directory: a site listing reviewed plugins, built from a Git repository of manifests.
+10. The plugin directory: a site listing reviewed plugins, built from a Git repository of manifests.
     Third-party plugins run in the same process today (`docs/security.md`), so the directory needs
     either a review of every version or process isolation first.
-10. Opt-in update check: Studio shows when a newer version exists. No auto-update of code.
-11. Outbound webhooks (project created, lead, handoff). The OpenAPI description of the admin API
+11. Opt-in update check: Studio shows when a newer version exists. No auto-update of code.
+12. Outbound webhooks (project created, lead, handoff). The OpenAPI description of the admin API
     exists ([reference/openapi.yaml](reference/openapi.yaml)).
-12. API tokens that expire and can be limited to one project.
-13. A documentation site generated from `docs/`.
+13. API tokens that expire and can be limited to one project.
+14. A documentation site generated from `docs/`.
 
-P2, paid and later:
+P2, paid and later. Built in 1.2.0: SSO with OpenID Connect, custom roles, audit export and the
+`ee/` folder with a draft licence ([enterprise.md](enterprise.md)). Still left:
 
-14. SSO (OIDC, then SAML), custom roles, audit export: the first `ee/` features.
-15. Themes as installable packages (today a theme is data in the blueprint).
-16. Custom domain per project.
-17. Opt-in anonymous usage counts, to know how many installations exist.
-18. Server on Bun, once the DeepSeek Harness runs on it (`docs/bun.md` lists the blockers).
+15. SAML for SSO, SCIM provisioning, and an option to turn off password sign-in once SSO is on.
+16. Themes as installable packages (today a theme is data in the blueprint).
+17. Custom domain per project.
+18. Opt-in anonymous usage counts, to know how many installations exist.
+19. Server on Bun, once the DeepSeek Harness runs on it (`docs/bun.md` lists the blockers).
 
 ## 6. Launch order
 
 1. The maintainer steps of the P0 list.
-2. Tag `v1.1.0` (new features, no breaking change), publish npm and the Docker image.
+2. Tag the release (new features, no breaking change), publish npm and the Docker image.
 3. Announce with the quick start, `docs/editions.md` and this page linked.
 4. Take the first Enterprise customers by hand (keys signed with `scripts/license.mjs`) before building
    billing.

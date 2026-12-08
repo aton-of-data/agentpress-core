@@ -77,6 +77,7 @@ Facts you look up. They do not teach.
 | [evals.md](evals.md) | the eval suite format, the runner, gates, and retrieval evals with chunk drift |
 | [i18n.md](i18n.md) | languages, catalogs, who reads which language, and how to add one |
 | [observability.md](observability.md) | what is recorded in a trace, where, the privacy settings, alerts and the HTTP API |
+| [enterprise.md](enterprise.md) | the Enterprise edition: features, setup, the support agreement, how to buy, limits |
 | [stability.md](stability.md) | what a product may rely on, how breaking changes are announced, the known limits |
 
 ## Explanation

@@ -211,6 +211,7 @@ which checks the host a plugin declared and refuses private addresses. Details:
 | [docs/cli.md](docs/cli.md) | the `agentpress` command line |
 | [docs/i18n.md](docs/i18n.md) | languages: pt-BR, en, es |
 | [docs/editions.md](docs/editions.md) | Community (free) and Enterprise editions, licence keys |
+| [docs/enterprise.md](docs/enterprise.md) | Enterprise: SSO, custom roles, audit export, support agreement, how to buy |
 | [docs/open-source.md](docs/open-source.md) | licences, trademark, how the project is funded, what is left |
 | [docs/bun.md](docs/bun.md) | running the tooling on Bun, and why the server stays on Node |
 | [docs/multisite.md](docs/multisite.md) | networks of clients: a design, partly built (written in Portuguese) |
@@ -247,4 +248,7 @@ decisions already taken are in [docs/decisions/](docs/decisions/README.md). Plan
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 Without a licence key an installation runs as Community: up to 3 projects and 10 agents. An
-Enterprise key lifts those caps and adds support by agreement. The code is the same; see [docs/editions.md](docs/editions.md).
+Enterprise key lifts those caps, turns on SSO, custom roles and audit export, and comes with a support
+agreement. The code is the same; see [docs/editions.md](docs/editions.md) and
+[docs/enterprise.md](docs/enterprise.md). The `ee/` folder holds the paid plugins under its own
+source-available licence ([ee/LICENSE](ee/LICENSE), a draft); everything else is Apache-2.0.

@@ -130,6 +130,17 @@ test('new: every preset ships exactly its plugins, with dependencies; _template 
   assert.ok(!existsSync(join(d, 'plugins/kanban')))
 })
 
+test('new: a product ships ee/ (every preset), so a customer with a key can turn it on', () => {
+  if (!existsSync('ee')) return
+  const eeFiles = files(resolve('ee')).filter(f => !f.endsWith('.DS_Store'))
+  for (const preset of ['minimal', 'all']) {
+    const d = make('--preset', preset)
+    for (const f of eeFiles) assert.ok(existsSync(join(d, 'ee', f)), `${preset}: ee/${f}`)
+  }
+  if (existsSync('ee/sso_oidc/index.js')) assert.ok(existsSync(join(make(), 'ee/sso_oidc/index.js')))
+  if (existsSync('ee/LICENSE')) assert.ok(existsSync(join(make(), 'ee/LICENSE')))
+})
+
 test('plugin, add, blueprint, info, check inside a project', () => {
   const d = make('--preset', 'minimal', '--slug', 'shop', '--language', 'en')
   link(d)
@@ -498,6 +509,7 @@ test('npm pack: the tarball has the template, none of AgentPress\'s own content,
   console.log(`# tarball: ${info.filename}, ${info.size} bytes packed, ${info.unpackedSize} unpacked, ${info.entryCount} files`)
   assert.ok(info.size < 2_000_000, `tarball is ${info.size} bytes`)
   for (const must of ['package.json', 'LICENSE', 'README.md', 'bin/agentpress.mjs', 'lib/cli.mjs', 'template/scripts/create.mjs', 'template/_dot_gitignore', 'template/_dot_npmrc', 'template/_dot_pnpm-lock.yaml', 'template/plugins/_template/index.js', 'template/.env.example', 'template/.github/workflows/ci.yml']) assert.ok(names.includes(must), `missing ${must}`)
+  if (existsSync(join(REPO, 'ee/sso_oidc/index.js'))) assert.ok(names.includes('template/ee/sso_oidc/index.js'), 'the template ships ee/')
   for (const re of [/(^|\/)\.env$/, /(^|\/)\.env\.(?!example)/, /\/data(-|\/)/, /\/results\//, /\/brand\//, /apps\/site/, /scripts\/site/, /blueprints\/agentpress\.yaml/, /agentpress\.evals\.yaml/, /node_modules/, /test\/(site|cli)\.test\.mjs/, /\.tgz$/]) assert.deepEqual(names.filter(f => re.test(f)), [], String(re))
   const pj = JSON.parse(readFileSync(join(REPO, 'cli/package.json'), 'utf8'))
   assert.equal(pj.private, undefined); assert.equal(pj.name, 'agentpress-core'); assert.equal(pj.license, 'Apache-2.0'); assert.deepEqual(pj.publishConfig, { access: 'public', provenance: true })

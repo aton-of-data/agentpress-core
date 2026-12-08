@@ -106,7 +106,7 @@
       config:
         adminTokenFile: !!js (process.env.PRESS_DATA_DIR ?? './data') + '/admin-token.txt'
         staticRoot: ./apps
-        pluginDirs: [./plugins]
+        pluginDirs: [./plugins, ./ee]
         blueprintsDir: ./blueprints
         llmMode: auto
         publicUrl: !!js process.env.PRESS_PUBLIC_URL ?? `http://127.0.0.1:${process.env.PRESS_PORT ?? 8787}`

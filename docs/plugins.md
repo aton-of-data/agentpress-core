@@ -1,7 +1,7 @@
 # Writing a plugin
 
 A plugin gives agents tools and changes behaviour around a turn. It is a folder with an
-`index.js` that default-exports `definePressPlugin({...})`. Put it in `plugins/<id>/` and
+`index.js` that default-exports `definePressPlugin({...})`. Put it in `plugins/<id>/` (paid plugins: `ee/<id>/`) and
 restart: the core loads every folder that does not start with `_`. A plugin that throws
 at load time is skipped and logged ("recovery mode"); the platform keeps running.
 
@@ -50,6 +50,8 @@ export default definePressPlugin({
 | `hooks` | no | `inbound`, `outbound`, `persona` (below) |
 | `retriever` | no | a knowledge connector (below) |
 | `connection` | no | an OAuth account a person connects with one click (below) |
+| `feature` | no | a licence feature the plugin needs, such as `sso`. Without it in the key the plugin is off everywhere (below) |
+| `signIn` | no | a Studio sign-in method, such as SSO (below) |
 | `evals` | no | `(spec, { docs }) => scenarios` for a generated eval suite |
 | `impliedBy` | no | `(spec) => boolean`: a blueprint with this spec turns the plugin on |
 | `defaultEnabled` | no | on for a client that never set it |
@@ -181,6 +183,47 @@ Choose in this order:
 
 Put a connection other plugins can use in a plugin of its own, as `google_calendar` does: it
 exposes `ctx.press.calendar`, and `meetings` uses it when a client has connected one.
+
+## Sign-in methods: `signIn`
+
+A plugin can offer a way to sign in to Studio besides e-mail and password. The core owns everything
+that keeps the flow safe: the signed state, PKCE, the nonce, a secret that binds the return to the
+browser that started it, the user lookup and the session. The plugin only talks to the identity
+provider. `ee/sso_oidc` is the example ([../ee/README.md](../ee/README.md)).
+
+```js
+signIn: {
+  label: 'Example SSO',                                  // the button text: a string, or (settings) => string
+  ready: settings => !!(settings.issuer && settings.client_id),
+  async authorizeUrl({ settings, fetch, redirectUri, state, nonce, codeChallenge }) { /* return the provider's https URL */ },
+  async identify({ settings, fetch, redirectUri, code, codeVerifier, nonce }) { /* return { email, name?, subject? } or throw */ },
+},
+```
+
+- `settings` are the plugin's global settings (`scope: 'global'`). `fetch` goes through the egress
+  check like `ctx.fetch`, so declare `network:<host>` permissions.
+- `authorizeUrl` must return an `https://` URL that carries `state`, `nonce` and the S256
+  `codeChallenge`.
+- `identify` must return an e-mail the provider has verified, and must throw when it cannot verify
+  it. The core then finds the user with that e-mail. Nobody is created: only people an
+  administrator already added can sign in.
+- The method is offered only when the plugin is licensed (below), not blocked or denied, and `ready`
+  is true.
+- The redirect URI is `<PRESS_PUBLIC_URL>/press/sso/callback`. `PRESS_PUBLIC_URL` and `PRESS_SECRET`
+  must be set ([reference/configuration.md](reference/configuration.md)).
+- Routes: `GET /press/v1/auth/sso`, `POST /press/v1/auth/sso/{pid}/start`,
+  `POST /press/v1/auth/sso/finish` ([reference/http-api.md](reference/http-api.md#single-sign-on)).
+
+## Paid plugins: `feature`
+
+`feature` names a licence feature (`[a-z0-9_]{1,40}`), as in [editions.md](editions.md). A plugin
+that sets it is off everywhere when the installation's key does not carry the feature, whatever a
+client or the network settings say. The catalog shows `feature`, `licensed` and `signIn` for each
+plugin. With no edition at all (tests, embedding) every plugin is licensed.
+
+Paid plugins live in `ee/<id>/`, under a different licence, and follow the same rules as any
+plugin ([../ee/README.md](../ee/README.md)). A plugin you write for yourself may use `feature` too,
+but only a key signed by the vendor key can carry a feature.
 
 ## Knowledge connectors: `retriever`
 

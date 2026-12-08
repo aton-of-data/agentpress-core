@@ -40,7 +40,7 @@ export const inject = ['webServer', 'agents', 'tools', 'llm']
 
 export const Config = z.object({
   staticRoot: z.string().default('./apps'),
-  pluginDirs: z.array(z.string()).default(['./plugins']),
+  pluginDirs: z.array(z.string()).default(['./plugins', './ee']),
   blueprintsDir: z.string().default('./blueprints'),
   llmMode: z.union(['auto', 'online', 'deepseek', 'offline']).default('auto'),
   /** Where providers and models are declared. */
@@ -228,7 +228,7 @@ export function apply(ctx, config) {
             telemetry.log('error', `plugin ${entry.name} skipped: ${incompatible}`, { name: 'plugin.incompatible', pluginId: entry.name })
             continue
           }
-          ctx.plugin(plugin, { source: dir === './plugins' ? 'builtin' : dir })
+          ctx.plugin(plugin, { source: dir === './plugins' ? 'builtin' : dir === './ee' ? 'ee' : dir })
         } catch (e) {
           // One broken plugin must not take the platform down (recovery mode).
           ctx.logger?.warn?.('press: plugin %s failed to load: %s', entry.name, e?.stack ?? e)

@@ -2527,6 +2527,56 @@ paths:
           $ref: "#/components/responses/403"
         "404":
           $ref: "#/components/responses/404"
+  /press/api/tenants/{id}/audit/export:
+    get:
+      operationId: get_admin_tenants_by_id_audit_export
+      summary: Download one client's audit log as CSV or JSON lines (Enterprise feature audit_export)
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: audit.read
+      x-feature: audit_export
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum:
+              - csv
+              - jsonl
+            default: jsonl
+        - name: from
+          in: query
+          schema:
+            type: string
+          description: ISO date or time
+        - name: to
+          in: query
+          schema:
+            type: string
+          description: ISO date or time; a date alone includes that whole day
+      responses:
+        "200":
+          description: At most 100000 rows, oldest first. The global export has the header `x-audit-chain` (`ok` or `broken:seq N`).
+          content:
+            text/csv:
+              schema:
+                type: string
+            application/x-ndjson:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "402":
+          $ref: "#/components/responses/402"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
   /press/api/tenants/{id}/audit:
     get:
       operationId: get_admin_tenants_by_id_audit
@@ -3281,6 +3331,137 @@ paths:
           $ref: "#/components/responses/403"
         "404":
           $ref: "#/components/responses/404"
+  /press/api/global/roles:
+    get:
+      operationId: get_admin_global_roles
+      summary: Built-in and custom roles and the permission list
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: users.global.manage (or users.tenant.manage on a client the caller belongs to)
+      responses:
+        "200":
+          description: "`{ builtin: { global, tenant }, custom, permissions, editable }`"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+    put:
+      operationId: put_admin_global_roles
+      summary: Save the list of custom roles (Enterprise feature custom_roles)
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: users.global.manage
+      x-feature: custom_roles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - custom
+              properties:
+                custom:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - id
+                      - label
+                      - scope
+                      - grants
+                    properties:
+                      id:
+                        type: string
+                        pattern: "^[a-z][a-z0-9_]{1,39}$"
+                      label:
+                        type: string
+                        maxLength: 60
+                      scope:
+                        type: string
+                        enum:
+                          - global
+                          - tenant
+                      grants:
+                        type: array
+                        items:
+                          type: string
+      responses:
+        "200":
+          description: The roles view after the change
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "402":
+          $ref: "#/components/responses/402"
+        "403":
+          $ref: "#/components/responses/403"
+        "409":
+          $ref: "#/components/responses/409"
+  /press/api/global/audit/export:
+    get:
+      operationId: get_admin_global_audit_export
+      summary: Download the global audit log as CSV or JSON lines (Enterprise feature audit_export)
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: audit.read
+      x-feature: audit_export
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum:
+              - csv
+              - jsonl
+            default: jsonl
+        - name: from
+          in: query
+          schema:
+            type: string
+          description: ISO date or time
+        - name: to
+          in: query
+          schema:
+            type: string
+          description: ISO date or time; a date alone includes that whole day
+      responses:
+        "200":
+          description: At most 100000 rows, oldest first. The global export has the header `x-audit-chain` (`ok` or `broken:seq N`).
+          content:
+            text/csv:
+              schema:
+                type: string
+            application/x-ndjson:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "402":
+          $ref: "#/components/responses/402"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
   /press/api/global/audit:
     get:
       operationId: get_admin_global_audit
@@ -3397,6 +3578,116 @@ paths:
                 $ref: "#/components/schemas/LoginResult"
         "401":
           $ref: "#/components/responses/401"
+        "429":
+          $ref: "#/components/responses/429"
+  /press/v1/auth/sso:
+    get:
+      operationId: get_public_auth_sso
+      summary: Sign-in methods offered besides the password (SSO plugins from ee/)
+      tags:
+        - Public
+      security: []
+      responses:
+        "200":
+          description: "`{ methods: [{ id, label }] }`, empty when none is licensed and set up"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  methods:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        label:
+                          type: string
+  /press/v1/auth/sso/{pid}/start:
+    post:
+      operationId: post_public_auth_sso_by_pid_start
+      summary: Start an SSO sign-in; returns the identity provider address
+      tags:
+        - Public
+      security: []
+      parameters:
+        - name: pid
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The id of the plugin that offers the method
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - browser
+              properties:
+                browser:
+                  type: string
+                  pattern: "^[A-Za-z0-9_-]{22,128}$"
+                  description: A random secret the caller keeps and sends again to finish
+      responses:
+        "200":
+          description: "`{ url }`, an https address to send the person to"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+        "400":
+          $ref: "#/components/responses/400"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
+        "429":
+          $ref: "#/components/responses/429"
+  /press/v1/auth/sso/finish:
+    post:
+      operationId: post_public_auth_sso_finish
+      summary: Finish an SSO sign-in; only users an administrator already added get a session
+      tags:
+        - Public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - code
+                - state
+                - browser
+              properties:
+                code:
+                  type: string
+                  maxLength: 4096
+                state:
+                  type: string
+                browser:
+                  type: string
+                  description: The same secret sent to start
+      responses:
+        "200":
+          description: A session token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResult"
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
         "429":
           $ref: "#/components/responses/429"
   /press/v1/auth/invite:
@@ -3697,6 +3988,29 @@ paths:
       responses:
         "302":
           description: Redirect to Studio
+  /press/sso/callback:
+    get:
+      operationId: get_sso_callback
+      summary: Where an SSO provider sends the person back after signing in; redirects to Studio, which finishes the sign-in
+      tags:
+        - Server
+      security: []
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+        - name: error
+          in: query
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to Studio (`#/sso?code=...&state=...` or `#/sso?error=...`)
   /press/channels/whatsapp/{slug}:
     x-plugin: channel_whatsapp
     get:

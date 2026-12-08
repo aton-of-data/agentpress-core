@@ -112,6 +112,19 @@
  */
 
 /**
+ * @typedef {object} PressSignIn
+ * A way to sign in to Studio other than e-mail and password (SSO). The core owns
+ * the signed state, PKCE, the nonce, the user lookup and the session; the plugin
+ * only talks to the identity provider. Settings are the plugin's global ones.
+ * @property {string | ((settings: Record<string, unknown>) => string)} label  the button on the sign-in page ("Entrar com <label>")
+ * @property {(settings: Record<string, unknown>) => boolean} ready  true when the settings are complete
+ * @property {(io: { settings: Record<string, unknown>, fetch: typeof fetch, redirectUri: string, state: string, nonce: string, codeChallenge: string }) => Promise<string>} authorizeUrl
+ *   the provider's URL; it must carry `state`, `nonce` and the S256 `codeChallenge`
+ * @property {(io: { settings: Record<string, unknown>, fetch: typeof fetch, redirectUri: string, code: string, codeVerifier: string, nonce: string }) => Promise<{ email: string, name?: string, subject?: string }>} identify
+ *   exchange the code and return the person's VERIFIED e-mail; throw when it cannot be verified
+ */
+
+/**
  * @typedef {object} PressPluginDef
  * @property {string} id            [a-z0-9_]+
  * @property {string} name
@@ -125,6 +138,8 @@
  * @property {PressHooks} [hooks]
  * @property {PressRetriever} [retriever]  makes this plugin a knowledge CONNECTOR: `knowledge_search` fans out to it
  * @property {PressConnection} [connection]  an external account a person connects with one click (see docs/plugins.md)
+ * @property {string} [feature]   a licence feature (docs/editions.md) this plugin needs; without it the plugin is off everywhere
+ * @property {PressSignIn} [signIn]  a Studio sign-in method (SSO)
  * @property {(spec: object, opts: { docs: { title: string }[] }) => object[]} [evals]  scenarios this plugin adds to a generated eval suite (format of docs/evals.md)
  * @property {(spec: object) => boolean} [impliedBy]  a blueprint with this spec turns the plugin on without naming it
  * @property {boolean} [defaultEnabled]  enabled for a client that never toggled it
@@ -158,6 +173,12 @@ export function definePressPlugin(def) {
     if (!/^(network:(\*|[a-z0-9.-]+)|storage|leads|handoff|answer:modify|prompt:modify)$/.test(p)) {
       throw new Error(`press plugin ${def.id}: unknown permission ${p}`)
     }
+  }
+  if (def.feature !== undefined && !/^[a-z0-9_]{1,40}$/.test(def.feature)) throw new Error(`press plugin ${def.id}: feature must match [a-z0-9_]{1,40}`)
+  if (def.signIn !== undefined) {
+    const s = def.signIn
+    if (!((typeof s?.label === 'string' && s.label) || typeof s?.label === 'function')) throw new Error(`press plugin ${def.id}: signIn.label is required`)
+    for (const k of ['ready', 'authorizeUrl', 'identify']) if (typeof s[k] !== 'function') throw new Error(`press plugin ${def.id}: signIn.${k} must be a function`)
   }
   const problem = def.connection && connectionProblem(def.connection)
   if (problem) throw new Error(`press plugin ${def.id}: ${problem}`)

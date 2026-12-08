@@ -2,16 +2,19 @@
 // list here, with its reason: adding one is a decision somebody reviews.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { KNOWLEDGE_TOOL } from '../packages/core/src/policy.js'
 
 const CORE = 'packages/core/src'
-const ids = readdirSync('plugins', { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)
+// Paid plugins in ee/ follow the same rules: they are plugins, under another licence.
+const DIRS = ['plugins', 'ee'].filter(d => existsSync(d))
+const folders = DIRS.flatMap(dir => readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => ({ dir, id: d.name })))
+const ids = folders.map(f => f.id)
 const read = file => readFileSync(file, 'utf8')
 /** Code without comments, so a rule never trips on prose. */
 const code = file => read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
-const plugins = ids.flatMap(id => readdirSync(join('plugins', id), { recursive: true }).filter(f => /\.m?js$/.test(f)).map(f => ({ id, file: join('plugins', id, f), src: code(join('plugins', id, f)) })))
+const plugins = folders.flatMap(({ dir, id }) => readdirSync(join(dir, id), { recursive: true }).filter(f => /\.m?js$/.test(f)).map(f => ({ id, file: join(dir, id, f), src: code(join(dir, id, f)) })))
 const core = readdirSync(CORE).filter(f => /\.c?js$/.test(f)).map(f => ({ name: f, src: code(join(CORE, f)) }))
 const importsOf = src => [...src.matchAll(/^\s*(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]|\b(?:import|require)\s*\(\s*['"]([^'"]+)['"]/gm)].map(m => m[1] ?? m[2] ?? m[3])
 const bad = []
@@ -40,7 +43,7 @@ test('plugin traffic passes the egress check, and plugins never write SQL', () =
   done()
 })
 
-const defs = await Promise.all(ids.map(async id => [id, (await import(`../plugins/${id}/index.js`)).default.pressPlugin]))
+const defs = await Promise.all(folders.map(async ({ dir, id }) => [id, (await import(`../${dir}/${id}/index.js`)).default.pressPlugin]))
 test('tool names carry the plugin id: they share one namespace', () => {
   for (const [id, def] of defs) {
     if (id !== '_template') assert.equal(def.id, id)
@@ -54,7 +57,7 @@ test('the core does not import or name a plugin, its tools or its card fields', 
   const words = new Set(['knowledge', 'observability'])
   const tools = defs.flatMap(([, d]) => (d.tools ?? []).flatMap(t => [t.name, ...(t.formerly ?? [])])).filter(n => n.includes('_'))
   for (const { name, src } of core) {
-    for (const from of importsOf(src)) if (/plugins\/|apps\//.test(from)) bad.push(`${name}: ${from}`)
+    for (const from of importsOf(src)) if (/plugins\/|apps\/|(^|\/)ee\//.test(from)) bad.push(`${name}: ${from}`)
     for (const id of ids) {
       // `http_tools` is no ordinary word, quoted or not; `meetings` is, unless quoted.
       const rx = id.includes('_') ? new RegExp(`(?<![\\w-])${id}(?![\\w-])`) : new RegExp(`['"\`]${id}['"\`]`)
