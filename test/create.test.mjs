@@ -2,13 +2,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
 import { blueprintProblems, validateSpec } from '../packages/core/src/blueprints.js'
 import { loadProduct } from '../packages/core/src/product.js'
 import { nodeBin } from '../scripts/runtime.mjs'
+import { createPlugin } from '../scripts/create.mjs'
 
 const yaml = createRequire(new URL('../packages/core/package.json', import.meta.url))('js-yaml')
 const run = (...args) => spawnSync(process.execPath, ['scripts/create.mjs', ...args], { encoding: 'utf8' })
@@ -94,25 +96,30 @@ test('create:product refuses what would be a mistake', () => {
 })
 
 test('create:plugin copies the template under a new id, and the architecture rules still hold', async () => {
-  // A copy of the template tree in a temp checkout would be heavy; the real folder is created and removed here.
-  const id = `tmp_create_${process.pid}`
-  const dir = `plugins/${id}`
-  try {
-    const r = run('plugin', id, '--name', "Fidelidade d'Ouro")
-    assert.equal(r.status, 0, r.stderr)
-    const src = readFileSync(`${dir}/index.js`, 'utf8')
-    assert.ok(!src.includes('my_plugin') && !src.includes('Meu plugin'))
-    const def = (await import(`../${dir}/index.js`)).default.pressPlugin
-    assert.equal(def.id, id)
-    assert.equal(def.name, "Fidelidade d'Ouro")
-    for (const t of def.tools) assert.ok(t.name.startsWith(`${id}_`), t.name)
-    assert.match(run('plugin', id).stderr, /já existe/)
-    const arch = spawnSync(nodeBin(), ['--test', 'test/architecture.test.mjs'], { encoding: 'utf8' })
-    assert.equal(arch.status, 0, arch.stdout.slice(-1500))
-  } finally { rmSync(dir, { recursive: true, force: true }) }
-  assert.match(run('plugin', 'Bad-Id').stderr, /id inválido/)
-  assert.match(run('plugin', '_x').stderr, /id inválido/)
-  assert.match(run('plugin', 'knowledge').stderr, /já existe|aparece/)
-  assert.equal(run('plugin').status, 1)
-  assert.ok(!statSync('plugins').isFile())
+  // In the product made above, never in this checkout: other test files copy this checkout's
+  // plugins/ while they run, and would pick up a half-written plugin.
+  const product = join(tmp, 'loja-ia')
+  // The generator of this checkout, pointed at the product (which has no node_modules of its own).
+  const make = (id, name) => createPlugin({ id, name, root: product })
+  const id = 'fidelidade_ouro'
+  const dir = join(product, 'plugins', id)
+  assert.equal(make(id, "Fidelidade d'Ouro").id, id)
+  const src = readFileSync(join(dir, 'index.js'), 'utf8')
+  assert.ok(!src.includes('my_plugin') && !src.includes('Meu plugin'))
+  // The plugin imports the SDK, which needs the core's dependencies: borrow this checkout's.
+  const deps = join(product, 'packages/core/node_modules')
+  if (!existsSync(deps)) symlinkSync(resolve('packages/core/node_modules'), deps, 'dir')
+  const def = (await import(pathToFileURL(join(dir, 'index.js')).href)).default.pressPlugin
+  assert.equal(def.id, id)
+  assert.equal(def.name, "Fidelidade d'Ouro")
+  for (const t of def.tools) assert.ok(t.name.startsWith(`${id}_`), t.name)
+  assert.throws(() => make(id), /já existe/)
+  const arch = spawnSync(nodeBin(), ['--test', 'test/architecture.test.mjs'], { cwd: product, encoding: 'utf8' })
+  assert.equal(arch.status, 0, arch.stdout.slice(-1500))
+  assert.throws(() => make('Bad-Id'), /id inválido/)
+  assert.throws(() => make('_x'), /id inválido/)
+  assert.throws(() => make('knowledge'), /já existe|aparece/)
+  assert.equal(run('plugin').status, 1, 'the command line refuses a missing id')
+  assert.ok(!statSync(join(product, 'plugins')).isFile())
+  assert.ok(!existsSync(join('plugins', id)), 'this checkout is untouched')
 })
