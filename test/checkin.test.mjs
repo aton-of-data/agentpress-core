@@ -31,7 +31,8 @@ test('mode: env variants', () => {
   assert.equal(checkinMode({ DO_NOT_TRACK: '1' }), 'off')
   assert.equal(checkinMode({ NODE_TEST_CONTEXT: 'child-v8' }), 'off')
   assert.equal(checkinMode({ PRESS_TELEMETRY: 'print' }), 'print')
-  assert.equal(checkinMode(), 'off', 'process.env under node --test')
+  assert.equal(checkinMode({ NODE_ENV: 'test' }), 'off')
+  assert.equal(checkinMode(), 'off', 'process.env under the test runner')
 })
 
 test('payload has exactly the documented fields and no tenant or user strings', async () => {

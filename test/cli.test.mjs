@@ -275,7 +275,7 @@ test('doctor command: exit code, names only, real Postgres', () => {
 /** A plugin folder as a third party would ship it. */
 const plugin = (id, { requires, extra = '', perms = "'network:api.acme.test'", version = '2.1.0' } = {}) => {
   const dir = join(fresh(), id); mkdirSync(dir, { recursive: true })
-  writeFileSync(join(dir, 'index.js'), `import { definePressPlugin } from '../../packages/core/src/sdk.js'\n// requires: '^9.0.0' in a comment is not read\nexport default definePressPlugin({\n  id: '${id}',\n  name: 'Acme ${id}',\n  version: '${version}',\n${requires ? `  requires: '${requires}',\n` : ''}  defaultEnabled: true,\n  permissions: [${perms}],\n  tools: [],${extra}\n})\n`)
+  writeFileSync(join(dir, 'index.js'), `import { definePressPlugin } from '../../packages/core/src/sdk.js'\n// requires: '^9.0.0' in a comment is not read\nexport default definePressPlugin({\n  id: '${id}',\n  name: 'Acme ${id}',\n  description: 'Test fixture',\n  version: '${version}',\n${requires ? `  requires: '${requires}',\n` : ''}  defaultEnabled: true,\n  permissions: [${perms}],\n  tools: [],${extra}\n})\n`)
   return dir
 }
 
@@ -327,7 +327,8 @@ test('plugin install from a folder: validation, hash, permissions, requires, --f
   assert.equal(ex.status, 0, ex.stderr); assert.match(ex.stdout, /rewrote the SDK import/)
   assert.match(readFileSync(join(d, 'plugins/order_status/index.js'), 'utf8'), /from '\.\.\/\.\.\/packages\/core\/src\/sdk\.js'/)
   assert.equal(cli(['check'], { cwd: d }).status, 0)
-  assert.equal(spawnSync(nodeBin(), ['--test', 'test/architecture.test.mjs'], { cwd: d, encoding: 'utf8' }).status, 0, 'the installed example passes the architecture test')
+  const architecture = spawnSync(nodeBin(), ['--test', 'test/architecture.test.mjs'], { cwd: d, encoding: 'utf8' })
+  assert.equal(architecture.status, 0, architecture.error?.message || architecture.stderr || architecture.stdout)
 })
 
 test('plugin install from a .tgz', () => {
