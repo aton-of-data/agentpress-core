@@ -244,7 +244,7 @@ export async function build({ out = 'dist/docs', base = '/agentpress-core/', sit
   writeOut('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${esc(site + base + (u === 'index.html' ? '' : u))}</loc></url>`).join('\n')}\n</urlset>\n`)
   writeOut('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}${base}sitemap.xml\n`)
   writeOut('.nojekyll', '')
-  for (const f of ['site.css', 'site.js', 'favicon.svg']) writeOut(`assets/${f}`, readFileSync(join(ASSETS, f)))
+  for (const f of ['site.css', 'site.js', 'favicon.svg', 'og.png']) writeOut(`assets/${f}`, readFileSync(join(ASSETS, f)))
 
   return { out: outDir, pages: allPages, files, warnings }
 }
@@ -255,11 +255,12 @@ function basenameTitle(src) {
 
 // ---------------------------------------------------------------- templates
 
-const LOGO = '<svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="currentColor" opacity=".14"/><path d="M8 22 16 8l8 14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="21" r="2.4" fill="currentColor"/></svg>'
+const LOGO = '<span class="mark" aria-hidden="true">▲</span>'
 
 const THEME_BOOT = `(function(){try{var t=localStorage.getItem('docs-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()`
 
 function head({ title, description, canonical, rootRel, lang, mermaid, ogImage }) {
+  if (!ogImage) ogImage = canonicalBase(canonical, rootRel) + 'assets/og.png'
   return `<!doctype html>
 <html lang="${esc(lang)}" data-root="${esc(rootRel)}">
 <head>
@@ -273,7 +274,11 @@ function head({ title, description, canonical, rootRel, lang, mermaid, ogImage }
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(canonical)}">
-${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">\n` : ''}<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${esc(ogImage)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#111214">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="${rootRel}assets/favicon.svg" type="image/svg+xml">
 <script>${THEME_BOOT}</script>
@@ -282,16 +287,24 @@ ${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">\n` : ''}<meta 
 ${mermaid ? `<script defer src="${esc(mermaid.url)}" integrity="${esc(mermaid.integrity)}" crossorigin="anonymous"></script>\n` : ''}</head>`
 }
 
+// Open Graph needs an absolute URL: the page's canonical URL minus the path back to the site root.
+function canonicalBase(canonical, rootRel) {
+  const depth = rootRel ? rootRel.split('../').length - 1 : 0
+  let u = canonical.replace(/[?#].*$/, '')
+  u = u.slice(0, u.lastIndexOf('/') + 1)
+  for (let i = 0; i < depth; i++) u = u.replace(/[^/]+\/$/, '')
+  return u
+}
+
 function topbar({ rootRel, lang, switcher }) {
   const t = UI[lang] ?? UI.en
   return `<a class="skip" href="#main">${t.skip}</a>
 <header class="topbar">
   <button class="icon-btn menu-btn" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="${t.menu}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
-  <a class="brand" href="${rootRel}index.html">${LOGO}<span>AgentPress Core</span></a>
+  <a class="brand" href="${rootRel}index.html" aria-label="AgentPress ${t.docs}">${LOGO}<span class="brand-name">AgentPress</span><span class="docs-label">${t.docs}</span></a>
   <nav class="topnav" aria-label="Main">
-    <a href="${rootRel}index.html">${t.docs}</a>
-    <a href="${REPO}" rel="noopener">GitHub</a>
     <a href="${PRODUCT_SITE}" rel="noopener">agentpress.com.br</a>
+    <a href="${REPO}" rel="noopener">GitHub</a>
   </nav>
   <div class="topbar-end">
     ${switcher}
@@ -305,7 +318,7 @@ function topbar({ rootRel, lang, switcher }) {
 }
 
 function footer(rootRel) {
-  return `<footer class="footer"><p>AgentPress Core is open source under <a href="${REPO}/blob/main/LICENSE" rel="noopener">Apache-2.0</a>. <a href="${REPO}" rel="noopener">Source on GitHub</a> · <a href="${PRODUCT_SITE}" rel="noopener">agentpress.com.br</a> · <a href="${rootRel}project/security.html">Security</a></p></footer>`
+  return `<footer class="footer"><p class="f-copy">${LOGO}© AgentPress</p><nav aria-label="Footer"><a href="${PRODUCT_SITE}" rel="noopener">agentpress.com.br</a><a href="${REPO}" rel="noopener">GitHub</a><a href="${REPO}/blob/main/LICENSE" rel="noopener">Apache-2.0</a><a href="${rootRel}project/security.html">Security</a><a href="${REPO}" rel="noopener">Open source core</a></nav></footer>`
 }
 
 function sidebar({ rootRel, groups, current, lang }) {
@@ -374,13 +387,13 @@ function homePage({ site, base }, pages, bySrc, byOut) {
   const studio = byOut.get('studio-guide.html')
   const langLinks = ['pt-BR', 'es'].filter(l => byOut.has(`${l}/index.html`)).map(l => `<a href="${l}/index.html" hreflang="${l}" lang="${l}">${LANGS[l].name}</a>`)
   const desc = 'Documentation of AgentPress Core, an open-source framework for multi-tenant AI agent panels: tutorials, guides, reference and the HTTP API.'
-  return `${head({ title: 'AgentPress Core documentation', description: desc, canonical: site + base, rootRel: '', lang: 'en', ogImage: shot ? site + base + shot : '' })}
+  return `${head({ title: 'AgentPress Core documentation', description: desc, canonical: site + base, rootRel: '', lang: 'en', ogImage: site + base + 'assets/og.png' })}
 <body class="home">
 ${topbar({ rootRel: '', lang: 'en', switcher: '' })}
 <main id="main" class="home-main" tabindex="-1">
 <section class="hero">
   <div class="hero-text">
-    <p class="eyebrow">Open source, Apache-2.0</p>
+    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Open source, Apache-2.0</p>
     <h1>Build agent panels for many clients, from one installation</h1>
     <p class="lead">AgentPress Core is a framework for web apps where a team runs AI agents for many clients, with an admin screen that people who do not write code use every day. These pages teach it, step by step, and list every setting and route.</p>
     <p class="cta"><a class="btn primary" href="project/readme.html#quick-start">Quick start</a> <a class="btn" href="tutorials/01-first-run.html">Start the tutorials</a> <a class="btn ghost" href="overview.html">Documentation map</a></p>
