@@ -4,13 +4,13 @@
 # The harness refuses to bind 0.0.0.0, so the start command binds the container's own address
 # unless PRESS_HOST names another one. A loopback PRESS_HOST (127.0.0.1 from .env.example) is
 # ignored: inside a container it cannot be reached from the host.
-FROM node:24-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 RUN corepack enable
 WORKDIR /app
 COPY . .
 RUN pnpm install --frozen-lockfile --prod
 
-FROM node:24-bookworm-slim
+FROM node:26-bookworm-slim
 ENV NODE_ENV=production \
     DSH_HOME=/app \
     PRESS_PORT=8787
