@@ -10,7 +10,7 @@ through an [RFC](rfcs/README.md).
 
 Steps only a maintainer can do, listed in [docs/open-source.md](docs/open-source.md): choose the
 name and check trademarks, create the organisation, turn on branch protection and private
-vulnerability reporting, run a secret scan over the history, set up npm publishing, run the vendor key ceremony for [editions](docs/editions.md), have a lawyer read `ee/LICENSE`, `TRADEMARK.md` and the
+vulnerability reporting, run a secret scan over the history, set up npm publishing, run the vendor key ceremony for [editions](docs/editions.md), have a lawyer read `TRADEMARK.md` and the
 support agreement template. Prices are negotiated with each customer, so there is no price list to
 publish.
 

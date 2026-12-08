@@ -109,7 +109,7 @@ wants its own keys replaces `VENDOR_KEYS` and signs with its own tools.
 
 - The code outside `ee/` is Apache-2.0. Anyone may change `COMMUNITY` or remove a cap or a feature
   gate in a fork. They are a clear line for honest users, not copy protection. The code in `ee/` is
-  under a commercial licence ([../ee/LICENSE](../ee/LICENSE), a draft). See [open-source.md](open-source.md) for how
+  under a commercial licence ([../ee/LICENSE](../ee/LICENSE)). See [open-source.md](open-source.md) for how
   the business does not depend on them.
 - A revoked key stops working only in a release that lists it in `REVOKED_LICENCES` or `REVOKED_KIDS`; an installation that does not update keeps accepting it until `exp`. Issue short-lived keys (one year) for that reason.
 - The caps count drafts. A project's published version is not counted separately.

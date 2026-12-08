@@ -8,7 +8,7 @@ that carries the feature, the plugin is off everywhere.
 
 | Where | Licence |
 |---|---|
-| `ee/` | [ee/LICENSE](LICENSE): source-available, commercial. A DRAFT until a lawyer has read it |
+| `ee/` | [ee/LICENSE](LICENSE): source-available, commercial |
 | everything outside `ee/` | Apache-2.0, see [LICENSE](../LICENSE) |
 
 You may read, change and test the code here. Using it in production needs a valid Enterprise key or

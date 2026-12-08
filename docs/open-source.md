@@ -12,7 +12,7 @@ and trademark sections before the public launch.
 | Part | Licence | Why |
 |---|---|---|
 | `packages/core`, `plugins/`, `apps/`, `cli/`, `docs/`, everything here today | Apache-2.0 (already) | Permits commercial use, includes a patent grant, and is accepted by companies' legal teams. |
-| `ee/` (paid plugins, today `sso_oidc`) | A source-available commercial licence, [ee/LICENSE](../ee/LICENSE), a DRAFT until a lawyer has read it | Same model as Strapi and GitLab: the code is readable, using it in production needs a key. |
+| `ee/` (paid plugins, today `sso_oidc`) | A source-available commercial licence, [ee/LICENSE](../ee/LICENSE) | Same model as Strapi and GitLab: the code is readable, using it in production needs a key. |
 | Third-party plugins | Their author's choice | The directory requires an OSI licence for free listings. |
 
 Rules:
@@ -137,7 +137,7 @@ Only a maintainer can do these, in this order:
    release, but no Enterprise key can be sold or used. Keep each private key outside the repository,
    in a password manager or a secrets store, with a backup. If it is lost, no new key can be issued
    and every customer needs a new build and a new key.
-6. Have a lawyer read `ee/LICENSE`, `TRADEMARK.md` and
+6. Have a lawyer read `TRADEMARK.md` and
    [enterprise/support-agreement-template.md](enterprise/support-agreement-template.md). All three
    are drafts.
 7. Tag the release and push the tag. Check that the versions in `package.json` and
@@ -161,7 +161,7 @@ P1, for a complete self-hosted product:
 14. A documentation site generated from `docs/`.
 
 P2, paid and later. Built in 1.2.0: SSO with OpenID Connect, custom roles, audit export and the
-`ee/` folder with a draft licence ([enterprise.md](enterprise.md)). Still left:
+`ee/` folder with its commercial licence ([enterprise.md](enterprise.md)). Still left:
 
 15. SAML for SSO, SCIM provisioning, and an option to turn off password sign-in once SSO is on.
 16. Themes as installable packages (today a theme is data in the blueprint).

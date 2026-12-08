@@ -38,7 +38,7 @@ All notable changes to AgentPress Core are documented here. The format follows
     `GET /press/api/tenants/:id/audit/export`, CSV or JSONL, with a date range.
 - Plugin fields `feature` (a licence feature the plugin needs) and `signIn` (a Studio sign-in
   method). The core owns the signed state, PKCE, nonce and the session (`signin.js`).
-- `ee/`: paid plugins under a draft source-available licence (`ee/LICENSE`), loaded like
+- `ee/`: paid plugins under a source-available commercial licence (`ee/LICENSE`), loaded like
   `plugins/` and shipped in the Docker image, the Vercel build and generated products
   ([ADR 0009](docs/decisions/0009-enterprise-features-in-ee-and-core.md)).
 - A Studio "Auditoria" tab per client, and a draft support agreement template
