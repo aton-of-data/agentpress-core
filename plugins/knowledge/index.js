@@ -1,14 +1,16 @@
 import { clamp, definePressPlugin, fold, KNOWLEDGE_TOOL, searchTerms } from '../../packages/core/src/sdk.js'
 
 /**
- * Drop markdown the model copies into chat. With a cap, keep the sentences that
- * share words with the query (the answer is often at the end of a chunk) and
- * fall back to a window around those words. Same budget, the fact survives.
+ * Drop markdown the model copies into chat, one sentence or list item per line, so
+ * the structure of the document (headings, lists, table rows) survives. With a
+ * cap, keep the sentences that share words with the query (the answer is often at
+ * the end of a chunk) and fall back to a window around those words. Same budget,
+ * the fact survives.
  */
 export function factForModel(text, cap, query = '') {
   const raw = String(text ?? '').replace(/\*\*/g, '').replace(/^#{1,6} +/gm, '')
   const units = raw.split(/\n+|(?<=[.!?;:])\s+/).map(s => s.replace(/^[-*]\s*/, '').replace(/\s+/g, ' ').trim()).filter(s => s.length > 1)
-  const clean = units.join(' ')
+  const clean = units.join('\n')
   if (!cap || clean.length <= cap) return clean
   const terms = searchTerms(query)
   const hits = units
@@ -24,7 +26,7 @@ export function factForModel(text, cap, query = '') {
     fitting.push(h)
     used += h.u.length + 1
   }
-  if (fitting.length) return fitting.sort((a, b) => a.i - b.i).map(h => h.u).join(' ')
+  if (fitting.length) return fitting.sort((a, b) => a.i - b.i).map(h => h.u).join('\n')
   return windowClip(hits[0]?.u ?? clean, cap, terms)
 }
 
