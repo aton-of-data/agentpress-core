@@ -13,7 +13,7 @@
  */
 
 import { createContext, Script } from 'node:vm'
-import yaml from 'js-yaml'
+import * as yaml from 'js-yaml'
 import { lexicalRoute } from './runtime.js'
 
 export const EVAL_LIMITS = Object.freeze({ scenarios: 120, turns: 12, say: 6000, pattern: 600, bytes: 300_000 })
