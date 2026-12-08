@@ -241,7 +241,9 @@ the database tables can rebuild it. Keep the exported files where that person ca
 The pictures were taken on an installation with no key, so they show the Community state: custom
 roles are read-only with a notice, the export answers that it needs the Enterprise edition, and the
 SSO plugin carries the *Enterprise* tag and the note *requires the Enterprise edition*. With a key,
-the same screens let you act. [Tutorial 5](tutorials/05-enterprise.md) walks through each one.
+the same screens let you act: pictures of them with a demo key (a made-up licensee) are in
+[Tutorial 5](tutorials/05-enterprise.md) and the [Studio guide](studio-guide.md), which walk through
+each one.
 
 | Screen | Where | Picture |
 |---|---|---|
@@ -299,8 +301,8 @@ What it does not cover unless the agreement says so:
 - **The gate is in Apache code.** A fork can remove the gate in the core. The code in `ee/` is under
   a commercial licence that a fork does not get: see [../ee/README.md](../ee/README.md) and
   [decisions/0009](decisions/0009-enterprise-features-in-ee-and-core.md).
-- **Not set up yet in this repository:** the vendor key pair. Until a maintainer sets
-  `VENDOR_PUBLIC_KEY`, every key is refused and installations run as Community
+- **Vendor keys are not published yet.** Until the maintainers publish their keys in a release (the
+  vendor keyring, [licence-keys.md](licence-keys.md)), every key is refused and installations run as Community
   ([open-source.md](open-source.md)).
 
 ## Usage report

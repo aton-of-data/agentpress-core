@@ -139,7 +139,7 @@ in a scratch directory outside the repository.
 Commands:
 
 ```bash
-git clone -q /Users/kali_reis/Documents/Github/agentpress-core fresh
+git clone -q <path-to-agentpress-core> fresh
 psql postgresql://press:press@localhost:5432/postgres -c 'CREATE DATABASE press_test_fresh'
 psql postgresql://press:press@localhost:5432/press_test_fresh -c 'CREATE EXTENSION IF NOT EXISTS vector'
 cd fresh

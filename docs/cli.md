@@ -172,7 +172,7 @@ exits 1 and the installation stays on Community. Editions: [editions.md](edition
 
 ```bash
 agentpress license status
-agentpress license verify apl1.<payload>.<signature>
+agentpress license verify apl2.<payload>.<ed25519>.<ml-dsa-65>
 ```
 
 ## db (project)

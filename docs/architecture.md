@@ -537,7 +537,7 @@ flowchart TB
   get["registry.edition getter in index.js<br/>re-reads when the key changes"]
   read{"readLicense(key)"}
   empty["No key: Community"]
-  bad["Bad key: Community plus a problem text<br/>too long, wrong prefix apl1,<br/>no VENDOR_PUBLIC_KEY, bad signature,<br/>unknown edition, bad caps,<br/>expired more than 14 days ago"]
+  bad["Bad key: Community plus a problem text<br/>too long, prefix not apl2,<br/>no key in VENDOR_KEYS or unknown kid,<br/>bad signature,<br/>unknown edition, bad caps,<br/>expired more than 14 days ago"]
   ok["Valid key: edition, caps, features<br/>grace = true when past exp<br/>but inside 14 days"]
 
   key --> get --> read
@@ -564,8 +564,9 @@ Notes:
 
 - Removing or editing agents is always allowed, so an installation over its caps keeps running.
 - Blueprint seeding goes through `importBlueprint`, so a seed over the cap logs the 402 and goes on.
-- `VENDOR_PUBLIC_KEY` is `null` in this tree. Until a maintainer sets it, every key is refused and
-  the installation runs as Community.
+- The platform verifies keys against the vendor keyring ([licence-keys.md](licence-keys.md)). Until the
+  maintainers publish their keys in a release, the keyring is empty, every key is refused and the
+  installation runs as Community. A key signed by any other private key fails the signature check.
 - `hasFeature(edition, feature)` is called in two places. `PluginRegistry.licensed()` in `plugins.js`
   turns off a plugin that names a `feature` the key lacks (`isEnabled` returns false, and `signin.js`
   does not offer its method). `needFeature()` in `http.js` answers 402 for custom roles and audit

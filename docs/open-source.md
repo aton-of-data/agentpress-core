@@ -74,7 +74,7 @@ What they share:
 
 | Source | What the customer gets | Status |
 |---|---|---|
-| Enterprise key | caps set by the key (usually none), SSO (OpenID Connect), custom roles, audit export | built: caps, keys and the four features (also `white_label`) ([editions.md](editions.md), [enterprise.md](enterprise.md)). No vendor key pair yet, so no key can be issued. SAML is not built |
+| Enterprise key | caps set by the key (usually none), SSO (OpenID Connect), custom roles, audit export | built: caps, keys and the four features (also `white_label`) ([editions.md](editions.md), [enterprise.md](enterprise.md)). The vendor keys are not published yet, so no key is accepted until they are. SAML is not built |
 | Enterprise support agreement | answer time, private channel, fixes on older versions, upgrade help | a DRAFT template exists ([enterprise/support-agreement-template.md](enterprise/support-agreement-template.md)); a lawyer must review it. Nothing in the code |
 | Services | setup, custom plugins, blueprints and evals for a client, training | needs nothing in the code |
 | Cloud (hosted) | no servers to run, backups, upgrades | not built; reuses [deployment.md](deployment.md) (Vercel + Neon or Docker) |
@@ -132,9 +132,11 @@ Only a maintainer can do these, in this order:
    environment with required reviewers, and "Read and write" package permissions for Actions.
 3. Run a secret scanner over the history once (for example `gitleaks detect`).
 4. Add `NPM_TOKEN` to the `npm` environment, or set up npm trusted publishing for `release.yml`.
-5. Generate the vendor key pair and set `VENDOR_PUBLIC_KEY` ([editions.md](editions.md)). Without
-   it every installation runs as Community, which is a valid first release, but no Enterprise key
-   can be sold or used.
+5. Run the vendor key ceremony and publish the public keys in the vendor keyring
+   ([licence-keys.md](licence-keys.md)). Until then every installation runs as Community, which is a valid first
+   release, but no Enterprise key can be sold or used. Keep each private key outside the repository,
+   in a password manager or a secrets store, with a backup. If it is lost, no new key can be issued
+   and every customer needs a new build and a new key.
 6. Have a lawyer read `ee/LICENSE`, `TRADEMARK.md` and
    [enterprise/support-agreement-template.md](enterprise/support-agreement-template.md). All three
    are drafts.
@@ -172,6 +174,6 @@ P2, paid and later. Built in 1.2.0: SSO with OpenID Connect, custom roles, audit
 1. The maintainer steps of the P0 list.
 2. Tag the release (new features, no breaking change), publish npm and the Docker image.
 3. Announce with the quick start, `docs/editions.md` and this page linked.
-4. Take the first Enterprise customers by hand (keys signed with `scripts/license.mjs`) before building
+4. Take the first Enterprise customers by hand (keys issued by the maintainers, see [licence-keys.md](licence-keys.md)) before building
    billing.
 5. Then the P1 list, the plugin directory first.

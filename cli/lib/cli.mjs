@@ -48,7 +48,7 @@ export const COMMANDS = {
   license: {
     summary: 'Show or verify the licence key (edition, caps, expiry); the key is never printed', usage: 'license status [--key <key>] [--json] | license verify <key> [--json] | license report', project: true, run: licenseCmd,
     options: { key: str('status: verify this key instead of PRESS_LICENSE_KEY'), ...JSON_FLAG },
-    examples: ['agentpress license status', 'agentpress license verify apl1.<payload>.<signature>', 'agentpress license report > usage.json'],
+    examples: ['agentpress license status', 'agentpress license verify apl2.<payload>.<ed25519>.<ml-dsa-65>', 'agentpress license report > usage.json'],
   },
   db: {
     summary: 'Database status: schema version against this platform, tenants and agents (read-only)', usage: 'db status [--json]', project: true, run: dbCmd,

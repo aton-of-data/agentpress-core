@@ -97,7 +97,7 @@ edição, and `GET /press/api/global/license` returns it as `checkin`.
 | `PRESS_TELEMETRY=off` (also `0`, `false`) | Nothing is sent and nothing is stored. |
 | `DO_NOT_TRACK=1` | The same. |
 | `PRESS_TELEMETRY=print` | The exact payload is logged once and nothing is sent. |
-| `PRESS_CHECKIN_URL=<url>` | Send it to your own endpoint instead. |
+| `PRESS_CHECKIN_URL=<url>` | Send it to your own endpoint instead. It must be `https`, with no `user:password`. `http` is accepted only for `localhost`, `127.0.0.1` and `[::1]`. An invalid value turns the check-in off and logs one warning. The check-in does not follow redirects. |
 
 It is also off under `node --test`. Variables are in
 [reference/configuration.md](reference/configuration.md). An installation without internet access

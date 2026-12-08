@@ -384,7 +384,7 @@ test('license status and verify: no key, a bad key, env and .env, never printing
   const d = make('--preset', 'minimal'); link(d)
   const none = cli(['license', 'status'], { cwd: d, env: { PRESS_LICENSE_KEY: '' } })
   assert.equal(none.status, 0, none.stderr); assert.match(none.stdout, /Edition\s+Community/); assert.match(none.stdout, /projects\s+3/); assert.match(none.stdout, /agents\s+10/); assert.match(none.stdout, /PRESS_LICENSE_KEY is not set/)
-  const key = 'apl1.c2VjcmV0LXBheWxvYWQ.c2lnbmF0dXJl'
+  const key = 'apl2.c2VjcmV0LXBheWxvYWQ.c2lnbmF0dXJl.c2lnbmF0dXJlMg'
   const bad = cli(['license', 'status', '--key', key], { cwd: d })
   assert.equal(bad.status, 1); assert.match(bad.stdout, /problem/); assert.match(bad.stdout, /source\s+--key/)
   assert.doesNotMatch(bad.stdout + bad.stderr, /c2VjcmV0|c2lnbmF0/, 'the key is not echoed')

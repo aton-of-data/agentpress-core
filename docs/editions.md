@@ -62,16 +62,25 @@ Every installation also sends a daily check-in (version, edition, counts) unless
 
 ## Licence keys
 
-A key is `apl1.<payload>.<signature>`. The payload is JSON:
+A key is `apl2.<payload>.<ed25519 signature>.<ml-dsa-65 signature>`, every part base64url. The
+payload is JSON:
 
 ```json
-{ "v": 1, "edition": "enterprise", "sub": "Example Ltd", "projects": 25, "agents": 200,
-  "features": [], "exp": "2027-12-31T23:59:59.000Z", "iat": "..." }
+{ "v": 2, "kid": "vk-2026a", "jti": "<128-bit random id>", "aud": "agentpress-core",
+  "edition": "enterprise", "sub": "Example Ltd", "projects": 25, "agents": 200,
+  "features": [], "iat": "...", "nbf": "...", "exp": "2027-12-31T23:59:59.000Z" }
 ```
 
-`projects` or `agents` set to `null` means no cap. The signature is Ed25519 over the payload bytes.
-The platform checks it with the public key in `VENDOR_PUBLIC_KEY`. It works offline and never calls
-a licence server.
+`projects` or `agents` set to `null` means no cap. `exp` is required; `nbf` is optional. Both
+signatures cover the payload bytes with the prefix `agentpress-licence-v2` and a zero byte: Ed25519
+and ML-DSA-65 (post-quantum). The platform looks up `kid` in the public keys of `VENDOR_KEYS` in
+`packages/core/src/edition.js`, refuses a `kid` or `jti` listed in `REVOKED_KIDS` or
+`REVOKED_LICENCES`, and needs the Ed25519 signature to verify. It also needs ML-DSA-65 to verify
+when the Node runtime has it (Node 24.7 or newer). On an older Node it accepts the key on Ed25519
+alone and sets `pq: false` in the edition, unless `PRESS_LICENSE_REQUIRE_PQ=1`. It works offline
+and never calls a licence server. `VENDOR_KEYS` is empty until the maintainers add their public
+keys, so until then every key is refused. The old `apl1` format is not accepted.
+Details: [licence-keys.md](licence-keys.md).
 
 A key keeps working for 14 days (`GRACE_DAYS`) after `exp`. After that the installation runs as
 Community, and the reason is in the log and in `GET /press/api/global/license`.
@@ -81,7 +90,7 @@ Community, and the reason is in the log and in `GET /press/api/global/license`.
 Either:
 
 - set `PRESS_LICENSE_KEY` in the environment (wins over the saved one), or
-- `PUT /press/api/global/license` with `{ "key": "apl1..." }` as a platform admin
+- `PUT /press/api/global/license` with `{ "key": "apl2..." }` as a platform admin
   (`policy.global.edit`). The key is saved in `press_settings` and reaches every replica through the
   settings cache. An empty `key` removes it.
 
@@ -90,19 +99,11 @@ current usage. They never show the key.
 
 ### Issuing keys (maintainers)
 
-```bash
-node scripts/license.mjs keygen --out ~/.agentpress/license-private.pem
-```
-
-This prints the public key. Paste it into `VENDOR_PUBLIC_KEY` and release. Until that is done, this
-build refuses every key and runs as Community.
-
-```bash
-node scripts/license.mjs sign --key ~/.agentpress/license-private.pem \
-  --edition enterprise --sub "Example Ltd" --projects 25 --agents 200 --exp 2027-12-31
-```
-
-Never commit the private key. Whoever holds it can issue keys for every installation.
+Keys are issued by the maintainers' private tooling. This repository holds only the code that
+verifies a key and the public keys in `VENDOR_KEYS`. The private keys are encrypted at rest and never
+leave the vendor's signing environment. To revoke a key, a maintainer adds its `jti` or `kid` to
+`REVOKED_LICENCES` or `REVOKED_KIDS` and releases. See [licence-keys.md](licence-keys.md). A fork that
+wants its own keys replaces `VENDOR_KEYS` and signs with its own tools.
 
 ## Limits of this design
 
@@ -110,7 +111,7 @@ Never commit the private key. Whoever holds it can issue keys for every installa
   gate in a fork. They are a clear line for honest users, not copy protection. The code in `ee/` is
   under a commercial licence ([../ee/LICENSE](../ee/LICENSE), a draft). See [open-source.md](open-source.md) for how
   the business does not depend on them.
-- Keys are not revoked before `exp`. Issue short-lived keys (one year) for that reason.
+- A revoked key stops working only in a release that lists it in `REVOKED_LICENCES` or `REVOKED_KIDS`; an installation that does not update keeps accepting it until `exp`. Issue short-lived keys (one year) for that reason.
 - The caps count drafts. A project's published version is not counted separately.
 - Studio has a "Licença e edição" screen for the edition, the usage and the key. It warns when the
   project cap is reached, and a 402 error there points to that screen. It has no screen for the

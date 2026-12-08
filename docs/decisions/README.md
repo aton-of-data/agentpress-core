@@ -58,7 +58,7 @@ What else we considered and why we did not choose it.
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-apache-core-and-future-ee.md) | Apache-2.0 core, with a separate `ee/` folder later | Accepted |
-| [0002](0002-open-core-editions-with-offline-keys.md) | Open-core editions with caps and offline Ed25519 keys | Accepted |
+| [0002](0002-open-core-editions-with-offline-keys.md) | Open-core editions with caps and offline Ed25519 keys | Superseded by 0011 |
 | [0003](0003-versioned-migrations-with-downgrade-guard.md) | Versioned migrations with a downgrade guard | Accepted |
 | [0004](0004-dco-over-cla.md) | DCO sign-off instead of a CLA | Accepted |
 | [0005](0005-node-server-bun-tooling.md) | Node for the server, Bun only for tooling | Accepted |
@@ -67,3 +67,4 @@ What else we considered and why we did not choose it.
 | [0008](0008-two-editions-community-and-enterprise.md) | Two editions: Community and Enterprise | Accepted |
 | [0009](0009-enterprise-features-in-ee-and-core.md) | Enterprise features: plugins in `ee/`, or gated core code | Accepted |
 | [0010](0010-opt-out-checkin-and-enterprise-usage-report.md) | Opt-out check-in and an Enterprise usage report | Accepted |
+| [0011](0011-hybrid-post-quantum-licence-keys.md) | Hybrid Ed25519 and ML-DSA-65 licence keys with a keyring | Accepted |
