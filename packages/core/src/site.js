@@ -13,6 +13,18 @@ const SITE_SECTION = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 /** Folders of apps/site that would shadow a platform route. */
 const SITE_RESERVED = new Set(['press', 'c'])
 
+/**
+ * A web address without its trailing slashes. A loop, not `/\/+$/`: that pattern
+ * rescans the rest of the string from every slash, so a long run of them is quadratic.
+ * @param {unknown} url
+ */
+export function trimSlashes(url) {
+  const s = String(url ?? '')
+  let end = s.length
+  while (end > 0 && s.charCodeAt(end - 1) === 47) end--
+  return s.slice(0, end)
+}
+
 /** Studio and the chat page import `/analytics.js` from the landing; a product without one gets this no-op. */
 export const ANALYTICS_STUB = 'export function track() {}\n'
 

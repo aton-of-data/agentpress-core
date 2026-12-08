@@ -59,8 +59,8 @@ test('gmail and calendar calls go to the fixed Google URLs', async () => {
   await fetchFreeBusy(fetchFn, 'tok', { calendarId: 'primary', timeMin: '2026-12-01T15:00:00.000Z', timeMax: '2026-12-01T16:00:00.000Z' })
   await sendGmail(fetchFn, 'tok', { raw: 'abc', threadId: 'th1' })
   await createEvent(fetchFn, 'tok', { calendarId: 'primary', summary: 'Reunião', start: '2026-12-02T15:00:00.000Z', end: '2026-12-02T15:30:00.000Z', timeZone: 'America/Sao_Paulo', attendees: ['ana@ex.com'] })
-  assert.ok(calls[0].url.includes('https://www.googleapis.com/calendar/v3/freeBusy'))
-  assert.ok(calls[1].url.includes('https://gmail.googleapis.com/gmail/v1/users/me/messages/send'))
+  assert.ok(calls[0].url.startsWith('https://www.googleapis.com/calendar/v3/freeBusy'))
+  assert.ok(calls[1].url.startsWith('https://gmail.googleapis.com/gmail/v1/users/me/messages/send'))
   assert.match(calls[2].url, /\/calendars\/primary\/events\?sendUpdates=all&conferenceDataVersion=1$/)
 })
 

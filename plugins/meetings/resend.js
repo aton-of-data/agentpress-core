@@ -7,7 +7,7 @@
  * @module
  */
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { isHome, PRODUCT } from '../../packages/core/src/sdk.js'
+import { htmlTokens, isHome, PRODUCT } from '../../packages/core/src/sdk.js'
 
 const API = 'https://api.resend.com'
 const TOLERANCE_S = 300
@@ -91,11 +91,21 @@ export function sendResend(fetchFn, settings, { card, subject, text, html, inRep
   })
 }
 
+/** Text of an e-mail's HTML, in one pass: no `<` survives, and a hostile body cannot make a pattern rescan it. */
+export function htmlToText(html) {
+  let out = ''
+  for (const t of htmlTokens(html, { skip: ['style', 'script'] })) {
+    if (t.text !== undefined) out += t.text
+    else if (t.tag === 'br' || (t.close && (t.tag === 'p' || t.tag === 'div'))) out += '\n'
+  }
+  return out.replace(/&nbsp;/g, ' ')
+}
+
 /** Body of a received e-mail. Needs an API key with full access. */
 export async function receivedEmail(fetchFn, settings, emailId) {
   const mail = await resendJson(fetchFn, settings.resend_api_key, `/emails/receiving/${encodeURIComponent(emailId)}`)
   const headers = Object.fromEntries(Object.entries(mail.headers ?? {}).map(([k, v]) => [k.toLowerCase(), String(v)]))
-  const text = mail.text || String(mail.html ?? '').replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/<br\s*\/?>|<\/p>|<\/div>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ')
+  const text = mail.text || htmlToText(mail.html)
   return {
     // DMARC ties the From domain to who really sent it.
     authentic: mail.authentication?.dmarc === 'pass',

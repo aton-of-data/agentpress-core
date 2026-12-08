@@ -62,7 +62,7 @@ test('links and images go through the rewrite hooks', () => {
 
 test('raw HTML outside the allowlist is escaped; the allowlist passes', () => {
   const r = renderMarkdown('<img src=x onerror=alert(1)> <iframe src="//evil"></iframe> <kbd>Ctrl</kbd> <script>1</script>\n\n<details>\n<summary>More</summary>\n\nHidden **text**\n\n</details>\n')
-  assert.ok(!/<img|<iframe|<script|onerror=alert\(1\)>/.test(r.html.replace(/&lt;[^]*?&gt;/g, '')), r.html)
+  assert.ok(!/<img|<iframe|<script|onerror=alert\(1\)>/i.test(r.html.replace(/&lt;[^]*?&gt;/g, '')), r.html)
   assert.match(r.html, /&lt;img src=x onerror=alert\(1\)&gt;/)
   assert.match(r.html, /<kbd>Ctrl<\/kbd>/)
   assert.match(r.html, /<details>\n<summary>More<\/summary>/)

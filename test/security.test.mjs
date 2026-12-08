@@ -238,3 +238,20 @@ test('a stylesheet cannot freeze the brand import', () => {
   assert.ok(Date.now() - t0 < 4000, `${Date.now() - t0} ms`)
   assert.equal(paletteFrom(':root{--brand-primary:#1f6feb} .btn{background:#1f6feb;color:#fff}').accent, '#1f6feb')
 })
+
+test('a public address with a long run of slashes is trimmed in linear time', async () => {
+  const { trimSlashes } = await import('../packages/core/src/site.js')
+  assert.equal(trimSlashes('https://x.example///'), 'https://x.example')
+  assert.equal(trimSlashes(undefined), '')
+  assert.equal(trimSlashes('/////'), '')
+  const t0 = Date.now()
+  assert.equal(trimSlashes(`${'/'.repeat(300_000)}x`).length, 300_001)
+  assert.ok(Date.now() - t0 < 200, `${Date.now() - t0} ms`)
+})
+
+test('Studio picks a view from the address bar only among its own keys', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../apps/studio/app.js', import.meta.url), 'utf8')
+  assert.match(src, /const ownView = .*Object\.hasOwn\(table, key\)/)
+  assert.doesNotMatch(src, /(?:TENANT_VIEWS|GLOBAL_VIEWS)\[(?:tab|r\.a)\]/, 'a plain object also answers to constructor and __proto__')
+})
