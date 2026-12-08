@@ -23,6 +23,7 @@ import { importBlueprint, syncManagedBlueprints } from './blueprints.js'
 import { OfflineAdapter, OFFLINE_PROVIDER } from './offline.js'
 import { ConcurrencyGate } from './limits.js'
 import { readLicense } from './edition.js'
+import { createCheckin } from './checkin.js'
 import { setModelDefaults } from './policy.js'
 import providers from './providers.cjs'
 import { KnowledgeService, deferredBackend } from './knowledge.js'
@@ -134,6 +135,8 @@ export function apply(ctx, config) {
       return licence.edition
     },
   })
+  const checkin = createCheckin({ store, registry, logger: ctx.logger })
+  ctx.effect(() => () => checkin.stop())
   const assistant = new KnowledgeAssistant({ ctx, store, registry, runtime, knowledge })
   assistant.install()
 
@@ -166,7 +169,7 @@ export function apply(ctx, config) {
   /** Boot progress, reported by /press/health: `ready` once the admin, plugins and seed are done. */
   const boot = { ready: false, error: undefined }
   installHttp(ctx, {
-    boot, store, registry, runtime, channels, knowledge, assistant, turns, telemetry, jobs, staticRoot: config.staticRoot, llmMode, catalog, publicUrl: config.publicUrl,
+    boot, store, registry, runtime, channels, knowledge, assistant, turns, telemetry, jobs, checkin, staticRoot: config.staticRoot, llmMode, catalog, publicUrl: config.publicUrl,
     limits: {
       trustProxy: config.trustProxy || process.env.PRESS_TRUST_PROXY === '1',
       chatPerMinutePerIp: config.chatPerMinutePerIp, chatPerMinutePerVisitor: config.chatPerMinutePerVisitor,
@@ -270,6 +273,7 @@ export function apply(ctx, config) {
   void bootstrap().then(loadPlugins).then(seed).then(syncManaged).then(() => {
     boot.ready = true
     ctx.logger?.info?.('press: ready — store=%s, llm=%s (%s), knowledge=%s%s, %d clients, %d plugins, Studio at %s/press/studio/', store.kind, llmMode, catalog.available.map(m => m.id).join(', ') || 'no keys', knowledge.kind, embedder ? ` + ${embedder.id}` : ' (lexical)', store.listTenants().length, registry.plugins.size, config.publicUrl)
+    checkin.start()
   }).catch(e => { boot.ready = true; boot.error = String(e?.message ?? e).slice(0, 200); ctx.logger?.warn?.('press: boot failed: %s', e?.stack ?? e) })
 }
 

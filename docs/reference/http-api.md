@@ -329,6 +329,12 @@ curl -s $BASE/api/global/license -H "authorization: Bearer $TOKEN"
  "problem":null,"features":[],"limits":{"projects":3,"agents":10},"usage":{"projects":2,"agents":2}}
 ```
 
+The answer also has `checkin`: `{ enabled, mode, last, latest, url, updateAvailable }`, what the daily
+check-in learned ([../telemetry.md](../telemetry.md)). It is read-only.
+
+`GET /api/global/license/report` (needs `policy.global.edit`) downloads the usage report as JSON: the
+check-in payload plus `generatedAt`. Air-gapped Enterprise installations send it by e-mail.
+
 Save a key (needs the `policy.global.edit` permission). An empty `key` removes the saved one:
 
 ```bash

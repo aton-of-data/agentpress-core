@@ -400,6 +400,16 @@ test('license status and verify: no key, a bad key, env and .env, never printing
   assert.equal(cli(['license'], { cwd: d }).status, 2)
   assert.equal(cli(['license', 'verify'], { cwd: d }).status, 2)
   assert.equal(cli(['license', 'renew'], { cwd: d }).status, 2)
+  assert.equal(cli(['license', 'report', 'extra'], { cwd: d }).status, 2)
+})
+
+test('license report: the check-in payload plus generatedAt, from the database, with no server', () => {
+  const d = make('--preset', 'minimal'); link(d)
+  const r = cli(['license', 'report'], { cwd: d, env: { DATABASE_URL: process.env.TEST_DATABASE_URL || 'postgresql://press:press@localhost:5432/press_test', PRESS_LICENSE_KEY: '' } })
+  assert.equal(r.status, 0, r.stderr)
+  const j = JSON.parse(r.stdout)
+  assert.deepEqual(Object.keys(j), ['v', 'instance', 'version', 'edition', 'keyId', 'licensee', 'features', 'ee', 'usage', 'limits', 'atCap', 'runtime', 'node', 'os', 'generatedAt'])
+  assert.equal(j.edition, 'community')
 })
 
 test('db status: real Postgres, behind, ahead, no tables, unreachable, no URL', async () => {

@@ -70,7 +70,7 @@ export async function startApp(opts = {}) {
     registry.knowledge = new KnowledgeService({ store, registry, backend: knowledgeBackend })
   }
   const runtime = opts.runtime ?? stubRuntime()
-  installHttp(ctx, { store, registry, runtime, channels: new Map(), staticRoot: './apps', llmMode: 'offline', publicUrl: 'http://test', limits: opts.limits, jobs: opts.jobs })
+  installHttp(ctx, { store, registry, runtime, channels: new Map(), staticRoot: './apps', llmMode: 'offline', publicUrl: 'http://test', limits: opts.limits, jobs: opts.jobs, checkin: opts.checkin })
   const adminId = await store.upsertUser({ email: 'admin@agentpress.local', name: 'Admin', globalRole: 'platform_admin' })
   const adminToken = await store.issueToken(adminId, 'test')
   const server = createServer(async (req, res) => {

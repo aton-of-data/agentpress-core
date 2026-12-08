@@ -110,7 +110,7 @@ const HTTPS_URL = v => { try { return new URL(v).protocol === 'https:' } catch {
 /** Keys that end up in a style attribute or a URL: each one has a shape. */
 const SITE_THEME = {
   accent: 'color', accent_2: 'color', background: 'color', surface: 'color', text: 'color',
-  logo_url: 'image', font_url: 'font', source_url: 'url',
+  logo_url: 'image', font_url: 'font', source_url: 'url', hide_branding: 'bool',
 }
 const AGENT_THEME = { color: 'color', avatar: 'avatar', display_name: 'text' }
 /** An agent avatar is an emoji/initials (≤ 4 chars) or an https image. */
@@ -120,6 +120,7 @@ function themeProblems(theme, where, shape) {
   for (const [k, kind] of Object.entries(shape)) {
     const v = theme[k]
     if (v === undefined || v === null || v === '') continue
+    if (kind === 'bool') { if (typeof v !== 'boolean') p.push(`${where}.${k}: true ou false`); continue }
     if (typeof v !== 'string') { p.push(`${where}.${k}: texto`); continue }
     if (kind === 'color' && !COLOR.test(v)) p.push(`${where}.${k}: cor no formato #rrggbb`)
     if ((kind === 'image' || kind === 'url') && !HTTPS_URL(v) && !(kind === 'image' && v.startsWith('/'))) p.push(`${where}.${k}: endereço https`)

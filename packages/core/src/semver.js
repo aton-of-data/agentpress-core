@@ -85,3 +85,15 @@ export function requiresProblem(def, platformVersion) {
   if (!def?.requires || satisfies(platformVersion, def.requires)) return null
   return `plugin ${def.id ?? '?'} requires platform ${def.requires}, this is ${platformVersion}`
 }
+
+/**
+ * Is version `a` newer than version `b`? Both must be `x.y.z`; anything else is false.
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
+export function isNewer(a, b) {
+  const x = parse(a)
+  const y = parse(b)
+  return !!x && !!y && compare(x, y) > 0
+}

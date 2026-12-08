@@ -127,9 +127,9 @@ const rolesCatalog = () => api('GET', '/global/roles').catch(() => null)
 const customRolesOf = (catalog, scope) => (catalog?.custom ?? []).filter(r => r.scope === scope)
 
 /** Downloads an audit export with the session's header: the token never goes in the URL. */
-async function downloadAudit(path, format, note) {
+async function downloadAudit(path, format, note, filename = 'auditoria.' + format) {
   note.innerHTML = ''
-  const res = await fetch('/press/api' + path + '?' + new URLSearchParams({ format }), { headers: authHeader() })
+  const res = await fetch('/press/api' + path + (format ? '?' + new URLSearchParams({ format }) : ''), { headers: authHeader() })
   if (res.status === 401) { logout(); return }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
@@ -137,10 +137,13 @@ async function downloadAudit(path, format, note) {
     return
   }
   const url = URL.createObjectURL(await res.blob())
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'auditoria.' + format })
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename })
   document.body.append(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10000)
 }
+/** The new version the check-in learned about, for people who administer the network; otherwise null. */
+const checkinUpdate = () => (canGlobal('policy.global.edit') ? api('GET', '/global/license').then(l => (l.checkin?.updateAvailable ? l.checkin : null)).catch(() => null) : Promise.resolve(null))
+const updateLine = u => `Versão nova disponível: ${esc(u.latest)}${u.url ? ` <a href="${esc(u.url)}" target="_blank" rel="noopener">ver</a>` : ''}`
 const exportButtons = path => `<div data-export><div class="row" style="gap:6px"><button class="sm" data-act="audit-export" data-path="${esc(path)}" data-format="csv">Exportar CSV</button><button class="sm" data-act="audit-export" data-path="${esc(path)}" data-format="jsonl">Exportar JSONL</button></div><div data-export-note></div></div>`
 
 // ── single sign-on ─────────────────────────────────────────────────────────
@@ -528,6 +531,7 @@ function shell(content) {
       <div class="foot"><div style="color:#d6dae3;font-weight:600">${esc(state.me?.user?.name)}</div><div>${esc(state.me?.globalRoleLabel ?? 'acesso por cliente')}</div>
         <div style="margin-top:6px"><span class="pill dot ${state.meta?.llmMode === 'offline' ? 'warn' : 'ok'}" style="background:transparent;padding:0">${state.meta?.llmMode === 'offline' ? 'offline (sem chave)' : esc(onProviders().map(p => p.label).join(', ') || '—')}</span></div>
         ${state.noAuth ? '<span class="pill warn" title="PRESS_AUTH_DISABLED=1">sem token (dev local)</span>' : '<div class="row" style="gap:6px"><button data-act="my-password">Minha senha</button><button data-act="logout">Sair</button></div>'}
+        ${state.update ? `<div style="margin-top:6px" class="sub">${updateLine(state.update)}</div>` : ''}
         <div style="margin-top:6px">${localeSelect()}</div></div>
     </nav>
     <main class="main" id="main">${content}</main>
@@ -1321,6 +1325,9 @@ function themeEditor(t) {
       <label class="field">Mensagem de boas-vindas<textarea id="th-welcome">${esc(th.welcome)}</textarea></label>
       <label class="field">Sugestões de início<span class="help">Uma por linha.</span><textarea id="th-starters">${esc((th.starters ?? []).join('\n'))}</textarea></label>
       <label class="field">Texto do campo<input id="th-placeholder" value="${esc(th.placeholder)}"></label>
+      ${(state.meta?.edition?.features ?? []).includes('white_label')
+        ? `<label class="row" style="gap:8px"><input type="checkbox" id="th-hide-branding" ${th.hide_branding ? 'checked' : ''}> Ocultar a marca da plataforma no chat</label>`
+        : `<label class="row" style="gap:8px"><input type="checkbox" id="th-hide-branding" disabled> Ocultar a marca da plataforma no chat <span class="pill warn">requer a edição Enterprise</span></label>`}
 </div></div>`
 }
 
@@ -1843,7 +1850,7 @@ const NETWORK_MODE_LABELS = {
 const channelName = c => ({ email: '✉ E-mail', web: 'Site', whatsapp: 'WhatsApp' }[c] ?? c)
 
 // ── views: global ──────────────────────────────────────────────────────────
-const FEATURE_LABEL = { sso: 'Login único (SSO)', custom_roles: 'Papéis personalizados', audit_export: 'Exportação da auditoria' }
+const FEATURE_LABEL = { sso: 'Login único (SSO)', custom_roles: 'Papéis personalizados', audit_export: 'Exportação da auditoria', white_label: 'Sem a marca da plataforma no chat' }
 const GLOBAL_VIEWS = {
   async modelos() {
     const c = state.meta?.providers ?? { providers: [], tiers: {} }
@@ -1935,6 +1942,9 @@ const GLOBAL_VIEWS = {
     const edit = canGlobal('policy.global.edit')
     const meter = (text, used, cap) => `<div class="card stat"><span class="k">${text}</span>${cap == null ? '' : budgetBar(used, cap)}</div>`
     const capText = cap => (cap == null ? 'sem limite' : String(cap))
+    const c = l.checkin ?? { enabled: false, mode: 'off' }
+    state.update = c.updateAvailable ? c : null
+    const stateText = c.mode === 'print' ? 'só mostra no registro, não envia' : c.enabled ? 'ligado' : 'desligado'
     return `<div class="head"><div><h1>Licença e edição</h1><div class="sub">Sem chave, esta instalação roda como Community.</div></div></div>
       <div class="cols-2"><div class="card stack"><h2>${esc(l.label)}</h2>
         ${l.licensee ? `<div class="sub">${esc(`Licenciado: ${l.licensee}`)}</div>` : ''}
@@ -1943,7 +1953,14 @@ const GLOBAL_VIEWS = {
         ${meter(`Projetos: ${l.usage.projects} de ${capText(l.limits?.projects)}`, l.usage.projects, l.limits?.projects ?? null)}${meter(`Agentes: ${l.usage.agents} de ${capText(l.limits?.agents)}`, l.usage.agents, l.limits?.agents ?? null)}
         <div><b>Recursos</b></div>${Object.entries(FEATURE_LABEL).map(([id, name]) => `<div class="row"><span>${name}</span><span class="spacer"></span>${l.features.includes(id) ? '<span class="pill ok">incluído</span>' : '<span class="pill">não incluído</span>'}</div>`).join('')}
         ${l.features.filter(f => !FEATURE_LABEL[f]).length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${l.features.filter(f => !FEATURE_LABEL[f]).map(f => `<span class="pill accent">${esc(f)}</span>`).join('')}</div>` : ''}
+        ${edit && l.edition === 'enterprise' ? '<div class="row"><button data-act="license-report">Baixar relatório de uso</button><span class="sub">Para instalações sem acesso à internet: envie o arquivo por e-mail, como no contrato.</span></div><div data-export><div data-export-note></div></div>' : ''}
         ${l.edition === 'community' ? '<div class="sub">Precisa de SSO, papéis personalizados, exportação da auditoria ou suporte com prazo? Veja a edição Enterprise: fale com os mantenedores.</div>' : ''}</div>
+      ${edit && c.updateAvailable ? `<div class="notice warn">${updateLine(c)}</div>` : ''}
+      <div class="card stack"><h2>Informe de versão</h2>
+        <div class="sub">Esta instalação informa uma vez por dia a versão, a edição e quantos projetos e agentes usa. Nada de conversas, nomes ou e-mails.</div>
+        <div class="row"><span>Estado</span><span class="spacer"></span><span class="pill ${c.enabled ? 'ok' : ''}">${stateText}</span></div>
+        ${c.last ? `<div class="sub">${esc(`Último envio: ${c.last}`)}</div>` : ''}
+        <div class="sub">Como desligar: defina PRESS_TELEMETRY=off no ambiente e reinicie. Detalhes em docs/telemetry.md.</div></div>
       ${edit ? `<form class="card stack" data-form="glicense"><h2>Chave de licença</h2>
         <label class="field">Chave de licença<textarea name="key" rows="4" placeholder="apl1.…" autocomplete="off" spellcheck="false"></textarea></label>
         <div class="row"><button class="primary">Salvar chave</button><button type="button" class="ghost danger" data-act="license-remove">Remover chave</button></div></form>` : ''}</div>`
@@ -2046,7 +2063,10 @@ async function render() {
     return
   }
   try {
-    if (!state.me) [state.me, state.meta] = await Promise.all([api('GET', '/me'), api('GET', '/meta')])
+    if (!state.me) {
+      [state.me, state.meta] = await Promise.all([api('GET', '/me'), api('GET', '/meta')])
+      state.update = await checkinUpdate()
+    }
     document.title = `${productName()} Studio`
     if (location.hash.startsWith('#/conectar?')) {
       const q = new URLSearchParams(location.hash.slice('#/conectar?'.length))
@@ -2346,6 +2366,7 @@ document.addEventListener('click', async e => {
         sessionStorage.setItem(SSO_KEY, browser)
         location.assign(data.url); break
       }
+      case 'license-report': await downloadAudit('/global/license/report', '', el.closest('.card').querySelector('[data-export-note]'), 'usage-report.json'); break
       case 'audit-export': await downloadAudit(el.dataset.path, el.dataset.format, el.closest('[data-export]').querySelector('[data-export-note]')); break
       case 'user-invite': { const r = await api('POST', `/global/users/${el.dataset.id}/invite`); showInvite(r, el.dataset.name || 'a pessoa'); break }
       case 'my-password': modal(`<h2>Minha senha</h2><form data-form="my-password" class="stack">
@@ -2513,7 +2534,8 @@ document.addEventListener('click', async e => {
       }
       case 'save-theme': await saveBranch('theme', s => {
         s.theme = { ...s.theme, title: $('#th-title').value, tagline: $('#th-tagline').value, accent: $('#th-accent').value, accent_2: $('#th-accent2').value, background: $('#th-bg').value, text: $('#th-text').value, mode: $('#th-mode').value, welcome: $('#th-welcome').value, placeholder: $('#th-placeholder').value, starters: $('#th-starters').value.split('\n').map(x => x.trim()).filter(Boolean),
-          logo_url: $('#th-logo').value.trim() || undefined, radius: $('#th-radius').value, font: $('#th-font').value, font_family: $('#th-font-family').value.trim() || undefined, font_url: $('#th-font-url').value.trim() || undefined }
+          logo_url: $('#th-logo').value.trim() || undefined, radius: $('#th-radius').value, font: $('#th-font').value, font_family: $('#th-font-family').value.trim() || undefined, font_url: $('#th-font-url').value.trim() || undefined,
+          ...($('#th-hide-branding').disabled ? {} : { hide_branding: $('#th-hide-branding').checked || undefined }) }
       }, 'Aparência salva no rascunho. Os clientes ainda não veem.'); break
       case 'save-emails': await saveBranch('theme', s => {
         const email = readEmailForm()

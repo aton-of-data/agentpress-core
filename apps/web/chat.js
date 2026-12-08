@@ -118,7 +118,8 @@ async function boot() {
   document.title = t('Atendimento')
   $('input').placeholder = t('Escreva sua mensagem…')
   $('send').setAttribute('aria-label', t('Enviar'))
-  document.querySelector('footer').textContent = t('Atendimento automático · as respostas podem conter erros')
+  $('disclaimer').textContent = t('Atendimento automático · as respostas podem conter erros')
+  if (site.branding?.url?.startsWith('https://')) { $('powered').href = site.branding.url; $('powered').textContent = t(site.branding.text); $('powered').hidden = false }
   const th = site.theme ?? {}
   const root = document.documentElement
   if (th.accent) root.style.setProperty('--accent', th.accent)

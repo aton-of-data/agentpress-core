@@ -34,6 +34,7 @@ import { cleanLead, REMOVED } from './leads.js'
 import { PLATFORM_VERSION, PRODUCT } from './product.js'
 import { ANALYTICS_STUB, discoverSite } from './site.js'
 import { acceptLocale, catalogFor, LOCALES, matchLocale, SOURCE, translateMessage } from './i18n.js'
+import { createCheckin } from './checkin.js'
 import { agentCapacityProblem, editionSummary, readLicense, hasFeature } from './edition.js'
 
 const { publicCatalog } = providers
@@ -189,7 +190,7 @@ export function authDisabledFromEnv(env = process.env, logger) {
   return true
 }
 
-export function installHttp(ctx, { boot, store, registry, runtime, channels, staticRoot, llmMode, catalog, publicUrl, limits = {}, turns: sharedTurns, knowledge: kbService, assistant, telemetry = NOOP_TELEMETRY, jobs = new Map(), authDisabled = authDisabledFromEnv(process.env, ctx.logger) }) {
+export function installHttp(ctx, { boot, store, registry, runtime, channels, staticRoot, llmMode, catalog, publicUrl, limits = {}, turns: sharedTurns, knowledge: kbService, assistant, telemetry = NOOP_TELEMETRY, jobs = new Map(), checkin = null, authDisabled = authDisabledFromEnv(process.env, ctx.logger) }) {
   // Tests boot the routes without a host: the registry carries the knowledge service, no assistant.
   const knowledge = kbService ?? registry.knowledge
   if (!knowledge) throw new Error('press: installHttp needs a knowledge service (kbService or registry.knowledge)')
@@ -589,6 +590,9 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
     })
     return undefined
   }
+  const OFF_CHECKIN = { enabled: false, mode: 'off', last: null, latest: null, url: null, updateAvailable: false }
+  const checkinView = () => checkin?.status() ?? OFF_CHECKIN
+  const usageReport = () => (checkin ? checkin.payload() : createCheckin({ store, registry, env: {} }).payload())
   const connectionCall = async fn => { try { return await fn() } catch (e) { throw e.status ? new HttpError(e.status, e.message) : e } }
 
   async function tenantView(t, user) {
@@ -1610,7 +1614,18 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
     }],
     ['GET', '/global/license', async ({ user }) => {
       need(user, 'tenant.read', '__any__')
-      return editionSummary(registry.edition ?? readLicense(null), store)
+      return { ...editionSummary(registry.edition ?? readLicense(null), store), checkin: checkinView() }
+    }],
+    // The usage report for an installation that cannot reach the check-in server (docs/enterprise.md).
+    ['GET', '/global/license/report', async ({ user, res }) => {
+      need(user, 'policy.global.edit')
+      const report = { ...(await usageReport()), generatedAt: new Date().toISOString() }
+      audit(user, 'license.report', null, { edition: report.edition })
+      send(res, 200, JSON.stringify(report, null, 2) + '\n', {
+        'content-type': 'application/json; charset=utf-8',
+        'content-disposition': `attachment; filename="agentpress-usage-${report.generatedAt.slice(0, 10)}.json"`,
+      })
+      return undefined
     }],
     // Saved in the database so it survives a restart. PRESS_LICENSE_KEY, when set, wins.
     ['PUT', '/global/license', async ({ user, body }) => {
@@ -1767,6 +1782,8 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
 
   // The visitor id is the only credential of an anonymous visitor's thread:
   // the chat page draws 128 random bits, so it cannot be guessed.
+  /** The attribution under the public chat. Hidden only by `theme.hide_branding` with the `white_label` feature. */
+  const POWERED_BY = { text: 'Feito com AgentPress', url: 'https://agentpress.com.br/?utm_source=chat&utm_medium=powered_by' }
   const VISITOR = /^[A-Za-z0-9_-]{16,64}$/
   const pub = router([
     // Studio sign-in with e-mail + password. Returns a session token that expires.
@@ -1845,7 +1862,7 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       const s = (VISITOR.test(visitor) && assignRelease(t, `web:${visitor}`).spec) || t.published
       // Only what a visitor should see about each agent: its public look.
       const agents = (s.agents ?? []).filter(a => !a.internal).map(a => ({ slug: a.slug, name: a.theme?.display_name || a.name, avatar: a.theme?.avatar ?? null, color: a.theme?.color ?? null }))
-      return { slug: t.slug, name: s.name, language: s.language ?? 'pt-BR', theme: s.theme ?? {}, agents, skills: (s.skills ?? []).map(k => ({ name: k.name, label: k.label, prompt: k.prompt })), status: t.status }
+      return { slug: t.slug, name: s.name, language: s.language ?? 'pt-BR', theme: s.theme ?? {}, branding: s.theme?.hide_branding === true && hasFeature(registry.edition, 'white_label') ? null : POWERED_BY, agents, skills: (s.skills ?? []).map(k => ({ name: k.name, label: k.label, prompt: k.prompt })), status: t.status }
     }],
     // What Studio needs before anyone signs in: the product's name and language.
     ['GET', '/meta', () => ({ product: { name: PRODUCT.name }, language: PRODUCT.language })],
@@ -1964,7 +1981,7 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
     res.pressLocale = acceptLocale(req.headers['accept-language'])
     const headers = { 'content-security-policy': csp, ...(csp !== CHAT_CSP ? { 'x-frame-options': 'DENY', 'cross-origin-opener-policy': 'same-origin' } : {}) }
     // The product's name goes into the pages themselves, so the sign-in screen has it before anyone is signed in.
-    const fill = (data, name) => (extname(name) === '.html' ? data.toString('utf8').replaceAll('__PRODUCT_NAME__', escHtml(PRODUCT.name)) : data)
+    const fill = (data, name) => (extname(name) === '.html' ? data.toString('utf8').replaceAll('__PRODUCT_NAME__', escHtml(PRODUCT.name)).replaceAll('__GENERATOR__', 'AgentPress') : data)
     try {
       const data = await readFile(file)
       send(res, 200, fill(data, file), { ...headers, 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' })
@@ -2033,6 +2050,8 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
         try { out[id] = { ok: true, result: (await run({ deadline })) ?? null, ms: Date.now() - t0 } }
         catch (e) { ctx.logger?.warn?.('press: job %s: %s', id, e?.message ?? e); out[id] = { ok: false, ms: Date.now() - t0 } }
       }
+      // Serverless hosts have no timer: the daily check-in rides on the tick (it keeps to once a day itself).
+      await checkin?.tick()
       send(res, 200, { ok: true, jobs: out })
     },
   }))

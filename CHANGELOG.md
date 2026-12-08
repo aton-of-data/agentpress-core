@@ -11,6 +11,22 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ### Added
 
+- **Documentation website** built from `docs/` with no new dependency (`pnpm docs:site`): sidebar,
+  search, light and dark themes, EN / PT-BR / ES, the API reference from `openapi.yaml`. Published
+  to GitHub Pages by `.github/workflows/docs.yml` once Pages is turned on.
+- **Tutorial 05, Enterprise** in English, Portuguese and Spanish, and tutorials 01–04 rewritten with
+  prerequisites, checks, troubleshooting with the real messages, and pictures. New Studio pictures
+  for the 1.2.0 screens in the three languages.
+- **Daily check-in** ([docs/telemetry.md](docs/telemetry.md)): once a day an installation sends its
+  version, edition and counts of projects and agents, and learns the latest version. On by default;
+  `PRESS_TELEMETRY=off`, `DO_NOT_TRACK=1` turn it off and `PRESS_TELEMETRY=print` only shows it.
+  Never sends chats, names, e-mails or keys. Studio shows the state and "Versão nova disponível".
+  [ADR 0010](docs/decisions/0010-opt-out-checkin-and-enterprise-usage-report.md).
+- **Enterprise usage report**: `GET /press/api/global/license/report`, a button in Studio and
+  `agentpress license report`, for installations that cannot reach the check-in server.
+- **`white_label` and "Feito com AgentPress"**: the public chat shows a small link and a
+  `<meta name="generator">` tag; `theme.hide_branding: true` hides the link with the Enterprise
+  feature `white_label`.
 - **Enterprise edition features** ([docs/enterprise.md](docs/enterprise.md)), each switched on by a
   licence key that lists it:
   - **SSO with OpenID Connect** (`sso`): the `ee/sso_oidc` plugin signs people in to Studio with
