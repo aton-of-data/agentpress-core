@@ -22,7 +22,7 @@ import { installHttp } from './http.js'
 import { importBlueprint, syncManagedBlueprints } from './blueprints.js'
 import { OfflineAdapter, OFFLINE_PROVIDER } from './offline.js'
 import { ProviderKeys, SETTING as PROVIDER_KEYS } from './provider-keys.js'
-import { SETUP_DONE } from './first-access.js'
+import { MIN_CODE, SETUP_DONE } from './first-access.js'
 import { ConcurrencyGate } from './limits.js'
 import { readLicense } from './edition.js'
 import { createCheckin } from './checkin.js'
@@ -138,7 +138,7 @@ export function apply(ctx, config) {
   if (llmMode === 'offline') offlineHandle = ctx.llm.registerAdapter([OFFLINE_PROVIDER], new OfflineAdapter())
   ctx.effect(() => () => { const h = offlineHandle; offlineHandle = undefined; typeof h === 'function' ? h() : h?.dispose?.() })
   // Another replica saved or removed a key: follow it.
-  store.onChange(e => { if (e.kind === 'setting' && e.key === PROVIDER_KEYS) refreshLlm() })
+  store.onChange(e => { if ((e.kind === 'setting' && e.key === PROVIDER_KEYS) || e.kind === 'resync') refreshLlm() })
 
   // ── knowledge: Postgres + pgvector ──
   const embedder = embedderFromEnv(process.env, { logger: ctx.logger })
@@ -234,7 +234,7 @@ export function apply(ctx, config) {
     }
     if ((await store.listUsers()).length > 0) return
     // First access in Studio (PRESS_SETUP_CODE): no placeholder admin and no token file to lose.
-    if (String(process.env.PRESS_SETUP_CODE ?? '').length >= 8 && !store.getSetting(SETUP_DONE, null)) {
+    if (String(process.env.PRESS_SETUP_CODE ?? '').length >= MIN_CODE && !store.getSetting(SETUP_DONE, null)) {
       ctx.logger?.info?.('press: waiting for first access in Studio (#/primeiro-acesso)')
       return
     }

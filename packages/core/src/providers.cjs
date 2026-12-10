@@ -61,7 +61,7 @@ function loadCatalog(opts = {}) {
     const available = raw.enabled === false ? false : raw.enabled === true || !!(key && String(key).trim())
     const native = !!raw.native || pid === 'deepseek'
     const p = {
-      id: pid, label: raw.label ?? pid, apiKeyEnv: raw.apiKeyEnv, available, native,
+      id: pid, label: raw.label ?? pid, apiKeyEnv: raw.apiKeyEnv, available, native, enabled: raw.enabled !== false,
       route: native ? DEEPSEEK_ROUTE : pid, api: raw.api, baseURL: expand(raw.baseURL, env),
       headers: raw.headers, reasoning: raw.reasoning !== false, models: [],
     }
@@ -103,7 +103,8 @@ function loadCatalog(opts = {}) {
 function piAiProviders(opts) {
   const out = {}
   for (const p of loadCatalog(opts).providers) {
-    if (p.native || !(p.available || p.apiKeyEnv)) continue
+    // A provider the operator turned off (`enabled: false`) never gets a route, key or not.
+    if (p.native || p.enabled === false || !(p.available || p.apiKeyEnv)) continue
     const route = { displayName: p.label }
     if (p.apiKeyEnv) route.apiKeyEnv = p.apiKeyEnv
     if (p.api) route.api = p.api

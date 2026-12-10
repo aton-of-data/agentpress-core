@@ -355,10 +355,14 @@ export class TurnRuntime {
     // `failover: false` stays on the pinned model. A quota error cools that model
     // for everyone else, but this agent does not walk the chain.
     if (agent.failover === false) {
-      const id = [agent.model, policy.tiers[tier]].find(x => usable(x)) ?? agent.model ?? policy.tiers[tier]
-      const m = catalog?.byId.get(id)
-      if (!m) return { provider: 'deepseek-official', model: id, catalogId: id, ...this.#effortFields(agent, { reasoning: true }, policy) }
-      return { provider: m.route, model: m.model, catalogId: m.id, ...this.#effortFields(agent, m, policy) }
+      // Never a model that is not usable (not allowed, or its provider off): with a catalog, an unusable
+      // pin falls through to the normal chain below instead of routing anyway.
+      const id = [agent.model, policy.tiers[tier]].find(x => usable(x)) ?? (catalog ? undefined : agent.model ?? policy.tiers[tier])
+      if (id !== undefined) {
+        const m = catalog?.byId.get(id)
+        if (!m) return { provider: 'deepseek-official', model: id, catalogId: id, ...this.#effortFields(agent, { reasoning: true }, policy) }
+        return { provider: m.route, model: m.model, catalogId: m.id, ...this.#effortFields(agent, m, policy) }
+      }
     }
     // Preference order: the agent's pinned model, the policy's tier model, the
     // catalog's tier chain (free models first, paid after), then anything allowed.

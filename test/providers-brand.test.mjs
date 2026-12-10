@@ -211,3 +211,14 @@ test('brand: entities decode once, and only a Google Fonts address names the fon
   const b = await extractBrand('loja.example', { policy: { allowPrivateUrls: false }, deps })
   assert.equal(b.theme.font_family, 'Nunito')
 })
+
+test('runtime: failover false never routes to a model that is not usable (not allowed, or its provider off)', () => {
+  const catalog = loadCatalog({ env: { DEEPSEEK_API_KEY: 'x' } })   // OpenAI has no key: gpt-5.5 is unusable
+  const rt = new TurnRuntime({}, {}, {}, { llmMode: 'online', catalog })
+  const policy = effectivePolicy({ allowedModels: ['gpt-5.5'], tiers: { small: 'gpt-5.5', large: 'gpt-5.5' } })
+  const r = rt.modelFor({ model: 'gpt-5.5', failover: false, tier: 'small' }, policy)
+  assert.notEqual(r.catalogId, 'gpt-5.5', 'an unusable pin is never routed')
+  assert.notEqual(r.provider, 'openai')
+  const outside = rt.modelFor({ model: 'deepseek-v4-pro', failover: false, tier: 'small' }, effectivePolicy({ allowedModels: ['deepseek-flash'], tiers: { small: 'deepseek-flash', large: 'deepseek-flash' } }))
+  assert.equal(outside.catalogId, 'deepseek-flash', 'a pin outside the allowed models is not routed either')
+})
