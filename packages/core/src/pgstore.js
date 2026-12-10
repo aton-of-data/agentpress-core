@@ -470,6 +470,20 @@ export class PgStore {
     await this.#announce('setting', key)
   }
 
+  /** Write `key` only if nobody has: true for the one caller that got it (atomic, across replicas). */
+  async claimSetting(key, value) {
+    const r = await this.#q('INSERT INTO press_settings(key, value) VALUES($1, $2) ON CONFLICT(key) DO NOTHING RETURNING key', [key, JSON.stringify(value)])
+    if (!r.length) return false
+    this.settings.set(key, structuredClone(value))
+    await this.#announce('setting', key)
+    return true
+  }
+  async deleteSetting(key) {
+    await this.#q('DELETE FROM press_settings WHERE key = $1', [key])
+    this.settings.delete(key)
+    await this.#announce('setting', key)
+  }
+
   // ── tenants (cached) ───────────────────────────────────────────────────────
   #tenant(row) {
     return {
@@ -779,6 +793,8 @@ export class PgStore {
     const r = await this.#one('SELECT id, password_hash FROM press_users WHERE email = $1', [normalizeEmail(email)])
     return r ? { id: r.id, hash: r.password_hash } : undefined
   }
+  /** Has anybody set a password yet? (First access is open only while nobody has.) */
+  async anyPassword() { return !!(await this.#one('SELECT 1 AS x FROM press_users WHERE password_hash IS NOT NULL LIMIT 1')) }
   async hasPassword(userId) { return !!(await this.#one('SELECT password_hash FROM press_users WHERE id = $1', [userId]))?.password_hash }
 
   /** Register a token whose plaintext the operator chose (PRESS_ADMIN_TOKEN). */

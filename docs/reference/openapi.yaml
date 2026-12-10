@@ -3027,6 +3027,120 @@ paths:
           $ref: "#/components/responses/403"
         "422":
           $ref: "#/components/responses/422"
+  /press/api/global/provider-keys:
+    get:
+      operationId: get_admin_global_provider_keys
+      summary: "Provider API keys: where each comes from (environment or Studio) and its last 4 characters, never the key"
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: tenant.read
+      responses:
+        "200":
+          description: "`editable` tells whether this caller may save keys; `last4` is empty for callers who cannot edit"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  editable:
+                    type: boolean
+                  providers:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        label:
+                          type: string
+                        env:
+                          type: string
+                          description: Name of the environment variable that holds the key
+                        source:
+                          type: string
+                          nullable: true
+                          enum: [env, studio, null]
+                        last4:
+                          type: string
+                        available:
+                          type: boolean
+        "401":
+          $ref: "#/components/responses/401"
+  /press/api/global/provider-keys/{env}:
+    put:
+      operationId: put_admin_global_provider_keys_by_env
+      summary: Save a provider API key (encrypted with PRESS_SECRET); the provider turns on without a restart
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: policy.global.edit
+      parameters:
+        - name: env
+          in: path
+          required: true
+          description: The provider's `apiKeyEnv`, e.g. DEEPSEEK_API_KEY
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key]
+              properties:
+                key:
+                  type: string
+                  maxLength: 4096
+      responses:
+        "200":
+          description: "`{ ok, source, last4, llmMode }`; the key itself is never returned"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+        "409":
+          description: The variable is set in the environment (it wins), or PRESS_SECRET is missing
+        "422":
+          $ref: "#/components/responses/422"
+    delete:
+      operationId: delete_admin_global_provider_keys_by_env
+      summary: Remove the key saved in Studio (a key in the environment stays)
+      tags:
+        - Global
+      security:
+        - bearer: []
+      x-permission: policy.global.edit
+      parameters:
+        - name: env
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "`{ ok, source, last4, llmMode }`"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
   /press/api/global/plugins:
     get:
       operationId: get_admin_global_plugins
@@ -3737,6 +3851,64 @@ paths:
           $ref: "#/components/responses/400"
         "404":
           $ref: "#/components/responses/404"
+        "429":
+          $ref: "#/components/responses/429"
+  /press/v1/auth/first-access:
+    get:
+      operationId: get_public_auth_first_access
+      summary: Does this installation still wait for its first administrator?
+      tags:
+        - Public
+      security: []
+      responses:
+        "200":
+          description: "`{ needsAdmin, codeConfigured }`"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  needsAdmin:
+                    type: boolean
+                  codeConfigured:
+                    type: boolean
+    post:
+      operationId: post_public_auth_first_access
+      summary: Create the first platform administrator with the one-time setup code (PRESS_SETUP_CODE) and start a session
+      tags:
+        - Public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, email, password]
+              properties:
+                code:
+                  type: string
+                name:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+                  minLength: 10
+      responses:
+        "200":
+          description: "`{ token, user, expiresInDays }`; the code never works again"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/400"
+        "403":
+          description: Wrong setup code
+        "409":
+          description: First access is closed (done already, an admin has a password, or no code is configured)
         "429":
           $ref: "#/components/responses/429"
   /press/v1/auth/invite/accept:

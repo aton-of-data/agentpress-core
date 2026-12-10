@@ -21,6 +21,8 @@ import { installGuard } from './guard.js'
 import { installHttp } from './http.js'
 import { importBlueprint, syncManagedBlueprints } from './blueprints.js'
 import { OfflineAdapter, OFFLINE_PROVIDER } from './offline.js'
+import { ProviderKeys, SETTING as PROVIDER_KEYS } from './provider-keys.js'
+import { SETUP_DONE } from './first-access.js'
 import { ConcurrencyGate } from './limits.js'
 import { readLicense } from './edition.js'
 import { createCheckin } from './checkin.js'
@@ -64,11 +66,16 @@ export const Config = z.object({
 })
 
 export function apply(ctx, config) {
-  // The catalog decides which models exist and which have a key right now.
-  const catalog = providers.loadCatalog({ file: config.providersFile })
-  setModelDefaults({ allowedModels: catalog.available.map(m => m.id), tiers: catalog.tiers })
+  // The catalog decides which models exist and which have a key right now. Keys come from the
+  // environment and, once the store is ready, from Studio (provider-keys.js); `refreshLlm()`
+  // recomputes all of it when either changes, so a key pasted in Studio switches the running
+  // process from offline to online without a restart.
   const requested = config.llmMode === 'auto' ? (process.env.PRESS_LLM_MODE ?? 'auto') : config.llmMode
-  const llmMode = requested === 'offline' || (requested === 'auto' && !catalog.available.length) ? 'offline' : 'online'
+  let catalog = providers.loadCatalog({ file: config.providersFile })
+  let llmMode = 'offline'
+  const computeMode = () => requested === 'offline' || (requested === 'auto' && !catalog.available.length) ? 'offline' : 'online'
+  llmMode = computeMode()
+  setModelDefaults({ allowedModels: catalog.available.map(m => m.id), tiers: catalog.tiers })
   if (llmMode === 'online' && !catalog.available.length) ctx.logger?.warn?.('press: llmMode=%s but no provider in %s has a key; every turn will fail', requested, catalog.file)
   // Everything on Postgres (clients, users, versions and releases, conversations,
   // runs, audit, knowledge, telemetry: one database, one pool). The store loads
@@ -91,6 +98,25 @@ export function apply(ctx, config) {
   const { telemetry } = createTelemetry({ store, logger: ctx.logger })
   telemetry.start(ctx)
   ctx.effect(() => () => store.close())
+  const keys = new ProviderKeys({ store, logger: ctx.logger })
+  let offlineHandle
+  /** Recompute the catalog and mode from the environment + Studio keys, and apply them to the running process. */
+  const refreshLlm = () => {
+    keys.reload()
+    keys.attach(ctx)
+    catalog = providers.loadCatalog({ file: config.providersFile, env: keys.effectiveEnv() })
+    const before = llmMode
+    llmMode = computeMode()
+    setModelDefaults({ allowedModels: catalog.available.map(m => m.id), tiers: catalog.tiers })
+    if (llmMode === 'offline' && !offlineHandle) offlineHandle = ctx.llm.registerAdapter([OFFLINE_PROVIDER], new OfflineAdapter())
+    if (runtime) {
+      runtime.opts.catalog = catalog
+      runtime.opts.llmMode = llmMode
+      // Sessions composed before the change still hold the old model: start them again.
+      for (const t of store.listTenants()) runtime.invalidate(t.id)
+    }
+    if (llmMode !== before) ctx.logger?.info?.('press: llm=%s (%s)', llmMode, catalog.available.map(m => m.id).join(', ') || 'no keys')
+  }
 
   /** @type {TurnRuntime} */
   let runtime
@@ -109,10 +135,10 @@ export function apply(ctx, config) {
   /** Turns in flight, shared by the public chat, the playground and every channel plugin. */
   const turns = new ConcurrencyGate({ perKey: config.maxConcurrentTurnsPerTenant, total: config.maxConcurrentTurns })
 
-  if (llmMode === 'offline') {
-    const handle = ctx.llm.registerAdapter([OFFLINE_PROVIDER], new OfflineAdapter())
-    ctx.effect(() => () => handle.dispose?.() ?? handle())
-  }
+  if (llmMode === 'offline') offlineHandle = ctx.llm.registerAdapter([OFFLINE_PROVIDER], new OfflineAdapter())
+  ctx.effect(() => () => { const h = offlineHandle; offlineHandle = undefined; typeof h === 'function' ? h() : h?.dispose?.() })
+  // Another replica saved or removed a key: follow it.
+  store.onChange(e => { if (e.kind === 'setting' && e.key === PROVIDER_KEYS) refreshLlm() })
 
   // ── knowledge: Postgres + pgvector ──
   const embedder = embedderFromEnv(process.env, { logger: ctx.logger })
@@ -147,7 +173,7 @@ export function apply(ctx, config) {
   /** @type {Map<string, (opts: { deadline: number }) => Promise<unknown>>} */
   const jobs = new Map()
   ctx.effect(() => ctx.provide('press', {
-    store, registry, runtime, llmMode, knowledge, telemetry,
+    store, registry, runtime, get llmMode() { return llmMode }, knowledge, telemetry,
     registerPlugin: (def, opts) => registry.registerPlugin(def, opts),
     /** A channel plugin registers how to deliver a human (inbox) reply. */
     registerChannel: (id, channel) => {
@@ -171,6 +197,7 @@ export function apply(ctx, config) {
   const boot = { ready: false, error: undefined }
   installHttp(ctx, {
     boot, store, registry, runtime, channels, knowledge, assistant, turns, telemetry, jobs, checkin, staticRoot: config.staticRoot, llmMode, catalog, publicUrl: config.publicUrl,
+    llm: { get mode() { return llmMode }, get catalog() { return catalog } }, providerKeys: keys, onProviderKeys: refreshLlm,
     limits: {
       trustProxy: config.trustProxy || process.env.PRESS_TRUST_PROXY === '1',
       chatPerMinutePerIp: config.chatPerMinutePerIp, chatPerMinutePerVisitor: config.chatPerMinutePerVisitor,
@@ -181,6 +208,8 @@ export function apply(ctx, config) {
   // ── bootstrap: the first platform admin ───────────────────────────────────
   const bootstrap = async () => {
     await store.ready
+    // Keys saved in Studio live in the database: a cold start (serverless) picks them up here.
+    refreshLlm()
     const ed = registry.edition
     if (ed.problem) ctx.logger?.warn?.('press: licence key ignored (%s); running as %s', ed.problem, ed.label)
     else ctx.logger?.info?.('press: edition %s%s', ed.label, ed.grace ? ' (expired, in grace period)' : '')
@@ -204,6 +233,11 @@ export function apply(ctx, config) {
       }
     }
     if ((await store.listUsers()).length > 0) return
+    // First access in Studio (PRESS_SETUP_CODE): no placeholder admin and no token file to lose.
+    if (String(process.env.PRESS_SETUP_CODE ?? '').length >= 8 && !store.getSetting(SETUP_DONE, null)) {
+      ctx.logger?.info?.('press: waiting for first access in Studio (#/primeiro-acesso)')
+      return
+    }
     const uid = await store.upsertUser({ email: PRODUCT.adminEmail, name: 'Administrador', globalRole: 'platform_admin' })
     let token = process.env.PRESS_ADMIN_TOKEN
     if (token) await store.addTokenHash(hashToken(token), uid, 'env')

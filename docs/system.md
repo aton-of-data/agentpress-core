@@ -144,7 +144,7 @@ Routes in the output send `/press/api/*`, `/press/v1/*`, `/press/health`, and `/
 
 The function bundle is capped at 240 MB. `scripts/vercel/runtime-packages.json` is the package allowlist from a traced run. Model SDKs that load lazily are added from `EXTRA_ROOTS` in the build.
 
-Required environment on the function: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `PRESS_ADMIN_EMAIL`, `PRESS_ADMIN_PASSWORD`, `PRESS_PUBLIC_URL`, one provider key, and `EMBED_*` when semantic search is required. The rest of the checklist is in [deployment.md](deployment.md).
+Required environment on the function: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `PRESS_SECRET`, `PRESS_PUBLIC_URL`, and `PRESS_SETUP_CODE` (first access in Studio) or `PRESS_ADMIN_EMAIL` + `PRESS_ADMIN_PASSWORD`; plus `EMBED_*` when semantic search is required. The provider key is pasted in Studio (Modelos e provedores) and stored encrypted with `PRESS_SECRET`; a provider variable in the environment wins over it. `agentpress setup --deploy` sets all of this. The rest of the checklist is in [deployment.md](deployment.md).
 
 ### Files that stay out of the artifact
 

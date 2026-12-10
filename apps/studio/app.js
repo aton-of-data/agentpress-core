@@ -1858,11 +1858,25 @@ const GLOBAL_VIEWS = {
   async modelos() {
     const c = state.meta?.providers ?? { providers: [], tiers: {} }
     const price = p => (p ? `${money(p.input)} / ${money(p.output)}` : '—')
+    const keys = await api('GET', '/global/provider-keys').catch(() => ({ providers: [], editable: false }))
+    const keyOf = Object.fromEntries(keys.providers.map(k => [k.env, k]))
+    const keyBox = p => {
+      const k = keyOf[p.apiKeyEnv]
+      if (!p.apiKeyEnv || !k) return ''
+      const tail = k.last4 ? ` (final ${esc(k.last4)})` : ''
+      if (k.source === 'env') return `<div class="row"><label class="field" style="flex:1">Chave da API<input type="password" value="" placeholder="definida no ambiente${tail}" disabled></label></div>
+        <div class="sub">Definida no ambiente: a variável <code>${esc(p.apiKeyEnv)}</code> tem prioridade e só muda lá.</div>`
+      if (!keys.editable) return k.source === 'studio' ? `<div class="sub">Chave salva no Studio${tail}.</div>` : ''
+      return `<form class="row" data-form="provider-key" data-env="${esc(p.apiKeyEnv)}" style="align-items:flex-end;gap:10px">
+        <label class="field" style="flex:1">Chave da API<input name="key" type="password" autocomplete="off" spellcheck="false" placeholder="${k.source === 'studio' ? `salva${tail}; cole outra para trocar` : 'cole a chave aqui'}" required></label>
+        <button class="primary">Salvar</button>${k.source === 'studio' ? `<button type="button" class="ghost danger" data-act="provider-key-remove" data-env="${esc(p.apiKeyEnv)}">Remover</button>` : ''}</form>`
+    }
     return `<div class="head"><div><h1>Modelos e provedores</h1><div class="sub">${state.meta?.llmMode === 'offline' ? 'Modo offline: nenhum provedor tem chave. As respostas citam a base de conhecimento.' : `Nível econômico: <b>${esc(c.tiers.small ?? '—')}</b> · avançado: <b>${esc(c.tiers.large ?? '—')}</b>`}</div></div></div>
-      <div class="notice">Provedores são declarados em <code>config/providers.yaml</code>. Para ligar um, coloque a chave no <code>.env</code> (a variável aparece abaixo) e reinicie. <code>pnpm providers</code> mostra o mesmo no terminal.</div>
+      <div class="notice">Cole abaixo a chave da API do provedor que você vai usar e clique em <b>Salvar</b>: ele liga na hora, sem reiniciar. A chave fica guardada criptografada e nunca volta para a tela. <span class="sub">Usuário avançado: a variável de ambiente do provedor (por exemplo <code>DEEPSEEK_API_KEY</code>) tem prioridade sobre a chave salva aqui. Os provedores são declarados em <code>config/providers.yaml</code>.</span></div>
       <div class="stack" style="margin-top:12px">${c.providers.map(p => `<div class="card stack">
         <div class="row"><h2>${esc(p.label)}</h2><span class="pill ${p.available ? 'accent' : 'warn'}">${p.available ? 'ligado' : 'sem chave'}</span><span class="spacer"></span>${p.apiKeyEnv ? `<code>${esc(p.apiKeyEnv)}</code>` : ''}</div>
         ${p.baseURL ? `<div class="sub">${esc(p.baseURL)}</div>` : ''}
+        ${keyBox(p)}
         <table><tr><th>id</th><th>modelo</th><th class="num">US$ / 1M tokens (entrada / saída)</th></tr>${p.models.map(m => `<tr><td><code>${esc(m.id)}</code></td><td>${esc(m.label)}</td><td class="num">${price(m.price)}</td></tr>`).join('')}</table>
       </div>`).join('')}</div>`
   },
@@ -2048,6 +2062,7 @@ const GLOBAL_VIEWS = {
 async function render() {
   const root = $('#root')
   if (location.hash.startsWith('#/convite/')) return renderInvite(root)
+  if (location.hash.startsWith('#/primeiro-acesso')) return renderFirstAccess(root)
   if (location.hash.startsWith('#/sso')) return renderSso(root)
   if (!state.token && !state.noAuth) {
     // PRESS_AUTH_DISABLED=1 (local dev): the server answers /me without a token.
@@ -2056,12 +2071,14 @@ async function render() {
   }
   if (!state.token && !state.noAuth) {
     const sso = (await fetch('/press/v1/auth/sso').then(res => (res.ok ? res.json() : null)).catch(() => null))?.methods ?? []
+    const first = await fetch('/press/v1/auth/first-access').then(res => (res.ok ? res.json() : null)).catch(() => null)
     root.innerHTML = `<div class="login"><form class="card" data-form="login-password"><div class="brand"><span class="dot"></span>${esc(productName())} Studio</div>
       <p class="sub">Entre com seu e-mail e senha.</p>
       <label class="field">E-mail<input name="email" type="email" autocomplete="username" autofocus required></label>
       <label class="field">Senha<input name="password" type="password" autocomplete="current-password" required></label>
       <button class="primary">Entrar</button>
       ${sso.length ? `<div class="sub" style="text-align:center">ou</div>${sso.map(m => `<button type="button" data-act="sso-start" data-id="${esc(m.id)}" data-label="${esc(m.label)}">Entrar com ${esc(m.label)}</button>`).join('')}` : ''}
+      ${first?.needsAdmin ? `<div class="notice warn">${first.codeConfigured ? 'Esta instalação ainda não tem administrador. Abra o link de primeiro acesso que o assistente de instalação mostrou (ele termina em <code>#/primeiro-acesso?codigo=…</code>).' : 'Esta instalação ainda não tem administrador, e não há código de primeiro acesso. Gere um novo link com o comando de instalação (<code>setup --new-code --deploy</code>) ou defina <code>PRESS_ADMIN_EMAIL</code> e <code>PRESS_ADMIN_PASSWORD</code> no ambiente.'}</div>` : ''}
       <p class="sub">Primeiro acesso? Use o link de convite que você recebeu.</p>${localeSelect()}</form></div>`
     return
   }
@@ -2093,6 +2110,29 @@ async function render() {
   } catch (e) {
     if (state.token) { root.innerHTML = shell(`<div class="notice bad">${esc(e.message)}</div>`) }
   }
+}
+
+/** First access: the person who deployed creates the admin account with the one-time code from the link (in the fragment, so never in a log). */
+async function renderFirstAccess(root) {
+  const code = new URLSearchParams(location.hash.split('?')[1] ?? '').get('codigo') ?? ''
+  const st = await fetch('/press/v1/auth/first-access').then(res => (res.ok ? res.json() : null)).catch(() => null)
+  const brand = `<div class="brand"><span class="dot"></span>${esc(productName())} Studio</div>`
+  if (!st?.needsAdmin || !st.codeConfigured || !code) {
+    const why = !st ? 'Não foi possível falar com o servidor. Tente de novo em instantes.'
+      : !st.needsAdmin ? 'O primeiro acesso já foi feito. Entre com seu e-mail e senha.'
+      : !st.codeConfigured ? 'Esta instalação não tem um código de primeiro acesso. Gere um novo link com o comando de instalação (<code>setup --new-code --deploy</code>).'
+      : 'Falta o código no link. Use o link de primeiro acesso completo que o assistente de instalação mostrou (<code>…#/primeiro-acesso?codigo=…</code>).'
+    root.innerHTML = `<div class="login"><div class="card stack">${brand}<div class="notice ${st && !st.needsAdmin ? '' : 'bad'}">${why}</div><a href="#/">Ir para o login</a></div></div>`
+    return
+  }
+  root.innerHTML = `<div class="login"><form class="card" data-form="first-access">${brand}
+    <p>Bem-vindo! Crie a conta de administrador. Você só faz isso uma vez.</p>
+    <label class="field">Nome<input name="name" autocomplete="name" autofocus required></label>
+    <label class="field">E-mail<input name="email" type="email" autocomplete="username" required></label>
+    <label class="field">Senha (mín. 10 caracteres)<input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="256" required></label>
+    <label class="field">Repita a senha<input name="confirm" type="password" autocomplete="new-password" minlength="10" maxlength="256" required></label>
+    <button class="primary">Criar conta e entrar</button>
+    <p class="sub">Depois, cole a chave da API do seu provedor em Modelos e provedores.</p>${localeSelect()}</form></div>`
 }
 
 /** Invitation link: the token is in the URL fragment, so it never reaches the server's logs. */
@@ -2413,6 +2453,7 @@ document.addEventListener('click', async e => {
         await api('PUT', `/tenants/${t.id}/rollout`, { [el.dataset.track]: null })
         track('rollout_changed', { action: 'halt', lane: el.dataset.track })
         toast(`Fatia ${STAGE[el.dataset.track]} parada.`); refresh(); break
+      case 'provider-key-remove': if (confirm('Remover a chave salva no Studio? O provedor desliga se não houver outra chave no ambiente.')) { await api('DELETE', `/global/provider-keys/${el.dataset.env}`); state.meta = await api('GET', '/meta'); toast('Chave removida.'); refresh() } break
       case 'license-remove': if (confirm('Remover a chave de licença? A instalação volta a rodar como Community.')) { await api('PUT', '/global/license', { key: '' }); state.meta = await api('GET', '/meta'); toast('Chave removida.'); refresh() } break
       case 'toggle-status': await api('POST', `/tenants/${t.id}/status`, { status: t.status === 'active' ? 'paused' : 'active' }); toast(t.status === 'active' ? 'Cliente pausado: os canais param de responder.' : 'Cliente reativado.'); refresh(); break
       case 'export': {
@@ -2773,6 +2814,23 @@ document.addEventListener('submit', async e => {
         history.replaceState(null, '', location.pathname + '#/')
         track('invite_accepted')
         await render(); toast('Senha criada. Bem-vindo!'); break
+      }
+      case 'first-access': {
+        if (fd.get('password') !== fd.get('confirm')) throw new Error('as senhas não conferem')
+        const code = new URLSearchParams(location.hash.split('?')[1] ?? '').get('codigo') ?? ''
+        const res = await fetch('/press/v1/auth/first-access', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, name: fd.get('name'), email: fd.get('email'), password: fd.get('password') }) })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(data.error ?? `erro ${res.status}`)
+        state.token = data.token; localStorage.setItem('press.token', state.token); state.me = null
+        history.replaceState(null, '', `${location.pathname}#/g/modelos`)
+        track('first_access')
+        await render(); toast('Conta criada. Agora cole a chave da API do seu provedor.'); break
+      }
+      case 'provider-key': {
+        const r = await api('PUT', `/global/provider-keys/${f.dataset.env}`, { key: fd.get('key') })
+        state.meta = await api('GET', '/meta')
+        toast(r.llmMode === 'online' ? 'Chave salva. O provedor já está ligado.' : 'Chave salva.')
+        refresh(); break
       }
       case 'login-password': {
         const res = await fetch('/press/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: fd.get('email'), password: fd.get('password') }) })
