@@ -59,10 +59,41 @@ export function envFor(example, provider) {
   return text
 }
 
-function pnpmCommand() {
+export function pnpmCommand() {
   if (spawnSync('pnpm', ['--version'], { stdio: 'ignore' }).status === 0) return ['pnpm']
   if (spawnSync('corepack', ['--version'], { stdio: 'ignore' }).status === 0) return ['corepack', 'pnpm']
   return null
+}
+
+/**
+ * `pnpm install` in a new project. `lockfileOnly` brings pnpm-lock.yaml in line with the project
+ * without downloading node_modules (all a remote build such as Vercel's needs); `quiet` keeps pnpm's
+ * output for the caller instead of showing it.
+ * @returns {{ ran: boolean, ok: boolean, output: string }} ran is false when neither pnpm nor corepack exists
+ */
+export function pnpmInstall(dir, { lockfileOnly = false, quiet = false } = {}) {
+  const pm = pnpmCommand()
+  if (!pm) return { ran: false, ok: false, output: '' }
+  const i = spawnSync(pm[0], [...pm.slice(1), 'install', ...(lockfileOnly ? ['--lockfile-only'] : [])], { cwd: dir, encoding: 'utf8', stdio: quiet ? ['ignore', 'pipe', 'pipe'] : 'inherit' })
+  return { ran: true, ok: i.status === 0, output: `${i.stdout ?? ''}${i.stderr ?? ''}` }
+}
+
+/** Language of a project made without questions: pt-BR when the system speaks Portuguese, else en. */
+export const systemLanguage = (env = process.env) => (/^pt/i.test(env.LC_ALL || env.LC_MESSAGES || env.LANG || '') ? 'pt-BR' : 'en')
+
+/**
+ * Generate a project and its .env (the provider's key NAME, empty: no key is ever written).
+ * The one code path of `agentpress new` and of the one-command `agentpress setup`. `starter: false`
+ * leaves out the starter client (blueprints/<slug>.yaml): the instance starts with no client.
+ * @returns {Promise<{ dir: string, name: string, slug: string, dropped: string[], plugins: string[] }>}
+ */
+export async function scaffold({ dir, name, slug, language = 'en', provider = 'deepseek', preset = 'support', plugins = [], timezone, starter = true }) {
+  const create = await loadCreate()
+  let r
+  try { r = create.createProduct({ target: dir, name, slug, language, preset, plugins, timezone, starter }) } catch (e) { throw toCliError(e, { slug, timezone }) }
+  const example = join(dir, '.env.example')
+  writeFileSync(join(dir, '.env'), envFor(existsSync(example) ? readFileSync(example, 'utf8') : '', provider), { mode: 0o600 })
+  return r
 }
 
 function makeAsk() {
@@ -120,14 +151,8 @@ export async function runNew({ values, positionals }) {
   const plugins = v.plugins ? String(v.plugins).split(',').map(s => s.trim()).filter(Boolean) : []
   if (!PROVIDER_IDS.includes(provider)) throw usageError(`Invalid provider "${provider}": use ${PROVIDER_IDS.join(', ')}.`)
   if (v.timezone !== undefined && !validTimezone(v.timezone)) throw usageError(`Invalid time zone "${v.timezone}": use an IANA name such as America/Sao_Paulo or UTC.`)
-  const vars = { slug, timezone: v.timezone }
-
-  let r
-  try { r = create.createProduct({ target: dir, name: v.name, slug, language, preset, plugins, timezone: v.timezone }) } catch (e) { throw toCliError(e, vars) }
-
   // .env: the platform's example with the DATABASE_URL default and the provider's key NAME, empty.
-  const example = join(dir, '.env.example')
-  writeFileSync(join(dir, '.env'), envFor(existsSync(example) ? readFileSync(example, 'utf8') : '', provider), { mode: 0o600 })
+  const r = await scaffold({ dir, name: v.name, slug, language, provider, preset, plugins, timezone: v.timezone })
 
   const rel = relative(process.cwd(), dir) || '.'
   say(`\n${out.green('Created')} ${out.bold(r.name)} in ${dir}`)
@@ -135,13 +160,11 @@ export async function runNew({ values, positionals }) {
   if (r.dropped.length) say(out.dim(`  tests left out (they need plugins this preset does not ship): ${r.dropped.join(', ')}`))
 
   let installed = false, failed = false
-  const pm = pnpmCommand()
   if (!v['no-install']) {
-    if (!pm) { warn('pnpm not found: skipped the install. Run `corepack enable` (or `npm i -g pnpm`), then `pnpm install`.'); failed = true }
+    if (!pnpmCommand()) { warn('pnpm not found: skipped the install. Run `corepack enable` (or `npm i -g pnpm`), then `pnpm install`.'); failed = true }
     else {
       say(out.cyan('\n-> pnpm install'))
-      const i = spawnSync(pm[0], [...pm.slice(1), 'install'], { cwd: dir, stdio: 'inherit' })
-      installed = i.status === 0
+      installed = pnpmInstall(dir).ok
       if (!installed) { warn('the install failed; the project was created. Fix the error above and run `pnpm install` inside it.'); failed = true }
     }
   }

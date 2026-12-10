@@ -67,14 +67,15 @@ export const COMMANDS = {
   dev: { summary: 'Run the app locally (demo mode, starts Postgres with Docker if needed)', usage: 'dev [--offline] [--prod]', project: true, run: devCmd, options: { offline: bool('no model calls'), prod: bool('production mode') }, examples: ['agentpress dev', 'agentpress dev --offline'] },
   start: { summary: 'Run the app in production mode', usage: 'start [--offline]', project: true, run: startCmd, options: { offline: bool('no model calls') }, examples: ['agentpress start'] },
   setup: {
-    summary: 'Put the project online on Vercel + Neon from the terminal: database, infra variables, deploy, first-access link (no secret typed, no .env)',
-    usage: 'setup [--deploy] [options]', project: true, run: setupCmd,
+    summary: 'The one-command install: create the project (in an empty folder), put it online on Vercel + Neon and print the first-access link (no secret typed, no .env)',
+    usage: 'setup [options]', project: false, run: setupCmd,
     options: {
-      deploy: bool('deploy to production and print the first-access link'), name: str('Vercel project name (default: the folder name)'),
+      'no-deploy': bool('stop before publishing (database and variables only)'), deploy: bool('publish even when nothing changed'),
+      name: str('project and Vercel project name (default: the folder name, or agentpress in a folder that is not empty)'),
       region: str('Neon region: gru1 (São Paulo, default), iad1, fra1, …'),
-      'new-code': bool('make a new one-time first-access code (when the link was lost and no admin exists yet)'),
+      'new-code': bool('make a new one-time first-access code even if the admin account seems to exist'),
     },
-    examples: ['agentpress setup', 'agentpress setup --deploy', 'agentpress setup --region iad1 --deploy', 'agentpress setup --new-code --deploy'],
+    examples: ['npx agentpress-core setup', 'agentpress setup --region iad1', 'agentpress setup --no-deploy', 'agentpress setup --new-code'],
   },
   info: { summary: 'Show the project: identity, preset, plugins, blueprints, provider variables set', usage: 'info [--json]', project: true, run: infoCmd, options: JSON_FLAG, examples: ['agentpress info', 'agentpress info --json'] },
 }
@@ -93,7 +94,8 @@ export function helpFor(name) {
 export function helpAll() {
   return [
     `${out.bold('agentpress')} ${out.dim(`v${VERSION}`)}: create and manage agentic admin panels (Studio, chat, plugins)`, '',
-    'Usage:  npx agentpress-core new my-app     create a project',
+    'Usage:  npx agentpress-core setup          create a project here and put it online (one command)',
+    '        npx agentpress-core new my-app     create a project to work on locally',
     '        agentpress <command> [options]       inside a project', '',
     'Commands:', ...Object.entries(COMMANDS).map(([n, c]) => `  ${n.padEnd(11)} ${c.summary}`), '  help        Show help: agentpress help [command]', '',
     'Global:  -h, --help   -v, --version', 'Exit codes: 0 ok, 1 failure or refusal, 2 usage mistake. NO_COLOR is honoured.', 'Docs: docs/cli.md',
@@ -134,7 +136,7 @@ export async function main(argv) {
     return (await COMMANDS[name].run({ values, positionals, root })) ?? 0
   } catch (e) {
     if (e instanceof CliError) {
-      process.stderr.write(`${errc.red('error:')} ${e.message}\n`)
+      process.stderr.write(`${errc.red(e.label ?? 'error:')} ${e.message}\n`)
       if (e.hint) process.stderr.write(`${e.hint}\n`)
       return e.exit
     }

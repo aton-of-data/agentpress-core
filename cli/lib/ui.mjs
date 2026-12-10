@@ -12,9 +12,9 @@ export const errc = { bold: paint(1, process.stderr), red: paint(31, process.std
 export const say = (s = '') => process.stdout.write(`${s}\n`)
 export const warn = s => process.stderr.write(`${errc.yellow('warning:')} ${s}\n`)
 
-/** An error the CLI prints without a stack. `exit` 2 is a usage mistake, 1 a refusal or a failure. */
+/** An error the CLI prints without a stack. `exit` 2 is a usage mistake, 1 a refusal or a failure; `label` replaces "error:" (another language). */
 export class CliError extends Error {
-  constructor(message, { exit = 1, hint } = {}) { super(message); this.exit = exit; this.hint = hint }
+  constructor(message, { exit = 1, hint, label } = {}) { super(message); this.exit = exit; this.hint = hint; this.label = label }
 }
 export const usageError = (message, hint) => new CliError(message, { exit: 2, hint })
 

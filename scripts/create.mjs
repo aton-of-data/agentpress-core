@@ -165,10 +165,10 @@ knowledge:
 `
 }
 
-const readme = ({ name, slug }) => `# ${name}
+const readme = ({ name, slug, starter = true }) => `# ${name}
 
 A product on the AgentPress platform: multi-client AI agents, Studio and chat, on Postgres.
-Its identity is \`config/product.yaml\`; its own client is \`blueprints/${slug}.yaml\`.
+Its identity is \`config/product.yaml\`; ${starter ? `its own client is \`blueprints/${slug}.yaml\`` : 'it starts with no client: create them in Studio (Novo cliente)'}.
 
 \`\`\`bash
 pnpm install
@@ -177,8 +177,7 @@ pnpm dev                        # Studio at /press/studio/, chat at /c/${slug}
 pnpm test
 \`\`\`
 
-- Edit \`blueprints/${slug}.yaml\` and bump its \`version\` to apply it on the next boot.
-- Client templates go in \`blueprints/examples/\` (not loaded at boot; import them in Studio).
+${starter ? `- Edit \`blueprints/${slug}.yaml\` and bump its \`version\` to apply it on the next boot.\n` : `- A client the repository owns: \`npx agentpress-core blueprint <slug>\` writes \`blueprints/<slug>.yaml\`.\n`}- Client templates go in \`blueprints/examples/\` (not loaded at boot; import them in Studio).
 - A new capability: \`pnpm create:plugin <id> --name "Nome"\`.
 - A landing page is optional: add \`apps/site/\` (with an \`index.html\`) and it is served at \`/\`.
   Without it, \`/\` redirects to Studio.
@@ -189,7 +188,7 @@ pnpm test
 `
 
 /** Instructions for the coding agents a product's owner opens it with (AGENTS.md; CLAUDE.md imports it). */
-export const agentsMd = ({ name, slug }) => `# AGENTS.md
+export const agentsMd = ({ name, slug, starter = true }) => `# AGENTS.md
 
 Instructions for AI coding agents working on ${name}, a product on the AgentPress platform.
 The person you work with may not be a developer: explain in plain words, run the commands
@@ -218,9 +217,7 @@ pnpm test                         # needs the local Postgres (press_test databas
 ## Where things are
 
 - \`config/product.yaml\`: name, language, time zone, and \`home\` (the product's own client).
-- \`blueprints/${slug}.yaml\`: that client (persona, agents, theme, knowledge). Managed: bump
-  \`version\` to apply it on the next start. Format: \`docs/blueprints.md\`.
-- \`plugins/\`: capabilities. New ones follow \`docs/extending/README.md\` and
+${starter ? `- \`blueprints/${slug}.yaml\`: that client (persona, agents, theme, knowledge). Managed: bump\n  \`version\` to apply it on the next start. Format: \`docs/blueprints.md\`.\n` : `- \`blueprints/\`: empty at first (the clients were created in Studio). \`npx agentpress-core blueprint <slug>\`\n  writes one the repository owns. Format: \`docs/blueprints.md\`.\n`}- \`plugins/\`: capabilities. New ones follow \`docs/extending/README.md\` and
   \`test/architecture.test.mjs\`.
 - \`.env\`: keys and the database URL. Git-ignored.
 
@@ -239,10 +236,11 @@ pnpm test                         # needs the local Postgres (press_test databas
 
 /**
  * Create a product from this checkout.
- * @param {{ target: string, name?: string, slug?: string, language?: string, preset?: string, plugins?: string[], timezone?: string }} opts
+ * @param {{ target: string, name?: string, slug?: string, language?: string, preset?: string, plugins?: string[], timezone?: string, starter?: boolean }} opts
+ *   starter: false starts with no client (no blueprints/<slug>.yaml): every client is created in Studio
  * @returns {{ dir: string, name: string, slug: string, dropped: string[], plugins: string[] }}
  */
-export function createProduct({ target, name, slug, language = 'pt-BR', preset = 'support', plugins = [], timezone }) {
+export function createProduct({ target, name, slug, language = 'pt-BR', preset = 'support', plugins = [], timezone, starter = true }) {
   if (!target) fail('informe a pasta do novo produto: pnpm create:product ../loja-ia --name "Loja IA" --slug loja-ia', 'no-target')
   const dir = resolve(String(target))
   slug = String(slug ?? basename(dir)).trim()
@@ -284,9 +282,9 @@ ${timezone ? `timezone: ${timezone}   # IANA time zone: business hours, meetings
   // content
   mkdirSync(join(dir, 'blueprints/examples'), { recursive: true })
   writeFileSync(join(dir, 'blueprints/examples/.gitkeep'), '')
-  writeFileSync(join(dir, `blueprints/${slug}.yaml`), starterBlueprint({ name, slug, language }))
-  writeFileSync(join(dir, 'README.md'), readme({ name, slug }))
-  writeFileSync(join(dir, 'AGENTS.md'), agentsMd({ name, slug }))
+  if (starter) writeFileSync(join(dir, `blueprints/${slug}.yaml`), starterBlueprint({ name, slug, language }))
+  writeFileSync(join(dir, 'README.md'), readme({ name, slug, starter }))
+  writeFileSync(join(dir, 'AGENTS.md'), agentsMd({ name, slug, starter }))
   writeFileSync(join(dir, 'CLAUDE.md'), '@AGENTS.md\n')
   // Last: the product's own folders now exist, so a test that reads them stays.
   const dropped = pruneTests(dir)

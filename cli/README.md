@@ -2,6 +2,15 @@
 
 Create and manage agentic admin panels (Studio, chat, plugins) on the AgentPress platform.
 
+Online in one command (from an empty folder; you only confirm the Vercel login in the browser):
+
+```bash
+npx agentpress-core setup
+```
+
+It creates the project, the Vercel project, the Neon database and the keys, publishes, and prints the
+Studio first-access link. Run it again to resume. To work locally instead:
+
 ```bash
 npx agentpress-core new my-app
 cd my-app                # `new` already ran pnpm install, unless you passed --no-install
