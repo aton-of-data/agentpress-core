@@ -94,13 +94,16 @@ function loadCatalog(opts = {}) {
 }
 
 /**
- * The `providers` config of the `llm-pi-ai` row: every available non-native
- * provider. Keys stay references (`apiKeyEnv`); the adapter resolves them per request.
+ * The `providers` config of the `llm-pi-ai` row: every non-native provider that
+ * is on or can be turned on with a key (`apiKeyEnv`). A route without a key yet
+ * fails only if called, and `runtime.modelFor` never picks it until the catalog
+ * marks it available, so a key pasted in Studio later needs no restart.
+ * Keys stay references (`apiKeyEnv`); the adapter resolves them per request.
  */
 function piAiProviders(opts) {
   const out = {}
   for (const p of loadCatalog(opts).providers) {
-    if (p.native || !p.available) continue
+    if (p.native || !(p.available || p.apiKeyEnv)) continue
     const route = { displayName: p.label }
     if (p.apiKeyEnv) route.apiKeyEnv = p.apiKeyEnv
     if (p.api) route.api = p.api

@@ -23,8 +23,11 @@ test('catalog: a provider turns on only with its key, tiers fall through to what
 
 test('catalog: the pi-ai config carries key references, never key values', () => {
   const cfg = piAiProviders({ env: { OPENAI_API_KEY: 'sk-secret-value', DEEPSEEK_API_KEY: 'sk-ds' } })
-  assert.deepEqual(Object.keys(cfg), ['openai'])   // DeepSeek stays on its native row
+  // DeepSeek stays on its native row. A provider without a key yet still gets its route, so a key pasted
+  // in Studio later switches it on without a restart; the catalog decides which models are picked.
+  assert.deepEqual(Object.keys(cfg).sort(), ['anthropic', 'google', 'local', 'openai', 'openrouter'])
   assert.equal(cfg.openai.apiKeyEnv, 'OPENAI_API_KEY')
+  assert.equal(cfg.anthropic.apiKeyEnv, 'ANTHROPIC_API_KEY')
   assert.doesNotMatch(JSON.stringify(cfg), /sk-/)
 })
 

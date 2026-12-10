@@ -187,17 +187,25 @@ Fluid compute one instance serves many requests and stays warm. The bundle holds
 packages the host loads (`scripts/vercel/runtime-packages.json`, produced from a traced run
 with `scripts/vercel/trace-hook.mjs`; the build fails above 240 MB).
 
-Environment (Project → Settings → Environment Variables):
+**The short way: `agentpress setup --deploy`** (Claude can run it for you). It links the Vercel project,
+creates the Neon database, sends `PRESS_SECRET`, a one-time `PRESS_SETUP_CODE` and `PRESS_PUBLIC_URL` to
+Vercel (sensitive, never printed or written to a file), deploys, and prints a first-access link. You open
+it, create your administrator account in Studio, and paste your provider's API key in
+**Modelos e provedores**. No `.env` and no variable to type. The keys saved there are stored encrypted with
+`PRESS_SECRET`; a variable in the environment (`DEEPSEEK_API_KEY`, …) always wins over a saved key.
+
+Environment (Project → Settings → Environment Variables). Only the first three are needed for the short way:
 
 | Variable | |
 |---|---|
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | set by the Neon integration (pooled + direct for LISTEN) |
-| `PRESS_ADMIN_EMAIL`, `PRESS_ADMIN_PASSWORD` | the Studio administrator (password applied on first boot) |
+| `PRESS_SETUP_CODE` | one-time code of the first-access link (`/press/studio/#/primeiro-acesso?codigo=…`): creates the first administrator in Studio, then never works again |
+| `PRESS_ADMIN_EMAIL`, `PRESS_ADMIN_PASSWORD` | alternative to the first-access link: the Studio administrator (password applied on first boot) |
 | `PRESS_PUBLIC_URL` | the production origin (chat links, OAuth callback). `SITE_URL` is read by the build only for a product that has its own `apps/site` |
-| `PRESS_SECRET` | signs the state of plugin connections; must be the same on every instance |
+| `PRESS_SECRET` | signs the state of plugin connections and encrypts the provider keys saved in Studio; must be the same on every instance, and changing it makes the saved keys unreadable |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional: the OAuth app behind **Conectar Google Agenda**, instead of saving it in Configuração da rede |
 | `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_REPLY_DOMAIN`, `RESEND_WEBHOOK_SECRET`, optional `RESEND_FORWARD_TO` | Resend for the product's home client only (`home` in `config/product.yaml`); other clients set theirs in Plugins → Reuniões |
-| one provider key | `DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, … |
+| one provider key | optional: paste it in Studio instead. `DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, … in the environment win over a key saved in Studio |
 | `EMBED_BASE_URL`, `EMBED_API_KEY`, `EMBED_MODEL`, `EMBED_DIM` | API embeddings (the built-in ONNX model is not bundled) |
 
 Limits to know: rate limits and conversation locks are per instance, so under heavy load
@@ -208,7 +216,8 @@ the function's maximum duration (300 s by default, `PRESS_MAX_DURATION`) bounds 
 ```bash
 vercel link
 vercel integration add neon      # or Storage → Neon in the dashboard
-vercel env add PRESS_ADMIN_EMAIL production
-vercel env add PRESS_ADMIN_PASSWORD production
+vercel env add PRESS_SECRET --environment production --sensitive        # openssl rand -hex 32
+vercel env add PRESS_SETUP_CODE --environment production --sensitive    # any random 20+ characters
 vercel deploy --prod
+# open https://<your-domain>/press/studio/#/primeiro-acesso?codigo=<PRESS_SETUP_CODE>
 ```

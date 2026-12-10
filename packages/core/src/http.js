@@ -21,6 +21,8 @@ import { ConcurrencyGate, RateLimiter, clientIp } from './limits.js'
 import { extractBrand } from './brand.js'
 import providers from './providers.cjs'
 import { DUMMY_HASH, hashPassword, passwordProblem, verifyPassword } from './password.js'
+import { completeFirstAccess, firstAccessStatus } from './first-access.js'
+import { keyNames } from './provider-keys.js'
 import { UPLOAD_TYPES } from './ingest.js'
 import { createHash, randomBytes } from 'node:crypto'
 import { NOOP_TELEMETRY } from './telemetry.js'
@@ -190,13 +192,15 @@ export function authDisabledFromEnv(env = process.env, logger) {
   return true
 }
 
-export function installHttp(ctx, { boot, store, registry, runtime, channels, staticRoot, llmMode, catalog, publicUrl, limits = {}, turns: sharedTurns, knowledge: kbService, assistant, telemetry = NOOP_TELEMETRY, jobs = new Map(), checkin = null, authDisabled = authDisabledFromEnv(process.env, ctx.logger) }) {
+export function installHttp(ctx, { boot, store, registry, runtime, channels, staticRoot, llmMode, catalog, llm: liveLlm, providerKeys, onProviderKeys, publicUrl, limits = {}, turns: sharedTurns, knowledge: kbService, assistant, telemetry = NOOP_TELEMETRY, jobs = new Map(), checkin = null, authDisabled = authDisabledFromEnv(process.env, ctx.logger) }) {
   // Tests boot the routes without a host: the registry carries the knowledge service, no assistant.
   const knowledge = kbService ?? registry.knowledge
   if (!knowledge) throw new Error('press: installHttp needs a knowledge service (kbService or registry.knowledge)')
   /** Knowledge errors from bad input are the caller's, not a server fault. */
   // Driver/system errors (they carry a `code`) stay internal: logged with a reference, never echoed.
   const kb = async fn => { try { return await fn() } catch (e) { throw e instanceof HttpError || e?.code ? e : new HttpError(400, String(e?.message ?? e).slice(0, 500)) } }
+  /** The model catalog and mode as they are now: they change when a key is saved in Studio. */
+  const llm = liveLlm ?? { get mode() { return llmMode }, get catalog() { return catalog } }
   const audit = (user, action, tenantId, detail) => store.audit(user ? `user:${user.email}` : 'anonymous', action, { tenantId, detail })
   const L = { trustProxy: false, chatPerMinutePerIp: 20, chatPerMinutePerVisitor: 10, maxConcurrentTurnsPerTenant: 8, maxConcurrentTurns: 64, ...limits }
   const chatByIp = new RateLimiter({ limit: L.chatPerMinutePerIp })
@@ -681,12 +685,12 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       return { ok: true }
     }],    ['GET', '/meta', () => ({
       product: { name: PRODUCT.name, home: PRODUCT.home }, language: PRODUCT.language, version: PLATFORM_VERSION,
-      llmMode, permissions: PERMISSIONS,
+      llmMode: llm.mode, permissions: PERMISSIONS,
       globalRoles: Object.fromEntries([...Object.entries(GLOBAL_ROLES).map(([k, v]) => [k, v.label]), ...customRoles().filter(r => r.scope === 'global').map(r => [r.id, r.label])]),
       tenantRoles: Object.fromEntries([...Object.entries(TENANT_ROLES).map(([k, v]) => [k, { label: v.label, grants: v.grants }]), ...customRoles().filter(r => r.scope === 'tenant').map(r => [r.id, { label: r.label, grants: r.grants, custom: true }])]),
       models: effectivePolicy(store.getSetting('global_policy', {}), {}).allowedModels,
       pricing: runtime.pricing(),
-      providers: catalog ? publicCatalog(catalog) : { tiers: {}, providers: [] },
+      providers: llm.catalog ? publicCatalog(llm.catalog) : { tiers: {}, providers: [] },
       edition: registry.edition ? editionSummary(registry.edition, store) : null,
     })],
 
@@ -1637,6 +1641,35 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       audit(user, 'license.update', null, { edition: next.edition, licensee: next.licensee })
       return editionSummary(registry.edition, store)
     }],
+    // Provider API keys pasted in Studio. A key in the environment wins and cannot be edited here.
+    // Only the source and the last 4 characters ever leave the server (provider-keys.js).
+    ['GET', '/global/provider-keys', async ({ user }) => {
+      need(user, 'tenant.read', '__any__')
+      const edit = can(user, 'policy.global.edit')
+      return {
+        editable: !!providerKeys && edit && !!providerKeys.secret,
+        providers: (llm.catalog?.providers ?? []).filter(p => p.apiKeyEnv).map(p => {
+          const st = providerKeys?.status(p.apiKeyEnv) ?? { source: null, last4: '' }
+          return { id: p.id, label: p.label, env: p.apiKeyEnv, source: st.source, last4: edit ? st.last4 : '', available: p.available }
+        }),
+      }
+    }],
+    ['PUT', '/global/provider-keys/:env', async ({ user, params, body }) => {
+      need(user, 'policy.global.edit')
+      if (!providerKeys || !keyNames(llm.catalog).has(params.env)) throw new HttpError(404, 'provedor desconhecido')
+      await providerKeys.save(params.env, body.key).catch(e => { throw e.status ? new HttpError(e.status, e.message) : e })
+      await onProviderKeys?.()
+      audit(user, 'provider_key.set', null, { env: params.env })
+      return { ok: true, ...providerKeys.status(params.env), llmMode: llm.mode }
+    }],
+    ['DELETE', '/global/provider-keys/:env', async ({ user, params }) => {
+      need(user, 'policy.global.edit')
+      if (!providerKeys || !keyNames(llm.catalog).has(params.env)) throw new HttpError(404, 'provedor desconhecido')
+      await providerKeys.remove(params.env)
+      await onProviderKeys?.()
+      audit(user, 'provider_key.remove', null, { env: params.env })
+      return { ok: true, ...providerKeys.status(params.env), llmMode: llm.mode }
+    }],
     ['GET', '/global/plugins', async ({ user }) => {
       need(user, 'tenant.read', '__any__')
       const tenants = store.listTenants()
@@ -1807,6 +1840,26 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       const token = await store.issueToken(row.id, 'login', { ttlDays: SESSION_DAYS })
       const user = await store.getUser(row.id)
       audit(user, 'auth.login', null, { ip: ipHash(ip) })
+      return { token, user, expiresInDays: SESSION_DAYS }
+    }],
+    // First access: no admin yet, so the Studio asks whether to show the sign-in or the first-access form.
+    ['GET', '/auth/first-access', async ({ req }) => {
+      limit(readsByIp, clientIp(req, L.trustProxy))
+      const { needsAdmin, codeConfigured } = await firstAccessStatus(store)
+      return { needsAdmin, codeConfigured }
+    }],
+    // The person who deployed creates the platform admin with the one-time setup code (first-access.js).
+    ['POST', '/auth/first-access', async ({ body, req }) => {
+      const ip = clientIp(req, L.trustProxy)
+      limit(loginByIp, ip, 'tentativas demais; aguarde um minuto')
+      let created
+      try { created = await completeFirstAccess(store, body) } catch (e) {
+        if (e.status === 403) void store.audit('anonymous', 'auth.first_access_refused', { detail: { ip: ipHash(ip) } })
+        throw e.status ? new HttpError(e.status, e.message) : e
+      }
+      const token = await store.issueToken(created.id, 'login', { ttlDays: SESSION_DAYS })
+      const user = await store.getUser(created.id)
+      audit(user, 'auth.first_access', null, { email: user.email, ip: ipHash(ip) })
       return { token, user, expiresInDays: SESSION_DAYS }
     }],
     // Sign-in methods besides the password (SSO plugins, signin.js). Empty when none is licensed and set up.
@@ -2062,7 +2115,7 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
       let db = true
       try { await store.ready; await store.ping() } catch { db = false }
       const killed = runtime.killed()
-      send(res, db ? 200 : 503, { ok: db && !killed, ready: boot ? boot.ready && !boot.error : true, bootFailed: boot ? !!boot.error : false, db, store: store.kind, cacheSync: store.syncStatus?.().connected ?? null, knowledge: knowledge.kind, killSwitch: killed, llmMode, liveSessions: runtime.live.size, turnsInFlight: turns.inFlight })
+      send(res, db ? 200 : 503, { ok: db && !killed, ready: boot ? boot.ready && !boot.error : true, bootFailed: boot ? !!boot.error : false, db, store: store.kind, cacheSync: store.syncStatus?.().connected ?? null, knowledge: knowledge.kind, killSwitch: killed, llmMode: llm.mode, liveSessions: runtime.live.size, turnsInFlight: turns.inFlight })
     },
   }))
   // The landing page at the root (the same files Vercel serves from its CDN).

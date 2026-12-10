@@ -4,6 +4,7 @@ import { addCmd, blueprintCmd, checkCmd, devCmd, doctorCmd, evalCmd, infoCmd, pl
 import { completionScript } from './completion.mjs'
 import { runNew } from './new.mjs'
 import { dbCmd, licenseCmd, upgradeCmd } from './ops.mjs'
+import { setupCmd } from './setup.mjs'
 import { VERSION } from './platform.mjs'
 import { findProject } from './project.mjs'
 import { CliError, closest, errc, out, say, usageError } from './ui.mjs'
@@ -65,6 +66,16 @@ export const COMMANDS = {
   doctor: { summary: 'Check Node, pnpm, Docker, Postgres + pgvector, .env, ports and the platform rules', usage: 'doctor [--json]', project: false, run: doctorCmd, options: JSON_FLAG, examples: ['agentpress doctor', 'agentpress doctor --json'] },
   dev: { summary: 'Run the app locally (demo mode, starts Postgres with Docker if needed)', usage: 'dev [--offline] [--prod]', project: true, run: devCmd, options: { offline: bool('no model calls'), prod: bool('production mode') }, examples: ['agentpress dev', 'agentpress dev --offline'] },
   start: { summary: 'Run the app in production mode', usage: 'start [--offline]', project: true, run: startCmd, options: { offline: bool('no model calls') }, examples: ['agentpress start'] },
+  setup: {
+    summary: 'Put the project online on Vercel + Neon from the terminal: database, infra variables, deploy, first-access link (no secret typed, no .env)',
+    usage: 'setup [--deploy] [options]', project: true, run: setupCmd,
+    options: {
+      deploy: bool('deploy to production and print the first-access link'), name: str('Vercel project name (default: the folder name)'),
+      region: str('Neon region: gru1 (São Paulo, default), iad1, fra1, …'),
+      'new-code': bool('make a new one-time first-access code (when the link was lost and no admin exists yet)'),
+    },
+    examples: ['agentpress setup', 'agentpress setup --deploy', 'agentpress setup --region iad1 --deploy', 'agentpress setup --new-code --deploy'],
+  },
   info: { summary: 'Show the project: identity, preset, plugins, blueprints, provider variables set', usage: 'info [--json]', project: true, run: infoCmd, options: JSON_FLAG, examples: ['agentpress info', 'agentpress info --json'] },
 }
 const NAMES = [...Object.keys(COMMANDS), 'help']
