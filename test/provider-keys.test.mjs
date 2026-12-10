@@ -4,7 +4,11 @@ import { createRequire } from 'node:module'
 import { seal, open, ProviderKeys, SETTING } from '../packages/core/src/provider-keys.js'
 import { startApp, testStore } from './helpers.mjs'
 
-const { loadCatalog } = createRequire(import.meta.url)('../packages/core/src/providers.cjs')
+const providers = createRequire(import.meta.url)('../packages/core/src/providers.cjs')
+const { loadCatalog } = providers
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 const SECRET = 'a-long-random-press-secret-value'
 const KEY = 'sk-test-abcdef1234567890'
 const mk = (store, env = {}, secret = SECRET) => new ProviderKeys({ store, secret, env, dotenv: () => ({}) })
@@ -176,3 +180,12 @@ async function startAppWithKeys(env) {
   keys = mk(app.store, env)
   return { app, keys }
 }
+
+test('a provider turned off with enabled: false gets no route, even with a key (no key sent to it)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'press-prov-'))
+  const file = join(dir, 'providers.yaml')
+  writeFileSync(file, 'providers:\n  on: { apiKeyEnv: ON_KEY, baseURL: "https://on.example/v1", models: [{ id: on-m }] }\n  off: { enabled: false, apiKeyEnv: OFF_KEY, baseURL: "https://off.example/v1", models: [{ id: off-m }] }\n')
+  const routes = providers.piAiProviders({ file, env: { ON_KEY: 'k-on-0123456789', OFF_KEY: 'k-off-0123456789' } })
+  assert.ok(routes.on, 'an enabled provider keeps its route')
+  assert.equal(routes.off, undefined, 'a disabled provider has no route, so its key can never be sent')
+})

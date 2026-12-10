@@ -794,6 +794,8 @@ export class PgStore {
     return r ? { id: r.id, hash: r.password_hash } : undefined
   }
   /** Has anybody set a password yet? (First access is open only while nobody has.) */
+  /** Does any user account exist at all? (First access is open only on an installation with none.) */
+  async anyUser() { return !!(await this.#one('SELECT 1 AS x FROM press_users LIMIT 1')) }
   async anyPassword() { return !!(await this.#one('SELECT 1 AS x FROM press_users WHERE password_hash IS NOT NULL LIMIT 1')) }
   async hasPassword(userId) { return !!(await this.#one('SELECT password_hash FROM press_users WHERE id = $1', [userId]))?.password_hash }
 

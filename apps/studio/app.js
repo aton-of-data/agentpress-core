@@ -2120,6 +2120,7 @@ async function renderFirstAccess(root) {
   if (!st?.needsAdmin || !st.codeConfigured || !code) {
     const why = !st ? 'Não foi possível falar com o servidor. Tente de novo em instantes.'
       : !st.needsAdmin ? 'O primeiro acesso já foi feito. Entre com seu e-mail e senha.'
+      : st.expired ? 'Este link de primeiro acesso expirou (vale 72 horas). Gere um novo com o comando de instalação (<code>setup --new-code --deploy</code>).'
       : !st.codeConfigured ? 'Esta instalação não tem um código de primeiro acesso. Gere um novo link com o comando de instalação (<code>setup --new-code --deploy</code>).'
       : 'Falta o código no link. Use o link de primeiro acesso completo que o assistente de instalação mostrou (<code>…#/primeiro-acesso?codigo=…</code>).'
     root.innerHTML = `<div class="login"><div class="card stack">${brand}<div class="notice ${st && !st.needsAdmin ? '' : 'bad'}">${why}</div><a href="#/">Ir para o login</a></div></div>`

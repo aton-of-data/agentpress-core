@@ -2825,5 +2825,7 @@
  "{0} — veja Licença e edição.": "{0} — see Licence and edition.",
  ") ou defina": ") or set",
  "Esta instalação ainda não tem administrador, e não há código de primeiro acesso. Gere um novo link com o comando de instalação (": "This installation has no administrator yet, and there is no first-access code. Generate a new link with the setup command (",
- "Esta instalação não tem um código de primeiro acesso. Gere um novo link com o comando de instalação (": "This installation has no first-access code. Generate a new link with the setup command ("
+ "Esta instalação não tem um código de primeiro acesso. Gere um novo link com o comando de instalação (": "This installation has no first-access code. Generate a new link with the setup command (",
+ "o link de primeiro acesso expirou; gere outro com agentpress setup --new-code --deploy": "the first-access link has expired; make another with agentpress setup --new-code --deploy",
+ "Este link de primeiro acesso expirou (vale 72 horas). Gere um novo com o comando de instalação (": "This first-access link has expired (it lasts 72 hours). Make a new one with the setup command ("
 }

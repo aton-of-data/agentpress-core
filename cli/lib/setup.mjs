@@ -22,6 +22,10 @@ import { CliError, out, say, usageError } from './ui.mjs'
 const REGIONS = ['gru1', 'iad1', 'cle1', 'pdx1', 'fra1', 'lhr1', 'sin1', 'syd1']
 /** Oldest CLI whose flags this file uses (`--meta`, `--billing-plan`, `env add --environment`). */
 const MIN_MAJOR = 68
+/** Exact version npx runs when the global CLI is missing or older (a pinned version, not whatever 68.x is newest). */
+const PINNED = '68.9.0'
+/** How long the first-access link works (the server refuses it afterwards; --new-code makes another). */
+const CODE_TTL_HOURS = 72
 
 // the global `vercel` when it is new enough, else the same major from npm through npx (nothing to install by hand)
 let VERCEL = null
@@ -29,7 +33,7 @@ const vercelCmd = () => {
   if (VERCEL) return VERCEL
   const r = spawnSync('vercel', ['--version'], { encoding: 'utf8' })
   const major = r.error ? 0 : Number(/(\d+)\.\d+\.\d+/.exec(r.stdout ?? '')?.[1] ?? 0)
-  return VERCEL = major >= MIN_MAJOR ? ['vercel'] : ['npx', '--yes', `vercel@${MIN_MAJOR}`]
+  return VERCEL = major >= MIN_MAJOR ? ['vercel'] : ['npx', '--yes', `vercel@${PINNED}`]
 }
 /** Run the Vercel CLI. `inherit` shows its own output (login, Neon terms); otherwise stdout and stderr are captured separately. */
 const vercel = (args, { input, inherit = false, cwd } = {}) => {
@@ -50,8 +54,8 @@ function productionKeys(cwd) {
 }
 
 /** Set one production variable: sensitive, value on stdin. Never prints or logs the value. */
-function setEnv(cwd, name, value) {
-  const r = vercel(['env', 'add', name, '--environment', 'production', '--force', '--sensitive', '--yes'], { input: value, cwd })
+function setEnv(cwd, name, value, { sensitive = true } = {}) {
+  const r = vercel(['env', 'add', name, '--environment', 'production', '--force', ...(sensitive ? ['--sensitive'] : []), '--yes'], { input: value, cwd })
   if (!r.ok) throw new CliError(`Could not send ${name} to Vercel.`, { hint: lastLine(r.stderr) })
 }
 
@@ -76,7 +80,8 @@ export function productionUrl(cwd, deployed) {
 export function deploymentUrl(stdout) {
   const doc = json(stdout.trim())
   const line = doc?.url ?? doc?.deployment?.url ?? stdout.trim().split('\n').reverse().find((l) => /\.vercel\.app\b/.test(l)) ?? ''
-  const m = /(?:https?:\/\/)?([a-z0-9][a-z0-9.-]*\.vercel\.app)/i.exec(line)
+  // a whole word that is exactly a vercel.app host (so `x.vercel.app.evil.com` never matches)
+  const m = String(line).split(/\s+/).map((w) => /^(?:https?:\/\/)?([a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.vercel\.app)\/?$/i.exec(w)).find(Boolean)
   return m ? `https://${m[1]}` : null
 }
 
@@ -129,11 +134,11 @@ export async function setupCmd({ values, root }) {
   let prodUrl = productionUrl(root)
   let code = null
   // The code is only made when this run deploys and can print the link: Vercel never shows it again.
-  if (values.deploy && (values['new-code'] || !have.has('PRESS_SETUP_CODE'))) code = randomBytes(18).toString('base64url')
+  if (values.deploy && (values['new-code'] || !have.has('PRESS_SETUP_CODE'))) code = `${randomBytes(24).toString('base64url')}.${Math.floor(Date.now() / 1000) + CODE_TTL_HOURS * 3600}`
   else if (!values.deploy) say('  (the first-access code is made by agentpress setup --deploy, which prints the link)')
   else if (prodUrl && await needsAdmin(prodUrl) === false) say(`  ${out.green('ok')} first access already done: no setup code needed`)
   if (code) { setEnv(root, 'PRESS_SETUP_CODE', code); say(`  ${out.green('ok')} PRESS_SETUP_CODE (works once)`) }
-  if (prodUrl && !have.has('PRESS_PUBLIC_URL')) { setEnv(root, 'PRESS_PUBLIC_URL', prodUrl); have.add('PRESS_PUBLIC_URL'); say(`  ${out.green('ok')} PRESS_PUBLIC_URL ${prodUrl}`) }
+  if (prodUrl && !have.has('PRESS_PUBLIC_URL')) { setEnv(root, 'PRESS_PUBLIC_URL', prodUrl, { sensitive: false }); have.add('PRESS_PUBLIC_URL'); say(`  ${out.green('ok')} PRESS_PUBLIC_URL ${prodUrl}`) }
 
   step(5, values.deploy ? 'Deploy' : 'Deploy (skipped: run agentpress setup --deploy, or vercel deploy --prod)')
   if (!values.deploy) {
@@ -147,16 +152,17 @@ export async function setupCmd({ values, root }) {
   }
   say('  building and publishing (a few minutes)…')
   const deployed = deploy()
-  prodUrl = productionUrl(root, deployed) ?? deployed
+  prodUrl = productionUrl(root, deployed)
+  if (!prodUrl) throw new CliError('Deployed, but the production address could not be found.', { hint: `The deployment is at ${deployed ?? '(unknown)'}. Run agentpress setup --deploy again in a minute.` })
   if (!prodUrl) throw new CliError('Deployed, but the address could not be read.', { hint: 'See it with: vercel project ls   then set PRESS_PUBLIC_URL (vercel env add PRESS_PUBLIC_URL --environment production) and deploy again.' })
   if (!have.has('PRESS_PUBLIC_URL')) {
-    setEnv(root, 'PRESS_PUBLIC_URL', prodUrl)
+    setEnv(root, 'PRESS_PUBLIC_URL', prodUrl, { sensitive: false })
     say(`  ${out.green('ok')} PRESS_PUBLIC_URL ${prodUrl}; publishing once more so it takes effect`)
     deploy()
   }
 
   say(`\n${out.green('Online:')} ${prodUrl}\n  Studio: ${prodUrl}/press/studio/   Health: ${prodUrl}/press/health`)
-  if (code) say(`\nFirst access (open it in the browser; it works once):\n  ${prodUrl}/press/studio/#/primeiro-acesso?codigo=${code}`)
+  if (code) say(`\nFirst access (open it in the browser; it works once, within ${CODE_TTL_HOURS} hours):\n  ${prodUrl}/press/studio/#/primeiro-acesso?codigo=${code}`)
   else if (await needsAdmin(prodUrl)) say('\nThe admin account is not created yet and the setup code cannot be read back (Vercel hides it).\n  Run agentpress setup --new-code --deploy to get a new first-access link.')
   say('\nPróximo passo: crie sua conta e cole a chave da API em Modelos e provedores')
   return 0

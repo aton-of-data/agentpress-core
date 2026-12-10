@@ -209,6 +209,8 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
   const authFailsByIp = new RateLimiter({ limit: 30 })
   // Sign-in: few attempts per address and per account, so a password cannot be guessed online.
   const loginByIp = new RateLimiter({ limit: 10 })
+  /** First-access attempts for the whole instance, whatever IP they claim (a cap a forged X-Forwarded-For cannot dodge). */
+  const firstAccessAll = new RateLimiter({ limit: 30 })
   const loginByEmail = new RateLimiter({ limit: 10 })
   /** Days a sign-in session lasts. */
   const SESSION_DAYS = Number(process.env.PRESS_SESSION_DAYS) || 14
@@ -1845,13 +1847,14 @@ export function installHttp(ctx, { boot, store, registry, runtime, channels, sta
     // First access: no admin yet, so the Studio asks whether to show the sign-in or the first-access form.
     ['GET', '/auth/first-access', async ({ req }) => {
       limit(readsByIp, clientIp(req, L.trustProxy))
-      const { needsAdmin, codeConfigured } = await firstAccessStatus(store)
-      return { needsAdmin, codeConfigured }
+      const { needsAdmin, codeConfigured, expired } = await firstAccessStatus(store)
+      return { needsAdmin, codeConfigured, expired }
     }],
     // The person who deployed creates the platform admin with the one-time setup code (first-access.js).
     ['POST', '/auth/first-access', async ({ body, req }) => {
       const ip = clientIp(req, L.trustProxy)
       limit(loginByIp, ip, 'tentativas demais; aguarde um minuto')
+      limit(firstAccessAll, 'all', 'tentativas demais; aguarde um minuto')
       let created
       try { created = await completeFirstAccess(store, body) } catch (e) {
         if (e.status === 403) void store.audit('anonymous', 'auth.first_access_refused', { detail: { ip: ipHash(ip) } })
