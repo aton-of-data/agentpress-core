@@ -7,6 +7,32 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-10
+
+### Added
+
+- **Provider API keys in Studio.** On **Modelos e provedores**, platform admins paste a provider's
+  key (field **Chave da API**, buttons **Salvar** and **Remover**). It is stored encrypted
+  (AES-256-GCM, keyed from `PRESS_SECRET`) in `press_settings.provider_keys`, never returned to the
+  browser (only its source and last 4 characters), and audited without the value. The provider turns
+  on in the running process, with no restart, and on every replica and cold start. A variable in the
+  environment (`DEEPSEEK_API_KEY`, ...) still wins and locks the field.
+  `GET /press/api/global/provider-keys`, `PUT` and `DELETE /press/api/global/provider-keys/{env}`.
+- **First access in Studio.** With `PRESS_SETUP_CODE` set and nobody with a password yet, the link
+  `/press/studio/#/primeiro-acesso?codigo=...` lets the person who deployed create the first platform
+  admin (name, e-mail, password). The code works once (`setup_done`) and never again.
+  `GET` and `POST /press/v1/auth/first-access`. `PRESS_ADMIN_EMAIL` / `PRESS_ADMIN_PASSWORD` keep working.
+- **`agentpress setup`** puts a project on Vercel + Neon without typing or writing a secret: links the
+  project, creates the database, sends `PRESS_SECRET`, `PRESS_SETUP_CODE` and `PRESS_PUBLIC_URL` to
+  Vercel (sensitive, on stdin), deploys and prints the first-access link. Uses Vercel CLI 68 flags
+  (`--meta`, `--billing-plan`, `env add --environment`).
+
+### Changed
+
+- Every non-DeepSeek provider with an `apiKeyEnv` now gets its route at boot, so a key saved later
+  needs no restart.
+- No database migration: the keys and `setup_done` live in the existing `press_settings` table.
+
 ## [1.2.0] - 2026-12-08
 
 ### Added
@@ -236,7 +262,8 @@ First release: an open-source framework for building agentic panels, with a docu
 - A suspended instance does not show or publish again a release that already went out.
 - A contact who asks not to be contacted is removed from every list, not only from one card.
 
-[Unreleased]: https://github.com/aton-of-data/agentpress-core/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/aton-of-data/agentpress-core/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/aton-of-data/agentpress-core/releases/tag/v1.0.0
