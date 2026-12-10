@@ -52,7 +52,19 @@ Full documentation, with tutorials, reference and diagrams: **[docs/README.md](d
 
 ## Quick start
 
-You need Node 24 (recommended) or 22.19 and later, pnpm, and Docker for the local Postgres. On Node 22,
+**Online in one command.** In an empty folder, with Node 22.19+ installed:
+
+```bash
+npx agentpress-core setup
+```
+
+It creates the project in that folder, logs in to Vercel (the only thing you do: confirm in the
+browser), creates the Neon database, sends the generated keys to Vercel and publishes. It ends with
+one link: open it, create your account and paste the AI key in **Modelos e provedores**. Everything
+else happens in Studio. Running it again resumes where it stopped and redoes nothing
+([docs/deployment.md](docs/deployment.md#vercel--neon)).
+
+**To work on it locally**, you need Node 24 (recommended) or 22.19 and later, pnpm, and Docker for the local Postgres. On Node 22,
 `pnpm install` warns that the harness wants Node 24.9 or later; the test suite runs on 22.19, 24 and 26 in CI. The Docker image uses Node 26.
 
 ```bash

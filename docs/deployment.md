@@ -187,12 +187,42 @@ Fluid compute one instance serves many requests and stays warm. The bundle holds
 packages the host loads (`scripts/vercel/runtime-packages.json`, produced from a traced run
 with `scripts/vercel/trace-hook.mjs`; the build fails above 240 MB).
 
-**The short way: `agentpress setup --deploy`** (Claude can run it for you). It links the Vercel project,
-creates the Neon database, sends `PRESS_SECRET`, a one-time `PRESS_SETUP_CODE` and `PRESS_PUBLIC_URL` to
-Vercel (sensitive, never printed or written to a file), deploys, and prints a first-access link. You open
-it, create your administrator account in Studio, and paste your provider's API key in
-**Modelos e provedores**. No `.env` and no variable to type. The keys saved there are stored encrypted with
-`PRESS_SECRET`; a variable in the environment (`DEEPSEEK_API_KEY`, …) always wins over a saved key.
+**The short way: one command, from an empty folder.**
+
+```bash
+npx agentpress-core setup
+```
+
+In six numbered steps it:
+
+1. creates the project in the folder (the same generator and defaults as `agentpress new`, no question
+   asked: language pt-BR when the system speaks Portuguese, else en; the time zone of the computer).
+   It starts with no client: Studio opens on the client list with **Novo cliente**, so the free
+   edition's 3 clients are all yours (`agentpress new` instead writes a starter client).
+   In a folder that is not empty it uses `./agentpress`. Inside an existing project it skips this.
+2. checks the Vercel login. Not logged in, it runs `vercel login`, which you confirm in the browser:
+   the only human step. Without a terminal (CI, an agent) it stops and says to run `vercel login` first.
+3. links the folder to a Vercel project (created when missing; `--name` picks the name);
+4. creates the Neon database through Vercel's Neon integration (`--region`, default `gru1`);
+5. sends `PRESS_SECRET` (only when absent: never rotated) and a one-time `PRESS_SETUP_CODE` (192 bits,
+   valid 72 hours) to Vercel as sensitive production variables, values on stdin, never printed or
+   written to a file;
+6. deploys to production, then sets `PRESS_PUBLIC_URL` to the project's production address (never a
+   per-deployment URL) and deploys once more.
+
+It prints only the first-access link and one sentence: *Abra o link, crie sua conta e cole a chave da IA
+em Modelos e provedores.* You create your administrator account in Studio and paste your provider's API
+key in **Modelos e provedores**. No `.env` and no variable to type. The keys saved there are stored
+encrypted with `PRESS_SECRET`; a variable in the environment (`DEEPSEEK_API_KEY`, …) always wins over a
+saved key. Every error is one sentence that says what to do.
+
+Run it again at any time, in the same folder: what is done is kept (project, link, database, secret) and
+nothing is redeployed when nothing changed. While the administrator account does not exist yet, a run
+makes a new first-access code (the old one stops working: Vercel never shows a sensitive value again),
+deploys and prints the new link. `--no-deploy` stops before publishing (no code is made);
+`--deploy` publishes even when nothing changed; `--new-code` makes a new code even when the account seems
+to exist. The Vercel CLI is the installed one when it is 68 or newer, else exactly `vercel@68.9.0` through
+npx. Claude (or another agent) can run it for you once you are logged in to Vercel.
 
 Environment (Project → Settings → Environment Variables). Only the first three are needed for the short way:
 

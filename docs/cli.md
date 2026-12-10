@@ -4,7 +4,8 @@ One command creates a product and helps you run it. It has no runtime dependenci
 works from `npx`, so nothing is installed globally.
 
 ```bash
-npx agentpress-core new my-app          # create (asks what it needs in a terminal)
+npx agentpress-core setup               # one command: create here and put online (Vercel + Neon)
+npx agentpress-core new my-app          # or create to work locally (asks what it needs in a terminal)
 cd my-app                               # `new` already ran pnpm install (unless --no-install)
 npx agentpress-core doctor              # what is missing, with the fix
 pnpm dev
@@ -214,6 +215,22 @@ agentpress completion zsh > ~/.zfunc/_agentpress     # zsh: ~/.zfunc must be in 
 `host:port/name`), Docker, Postgres reachable and accepting the login, the `vector` extension, the
 port (`PRESS_PORT`, default 8787) and `test/architecture.test.mjs`. Warnings do not change the exit code; a
 failure exits 1. It works outside a project too (it then reports the project as missing).
+
+## setup
+
+```
+npx agentpress-core setup [--name <name>] [--region gru1] [--no-deploy | --deploy] [--new-code]
+```
+
+The one-command install. In an empty folder it creates the project there (the `new` generator,
+no question: pt-BR when the system language is Portuguese, else en; no starter client, so every
+client is created in Studio), in any other folder that is not
+a project it uses `./agentpress`, inside a project it uses that project. Then: Vercel login (the only
+human step: confirm in the browser; without a terminal it stops with the command to run), Vercel
+project, Neon database, `PRESS_SECRET` and a 72-hour one-time `PRESS_SETUP_CODE` sent as sensitive
+variables on stdin, deploy, `PRESS_PUBLIC_URL`. It ends with the first-access link only. Re-running
+resumes and redoes nothing. Messages are in Portuguese when the system language is, else English.
+Details: [deployment.md](deployment.md#vercel--neon).
 
 ## dev, start, info (project)
 
