@@ -7,6 +7,34 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-10
+
+### Security
+
+- **A provider turned off is never called.** In 1.3.0 a provider with `enabled: false` but an
+  `apiKeyEnv` still got a route, and an agent pinned with `failover: false` fell back to its own model
+  even when that model was not usable. Together, a client owner could make the platform send a
+  provider key (from the environment or from Studio) to a provider the operator had turned off. Now a
+  disabled provider gets no route, and a pinned model that is not allowed or not available is never
+  routed (the turn uses the normal chain). The second part also closes an older way to use a model
+  outside the client's allowed list.
+- **First access only on an empty installation.** The Studio first-access form now opens only while
+  the installation has no user account at all, and refuses an e-mail that already exists. In 1.3.0
+  it opened whenever nobody had a password, so whoever held a `PRESS_SETUP_CODE` could take over an
+  admin who signs in with a token or SSO. Failed attempts also have an instance-wide cap that a forged
+  `X-Forwarded-For` cannot dodge.
+- **`agentpress setup`:** runs an exact Vercel CLI version through npx (`vercel@68.9.0`), never stores
+  a per-deployment URL as `PRESS_PUBLIC_URL`, and accepts only an exact `*.vercel.app` host from the
+  deploy output.
+- **Setup codes expire and are longer.** `PRESS_SETUP_CODE` needs 20+ characters (was 8). A code
+  ending in `.<unix seconds>` is refused after that moment; `agentpress setup` now writes a 192-bit
+  code valid for 72 hours (`--new-code` makes another). Studio says when a link has expired.
+
+### Fixed
+
+- A replica that resynchronises its cache (after a missed notification) now reloads the provider
+  keys saved in Studio too.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added
@@ -262,7 +290,8 @@ First release: an open-source framework for building agentic panels, with a docu
 - A suspended instance does not show or publish again a release that already went out.
 - A contact who asks not to be contacted is removed from every list, not only from one card.
 
-[Unreleased]: https://github.com/aton-of-data/agentpress-core/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/aton-of-data/agentpress-core/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/aton-of-data/agentpress-core/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.0.0...v1.1.0
