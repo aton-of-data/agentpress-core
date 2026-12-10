@@ -7,6 +7,32 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-10
+
+### Changed
+
+- **`setup` starts with no client.** The project the one-command `setup` creates has no starter
+  blueprint (`blueprints/<slug>.yaml`): Studio opens on an empty client list with **Novo cliente**, so
+  the free edition's 3 clients are all the person's (Studio cannot rename or delete a client).
+  `agentpress new` still writes the starter client. `createProduct` takes `starter: false` for this.
+
+- **One-command install: `npx agentpress-core setup`.** Run from an empty folder it creates the project
+  there (the same generator, template, lockfile and defaults as `new`, no question asked: language pt-BR
+  when the system speaks Portuguese, else en; the computer's time zone), then links Vercel, creates the
+  Neon database, sends the keys and publishes. In a folder that is neither empty nor a project it uses
+  `./agentpress`. Everything after that happens in Studio.
+- **`setup` publishes by default** (`--no-deploy` to stop before; `--deploy` now means "publish even when
+  nothing changed"). Re-running resumes: the project, the Vercel link, the database and `PRESS_SECRET`
+  are kept, and nothing is redeployed when nothing changed. While no admin account exists, a run makes a
+  new first-access code and prints its link (the old code stops working), so a lost link is one re-run away.
+- **Calm, plain output.** Six numbered steps, in Portuguese when the system speaks it (else English), and
+  at the end only the first-access link and "Abra o link, crie sua conta e cole a chave da IA em Modelos e
+  provedores." Every error is one sentence that says what to do (Vercel's own words follow as a detail).
+  Not logged in to Vercel without a terminal, it stops and says to run `vercel login`; in a terminal,
+  confirming the login in the browser is the only human step.
+- Unchanged from 1.3.1: 192-bit setup code valid 72 hours, values on stdin, sensitive variables, the exact
+  `vercel@68.9.0` pin, and `PRESS_PUBLIC_URL` is never a per-deployment URL.
+
 ## [1.3.1] - 2026-12-10
 
 ### Security
@@ -290,7 +316,8 @@ First release: an open-source framework for building agentic panels, with a docu
 - A suspended instance does not show or publish again a release that already went out.
 - A contact who asks not to be contacted is removed from every list, not only from one card.
 
-[Unreleased]: https://github.com/aton-of-data/agentpress-core/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/aton-of-data/agentpress-core/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/aton-of-data/agentpress-core/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.1.0...v1.2.0

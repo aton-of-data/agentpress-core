@@ -10,7 +10,7 @@
   "bugs": {
     "url": "https://github.com/aton-of-data/agentpress-core/issues"
   },
-  "version": "1.3.1",
+  "version": "1.4.0",
   "type": "module",
   "description": "AgentPress: multi-client AI customer-service agents on the DeepSeek Harness, any model provider",
   "engines": {
