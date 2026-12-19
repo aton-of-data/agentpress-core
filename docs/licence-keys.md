@@ -38,7 +38,8 @@ All parts are base64url. The payload is JSON:
 1. The prefix must be `apl2`. The old `apl1` format is refused.
 2. `kid` is looked up in `VENDOR_KEYS` (`packages/core/src/edition.js`). It is read before the
    signatures only to choose the public keys; nothing else is trusted until they pass. An unknown `kid`
-   is refused. While the keyring is empty, every key is refused.
+   is refused. The keyring holds `vk-2026a` (fingerprint in the code) from release 1.5.0 on; a build
+   with an empty keyring, such as 1.4.0 and older, refuses every key.
 3. A `kid` in `REVOKED_KIDS` or a `jti` in `REVOKED_LICENCES` is refused.
 4. The Ed25519 signature must verify. The ML-DSA-65 signature must verify when the runtime supports it
    (Node 24.7 or newer). Both checks always run, so a broken second signature cannot hide a broken first.

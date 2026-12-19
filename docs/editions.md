@@ -78,8 +78,8 @@ and ML-DSA-65 (post-quantum). The platform looks up `kid` in the public keys of 
 `REVOKED_LICENCES`, and needs the Ed25519 signature to verify. It also needs ML-DSA-65 to verify
 when the Node runtime has it (Node 24.7 or newer). On an older Node it accepts the key on Ed25519
 alone and sets `pq: false` in the edition, unless `PRESS_LICENSE_REQUIRE_PQ=1`. It works offline
-and never calls a licence server. `VENDOR_KEYS` is empty until the maintainers add their public
-keys, so until then every key is refused. The old `apl1` format is not accepted.
+and never calls a licence server. `VENDOR_KEYS` holds the vendor key pair `vk-2026a` from release
+1.5.0 on; releases up to 1.4.0 have an empty keyring and refuse every key. The old `apl1` format is not accepted.
 Details: [licence-keys.md](licence-keys.md).
 
 A key keeps working for 14 days (`GRACE_DAYS`) after `exp`. After that the installation runs as

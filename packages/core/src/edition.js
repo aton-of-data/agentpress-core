@@ -16,11 +16,65 @@ import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto'
 /**
  * The vendor's public keys, one entry per key pair: `{ kid, ed25519, mldsa65 }`
  * with both keys as SPKI PEM. Only
- * the holder of the private keys can sign licences this build accepts. Empty
- * until the maintainers add their keys: with no entry every key is refused.
+ * the holder of the private keys can sign licences this build accepts.
+ * `vk-2026a` sha256 fingerprint (both SPKI DER, Ed25519 first):
+ * 04b15294053b4ee1fa4e2970ab8b05b9a8c605be2ecdec512e54c9b231451a7f
  * @type {ReadonlyArray<Readonly<{ kid: string, ed25519: string, mldsa65: string }>>}
  */
-export const VENDOR_KEYS = Object.freeze([])
+export const VENDOR_KEYS = Object.freeze([
+  Object.freeze({
+    kid: 'vk-2026a',
+    ed25519: `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAxponj9tf0XUgJt6N8ysFsNgVS1WVsljKob0FsFtNQAk=
+-----END PUBLIC KEY-----
+`,
+    mldsa65: `-----BEGIN PUBLIC KEY-----
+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
+/1Ayhj6p
+-----END PUBLIC KEY-----
+`,
+  }),
+])
 
 /** Key ids (`kid`) that no longer sign valid licences, for example after a theft. */
 export const REVOKED_KIDS = Object.freeze([])

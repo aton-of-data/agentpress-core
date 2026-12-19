@@ -9,9 +9,9 @@ Outros idiomas: [English](../../tutorials/05-enterprise.md) · [Español](../../
 O que foi conferido quando esta página foi escrita: numa instalação limpa, sem chave, em modo offline,
 as telas Community e cada resposta de `curl` citada abaixo que diz `Community`, `402` ou `422`. Em
 outra instalação iniciada com uma chave de demonstração para um licenciado inventado (Example Ltd),
-as imagens em *Com uma chave Enterprise*. Essa chave de demonstração não serve para você. Enquanto os
-mantenedores não publicarem as chaves deles numa versão (o chaveiro do fornecedor,
-[licence-keys.md](../../licence-keys.md)), a versão recusa toda chave e roda como Community. O que não foi conferido: os
+as imagens em *Com uma chave Enterprise*. Essa chave de demonstração não serve para você. As versões até a
+1.4.0 trazem o chaveiro do fornecedor vazio ([licence-keys.md](../../licence-keys.md)), então recusam toda chave e
+rodam como Community; use a 1.5.0 ou mais nova. O que não foi conferido: os
 dois provedores de identidade, e um login por um deles. Os passos dos provedores vêm do
 código do plugin e da documentação deles, e os consoles mudam de nome de vez em quando. Se a sua tela
 for diferente, siga a documentação atual do provedor e mantenha os valores desta página. As imagens
@@ -392,7 +392,7 @@ Studio não pede reinício. Uma chave em `PRESS_LICENSE_KEY` pede.
 
 | Sintoma | Causa e solução |
 |---|---|
-| `esta instalação não tem chave pública para verificar licenças` | Esta versão não tem chaves do fornecedor (um fork, ou uma versão antes de os mantenedores publicarem as deles), então recusa toda chave. Uma versão que traga o chaveiro do fornecedor aceita a sua. |
+| `esta instalação não tem chave pública para verificar licenças` | Esta versão não tem chaves do fornecedor (um fork, ou a versão 1.4.0 ou anterior), então recusa toda chave. Uma versão que traga o chaveiro do fornecedor aceita a sua. |
 | `assinatura da licença inválida` | O texto da chave está errado: cole de novo, inteiro, sem espaços nem quebras de linha a mais. |
 | A tela de licença ainda diz Community depois de pôr a chave no `.env` | O servidor não foi reiniciado, ou `PRESS_LICENSE_KEY` não está no ambiente do processo. No Docker, confira se `docker compose exec app printenv PRESS_LICENSE_KEY` imprime algo. |
 | `402` com `recurso da edição Enterprise (...)` | A chave não tem esse recurso, ou não há chave. O passo 3 lista os recursos. |

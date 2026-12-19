@@ -564,9 +564,9 @@ Notes:
 
 - Removing or editing agents is always allowed, so an installation over its caps keeps running.
 - Blueprint seeding goes through `importBlueprint`, so a seed over the cap logs the 402 and goes on.
-- The platform verifies keys against the vendor keyring ([licence-keys.md](licence-keys.md)). Until the
-  maintainers publish their keys in a release, the keyring is empty, every key is refused and the
-  installation runs as Community. A key signed by any other private key fails the signature check.
+- The platform verifies keys against the vendor keyring ([licence-keys.md](licence-keys.md)). The keyring
+  holds `vk-2026a` from release 1.5.0 on. In 1.4.0 and older it is empty, so every key is refused and
+  the installation runs as Community. A key signed by any other private key fails the signature check.
 - `hasFeature(edition, feature)` is called in two places. `PluginRegistry.licensed()` in `plugins.js`
   turns off a plugin that names a `feature` the key lacks (`isEnabled` returns false, and `signin.js`
   does not offer its method). `needFeature()` in `http.js` answers 402 for custom roles and audit
