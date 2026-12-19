@@ -148,9 +148,25 @@ test('a plugin may name a licence feature and a sign-in method; bad ones fail at
   assert.throws(() => definePressPlugin({ ...base, signIn: { ...signIn, identify: 'no' } }), /signIn.identify/)
 })
 
+test('the shipped keyring holds vk-2026a with its recorded fingerprint', async () => {
+  const { createPublicKey, createHash } = await import('node:crypto')
+  const entry = VENDOR_KEYS.find(k => k.kid === 'vk-2026a')
+  assert.ok(entry, 'vk-2026a is in VENDOR_KEYS')
+  assert.ok(Object.isFrozen(entry))
+  // Decoded from the PEM body, not through createPublicKey: Node before 24.7 cannot parse ML-DSA keys.
+  const der = pem => Buffer.from(pem.replace(/-----[A-Z ]+-----|\s/g, ''), 'base64')
+  assert.equal(createPublicKey(entry.ed25519).asymmetricKeyType, 'ed25519')
+  assert.equal(createHash('sha256').update(der(entry.ed25519)).update(der(entry.mldsa65)).digest('hex'),
+    '04b15294053b4ee1fa4e2970ab8b05b9a8c605be2ecdec512e54c9b231451a7f')
+  assert.equal(new Set(VENDOR_KEYS.map(k => k.kid)).size, VENDOR_KEYS.length, 'kids are unique')
+})
+
 test('the shipped keyring is frozen, and a key signed by any other ring is refused', () => {
   for (const list of [VENDOR_KEYS, REVOKED_KIDS, REVOKED_LICENCES]) { assert.ok(Array.isArray(list)); assert.ok(Object.isFrozen(list)) }
   const e = readLicense(signLicense({ edition: 'enterprise', projects: null, agents: null }))
   assert.equal(e.edition, 'community')
-  assert.match(e.problem, /chave pública|assinatura/)
+  assert.match(e.problem, /chave desconhecida/)
+  const forged = readLicense(signTestLicence({ edition: 'enterprise', projects: null, agents: null }, testKeyring('vk-2026a')))
+  assert.equal(forged.edition, 'community')
+  assert.match(forged.problem, /assinatura/)
 })

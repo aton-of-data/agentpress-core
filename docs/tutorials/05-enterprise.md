@@ -9,9 +9,9 @@ Other languages: [Português](../pt-BR/tutorials/05-enterprise.md) · [Español]
 What was checked when this page was written: on a clean installation with no key, in offline mode,
 the Community screens and every `curl` answer quoted below that says `Community`, `402` or `422`. On
 another installation started with a demo key for a made-up licensee (Example Ltd), the pictures
-under *With an Enterprise key*. That demo key is not one you can use. Until the maintainers publish
-their keys in a release (the vendor keyring, [licence-keys.md](../licence-keys.md)), a release refuses every key and
-runs as Community. What was not checked: the two identity providers, and a sign-in through one. The provider steps come from the plugin code and the providers'
+under *With an Enterprise key*. That demo key is not one you can use. Releases up to 1.4.0 ship
+an empty vendor keyring ([licence-keys.md](../licence-keys.md)), so they refuse every key and run as Community; use
+1.5.0 or newer. What was not checked: the two identity providers, and a sign-in through one. The provider steps come from the plugin code and the providers'
 own documentation, and their consoles change names from time to time. Where a screen of yours differs,
 trust the provider's current documentation and keep the values this page gives. The pictures marked
 *Enterprise key* show a licensed installation. The others show the Community state, as it is.
@@ -383,7 +383,7 @@ for a key saved in Studio. A key in `PRESS_LICENSE_KEY` needs a restart.
 
 | Symptom | Cause and fix |
 |---|---|
-| `esta instalação não tem chave pública para verificar licenças` | This build has no vendor keys (a fork, or a release before the maintainers publish theirs), so it refuses every key. A release that carries the vendor keyring accepts yours. |
+| `esta instalação não tem chave pública para verificar licenças` | This build has no vendor keys (a fork, or release 1.4.0 or older), so it refuses every key. A release that carries the vendor keyring accepts yours. |
 | `assinatura da licença inválida` | The key text is wrong: paste it again, whole, with no spaces or line breaks added. |
 | The licence screen still says Community after a key in `.env` | The server was not restarted, or `PRESS_LICENSE_KEY` is not in the environment of the process. In Docker, check `docker compose exec app printenv PRESS_LICENSE_KEY` prints something. |
 | `402` with `recurso da edição Enterprise (...)` | The key lacks that feature, or no key is installed. Step 3 lists the features. |

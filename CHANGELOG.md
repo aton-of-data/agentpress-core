@@ -7,6 +7,13 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **The vendor keyring has its first key pair, `vk-2026a`** (`VENDOR_KEYS` in
+  `packages/core/src/edition.js`, sha256 fingerprint
+  `04b15294053b4ee1fa4e2970ab8b05b9a8c605be2ecdec512e54c9b231451a7f`). Enterprise licence keys signed
+  by the maintainers now verify. Releases up to 1.4.0 have an empty keyring and refuse every key.
+
 ## [1.4.0] - 2026-12-10
 
 ### Changed
