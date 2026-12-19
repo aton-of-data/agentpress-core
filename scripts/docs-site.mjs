@@ -243,6 +243,7 @@ export async function build({ out = 'dist/docs', base = '/agentpress-core/', sit
   const urls = ['index.html', ...allPages.map(p => p.out)]
   writeOut('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${esc(site + base + (u === 'index.html' ? '' : u))}</loc></url>`).join('\n')}\n</urlset>\n`)
   writeOut('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}${base}sitemap.xml\n`)
+  writeOut('llms.txt', llmsTxt({ site, base, pages: allPages }))
   writeOut('.nojekyll', '')
   for (const f of ['site.css', 'site.js']) writeOut(`assets/${f}`, readFileSync(join(ASSETS, f)))
 
@@ -419,6 +420,37 @@ ${footer('')}
 </body>
 </html>
 `
+}
+
+/**
+ * `llms.txt` (https://llmstxt.org): a plain index of the English pages for language models and coding
+ * agents. Facts only, the same ones the pages state.
+ * @param {{ site: string, base: string, pages: Array<{ lang: string, out: string, title?: string, label?: string, description?: string, group?: string }> }} o
+ */
+export function llmsTxt({ site, base, pages }) {
+  const groups = new Map()
+  for (const p of pages.filter(p => p.lang === 'en')) {
+    const g = p.group ?? 'Other'
+    if (!groups.has(g)) groups.set(g, [])
+    const full = String(p.description ?? '').replace(/\s+/g, ' ').replace(/ ([.,:;])/g, '$1').trim()
+    const sentence = full.match(/^.{20,200}?[.!?](?= |$)/)?.[0] ?? full
+    const desc = sentence.length <= 200 ? sentence : `${sentence.slice(0, 200).replace(/\s+\S*$/, '')}…`
+    groups.get(g).push(`- [${p.label ?? p.title ?? p.out}](${site}${base}${p.out})${desc && desc !== (p.label ?? p.title) ? `: ${desc}` : ''}`)
+  }
+  return `# AgentPress Core
+
+> Open-source Node.js framework (Apache-2.0) to run multi-client AI customer-service agents: an admin
+> panel (Studio), a public chat, plugins for tools and channels, clients described as YAML
+> blueprints, and eval suites. Works with any model provider, or offline with no model key.
+
+- Start a project: \`npx agentpress-core setup\` (empty folder, deploys to Vercel and Neon) or
+  \`npx agentpress-core new my-app\` (local). Needs Node 22.19+ and Postgres with pgvector.
+- Generated projects include \`AGENTS.md\` and skills in \`.claude/\` for coding agents.
+- Community edition is free: 3 projects and 10 agents. An Enterprise licence key lifts the caps;
+  keys are verified offline.
+- Source: https://github.com/aton-of-data/agentpress-core. npm: https://www.npmjs.com/package/agentpress-core
+
+${[...groups].map(([g, lines]) => `## ${g}\n\n${lines.join('\n')}\n`).join('\n')}`
 }
 
 function notFoundPage({ site, base }) {
