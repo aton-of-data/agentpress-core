@@ -28,8 +28,9 @@ it. Only a maintainer ([MAINTAINERS.md](MAINTAINERS.md)) releases.
    ```
 3. Choose the version from what changed: PATCH for fixes, MINOR for new optional behaviour, MAJOR for
    a removed or changed stable item.
-4. Set the same `version` in **both** `package.json` and `cli/package.json`. The release workflow
-   refuses a tag that does not match both.
+4. Set the same `version` in `package.json`, `cli/package.json` and `packages/core/package.json`. The
+   release workflow refuses a tag that does not match the first two, and `test/cli.test.mjs` fails when
+   the CLI and the core differ.
 5. In [CHANGELOG.md](CHANGELOG.md), rename `## [Unreleased]` to `## [X.Y.Z]` and add a new empty
    `## [Unreleased]` above it. The workflow refuses a tag with no `## [X.Y.Z]` heading, and the text
    under that heading becomes the release notes. A breaking change has the **Breaking:** prefix and
