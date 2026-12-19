@@ -124,6 +124,7 @@ test('hooks: a throwing plugin is isolated; undeclared rewrites are ignored', as
   const out = await rt.runTurn({ tenant: t, channel: 'web', externalId: 'visitor-y', text: 'pergunta original' })
   assert.equal(out.reply, 'resposta fixa')
   assert.equal((await s.listMessages(t.id, out.conversationId)).find(m => m.role === 'user').text, 'pergunta original')
+  await s.auditQueue
   assert.ok((await s.listAudit(null)).some(e => e.action === 'plugin.hook_failed'))
 })
 

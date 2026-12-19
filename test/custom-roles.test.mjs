@@ -71,6 +71,7 @@ test('PUT/GET round trip, validation errors, /meta lists custom roles', async t 
   const meta = await app.api('GET', '/meta')
   assert.equal(meta.data.tenantRoles.reader_plus.label, 'Leitor+')
   assert.equal(meta.data.globalRoles.ops, 'Operação')
+  await app.store.auditQueue
   const audit = await app.store.listAudit(null)
   assert.ok(audit.some(a => a.action === 'roles.update'))
   const noRights = await app.store.upsertUser({ email: 'v@example.test', name: 'V' })
