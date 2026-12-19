@@ -28,5 +28,7 @@ Run `agentpress help` or `agentpress help <command>`. Full reference: `docs/cli.
 
 The project ships `AGENTS.md` and skills in `.claude/` for coding agents: open the folder in
 Claude Code, Cursor or Codex and ask it to set the assistant up for your business.
+An index of the documentation for language models is at
+https://aton-of-data.github.io/agentpress-core/llms.txt.
 
 Requires Node 22.19+ and Postgres with pgvector (Docker is the easy way). Apache-2.0.

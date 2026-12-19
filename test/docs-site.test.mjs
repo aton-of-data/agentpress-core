@@ -144,7 +144,7 @@ test('a full build: every page exists, every link resolves, nothing else is writ
       assert.match(html, /<main id="main"/, src)
       assert.match(html, /class="skip"/, src)
     }
-    for (const f of ['index.html', '404.html', 'sitemap.xml', 'robots.txt', 'search-index.json', 'assets/site.css', 'assets/site.js', 'reference/api.html', 'reference/openapi.yaml']) {
+    for (const f of ['index.html', '404.html', 'sitemap.xml', 'robots.txt', 'llms.txt', 'search-index.json', 'assets/site.css', 'assets/site.js', 'reference/api.html', 'reference/openapi.yaml']) {
       assert.ok(existsSync(join(site, f)), `missing ${f}`)
     }
 
