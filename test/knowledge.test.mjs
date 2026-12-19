@@ -328,6 +328,7 @@ test('assistant tools: roster-bound, permission-checked, never touch secrets', a
   assert.match(cfg.refused.join(), /api_key \(secreto/)
   assert.equal(store.getTenantPlugin(t.id, 'ext').settings.api_key, undefined, 'a secret typed in the chat is never stored')
   assert.match((await call('kb_configure_connector', { plugin: 'ext', enabled: false }, 'as-ed')).error, /ligar\/desligar/, 'an editor cannot toggle plugins')
+  await store.auditQueue
   assert.ok((await store.listAudit(t.id)).some(a => a.action === 'knowledge.create' && a.detail.via === 'assistant'))
 })
 

@@ -231,6 +231,7 @@ test('HTTP: submit → review (four eyes) → canary waves → promote → rollb
 
   const { data: rel } = await app.api('GET', `/tenants/${id}/releases`, { token: ed })
   assert.deepEqual(rel.versions.map(v => [v.version, v.status]), [[5, 'withdrawn'], [4, 'rejected'], [3, 'approved'], [2, 'approved'], [1, 'approved']])
+  await app.store.auditQueue
   const actions = (await app.store.listAudit(id)).map(a => a.action)
   for (const a of ['release.submit', 'release.approve', 'release.reject', 'release.withdraw', 'release.rollout', 'tenant.rollback']) assert.ok(actions.includes(a), a)
 })
@@ -257,7 +258,7 @@ test('HTTP: the draft is edited on purpose: revisions, no-op saves, restore, age
   assert.ok(rev1)
 
   // Saving what is already there writes nothing: no audit row, same revision.
-  const audits = async () => (await app.store.listAudit(id)).filter(a => a.action.startsWith('tenant.draft')).length
+  const audits = async () => (await app.store.auditQueue, await app.store.listAudit(id)).filter(a => a.action.startsWith('tenant.draft')).length
   const before = await audits()
   const same = await app.api('PUT', `/tenants/${id}/draft`, { body: { spec: agentSpec('i1'), baseRevision: rev1 } })
   assert.deepEqual([same.status, same.data.changed, same.data.draftRevision], [200, [], rev1])
