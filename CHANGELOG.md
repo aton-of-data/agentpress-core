@@ -7,6 +7,8 @@ All notable changes to AgentPress Core are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-19
+
 ### Added
 
 - **The vendor keyring has its first key pair, `vk-2026a`** (`VENDOR_KEYS` in
@@ -325,7 +327,8 @@ First release: an open-source framework for building agentic panels, with a docu
 - A suspended instance does not show or publish again a release that already went out.
 - A contact who asks not to be contacted is removed from every list, not only from one card.
 
-[Unreleased]: https://github.com/aton-of-data/agentpress-core/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/aton-of-data/agentpress-core/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/aton-of-data/agentpress-core/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/aton-of-data/agentpress-core/compare/v1.2.0...v1.3.0
